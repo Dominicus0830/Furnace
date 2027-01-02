@@ -4,7 +4,10 @@ package org.domi.furnace.compat.paper.datacomponent;
 
 import com.destroystokyo.paper.profile.ProfileProperty;
 import io.papermc.paper.block.BlockPredicate;
+import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.item.*;
+import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
+import io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.item.MapPostProcessing;
@@ -212,24 +215,22 @@ final class ComponentCodecTable {
 
     // ------------------------------------------------------------------ 저장 꼴의 조각
 
-    /** {levels:{id:level}, show_in_tooltip} 또는 levels 맵만. */
+    /** {id:level} 맵. */
     private static ItemEnchantments enchantments(Object v) {
-        NbtCompound c = compound(v);
-        NbtCompound levels = c.contains("levels") ? c.getCompound("levels") : c;
         Map<Enchantment, Integer> out = new LinkedHashMap<>();
-        for (var e : levels.entries()) out.put(entry(Registry.ENCHANTMENT, e.getKey()), number(e.getValue()));
-        return new ItemValues.EnchantmentsImpl(java.util.Collections.unmodifiableMap(out), flag(c, "show_in_tooltip", true));
+        for (var e : compound(v).entries()) out.put(entry(Registry.ENCHANTMENT, e.getKey()), number(e.getValue()));
+        return new ItemValues.EnchantmentsImpl(java.util.Collections.unmodifiableMap(out));
     }
 
     private static Object enchantments(ItemEnchantments value) {
         NbtCompound levels = new NbtCompound();
         value.enchantments().forEach((e, level) -> levels.putInt(id(e), level));
-        return new NbtCompound().putCompound("levels", levels).putBoolean("show_in_tooltip", value.showInTooltip());
+        return levels;
     }
 
+    /** 블록 술어 하나, 또는 술어 목록. */
     private static ItemAdventurePredicate adventure(Object v) {
-        NbtCompound c = compound(v);
-        List<Object> raw = c.contains("predicates") ? list(c.get("predicates")) : List.of(c);
+        List<Object> raw = v instanceof NbtList l ? l.values() : List.of(v);
         List<BlockPredicate> out = new ArrayList<>(raw.size());
         for (Object o : raw) {
             NbtCompound p = compound(o);
@@ -237,18 +238,34 @@ final class ComponentCodecTable {
             if (p.contains("blocks")) b.blocks(keys(RegistryKey.BLOCK, p.get("blocks")));
             out.add(b.build());
         }
-        return new ItemValues.AdventureImpl(java.util.Collections.unmodifiableList(out), flag(c, "show_in_tooltip", true));
+        return new ItemValues.AdventureImpl(java.util.Collections.unmodifiableList(out));
     }
 
     private static Object adventure(ItemAdventurePredicate value) {
         NbtList predicates = list(value.predicates(), p -> p.blocks() == null ? new NbtCompound() : of("blocks", keys(p.blocks())));
-        return new NbtCompound().putList("predicates", predicates).putBoolean("show_in_tooltip", value.showInTooltip());
+        return predicates.size() == 1 ? predicates.get(0) : predicates;
+    }
+
+    private static AttributeModifierDisplay display(Object v) {
+        if (!(v instanceof NbtCompound c)) return new ItemValues.DefaultDisplay();
+        return switch (c.getString("type")) {
+            case "hidden" -> new ItemValues.HiddenDisplay();
+            case "override" -> new ItemValues.OverrideDisplay(component(c.get("value")));
+            default -> new ItemValues.DefaultDisplay();
+        };
+    }
+
+    private static NbtCompound display(AttributeModifierDisplay d) {
+        return switch (d) {
+            case AttributeModifierDisplay.Hidden h -> of("type", "hidden");
+            case AttributeModifierDisplay.OverrideText o -> of("value", text(o.text())).putString("type", "override");
+            default -> of("type", "default");
+        };
     }
 
     private static ItemAttributeModifiers attributes(Object v) {
-        NbtCompound c = compound(v);
         List<ItemAttributeModifiers.Entry> out = new ArrayList<>();
-        for (Object o : v instanceof NbtList l ? l.values() : list(c.get("modifiers"))) {
+        for (Object o : list(v)) {
             NbtCompound e = compound(o);
             Attribute attribute = entry(Registry.ATTRIBUTE, e.getString("type"));
             EquipmentSlotGroup slot = e.contains("slot") ? EquipmentSlotGroup.getByName(e.getString("slot")) : EquipmentSlotGroup.ANY;
@@ -258,13 +275,13 @@ final class ComponentCodecTable {
                 default -> 0;
             };
             out.add(new ItemValues.AttributeEntry(attribute, new AttributeModifier(namespaced(e.getString("id")), e.getDouble("amount"),
-                    AttributeModifier.Operation.values()[operation], slot)));
+                    AttributeModifier.Operation.values()[operation], slot), display(e.get("display"))));
         }
-        return new ItemValues.AttributesImpl(java.util.Collections.unmodifiableList(out), flag(c, "show_in_tooltip", true));
+        return new ItemValues.AttributesImpl(java.util.Collections.unmodifiableList(out));
     }
 
     private static Object attributes(ItemAttributeModifiers value) {
-        NbtList out = list(value.modifiers(), e -> {
+        return list(value.modifiers(), e -> {
             AttributeModifier m = e.modifier();
             String operation = switch (m.getOperation()) {
                 case ADD_NUMBER -> "add_value";
@@ -272,9 +289,58 @@ final class ComponentCodecTable {
                 case MULTIPLY_SCALAR_1 -> "add_multiplied_total";
             };
             return new NbtCompound().putString("type", id(e.attribute())).putString("id", id(m)).putDouble("amount", m.getAmount())
-                    .putString("operation", operation).putString("slot", m.getSlotGroup().toString());
+                    .putString("operation", operation).putString("slot", m.getSlotGroup().toString()).putCompound("display", display(e.display()));
         });
-        return new NbtCompound().putList("modifiers", out).putBoolean("show_in_tooltip", value.showInTooltip());
+    }
+
+    private static DamageReduction reduction(Object v) {
+        NbtCompound c = compound(v);
+        return new ItemValues.DamageReductionImpl(c.contains("type") ? keys(RegistryKey.DAMAGE_TYPE, c.get("type")) : null,
+                c.contains("horizontal_blocking_angle") ? c.getFloat("horizontal_blocking_angle") : 90f, c.getFloat("base"), c.getFloat("factor"));
+    }
+
+    private static NbtCompound reduction(DamageReduction d) {
+        NbtCompound c = new NbtCompound().putFloat("horizontal_blocking_angle", d.horizontalBlockingAngle()).putFloat("base", d.base())
+                .putFloat("factor", d.factor());
+        if (d.type() != null) c.put("type", keys(d.type()));
+        return c;
+    }
+
+    private static BlocksAttacks blocksAttacks(Object v) {
+        NbtCompound c = compound(v);
+        List<DamageReduction> reductions = c.contains("damage_reductions") ? map(c.get("damage_reductions"), ComponentCodecTable::reduction)
+                : List.of(new ItemValues.DamageReductionImpl(null, 90f, 0f, 1f));
+        NbtCompound damage = c.contains("item_damage") ? c.getCompound("item_damage") : null;
+        return new ItemValues.BlocksAttacksImpl(c.contains("block_delay_seconds") ? c.getFloat("block_delay_seconds") : 0f,
+                c.contains("disable_cooldown_scale") ? c.getFloat("disable_cooldown_scale") : 1f, java.util.Collections.unmodifiableList(reductions),
+                damage == null ? new ItemValues.ItemDamageImpl(1f, 0f, 1f)
+                        : new ItemValues.ItemDamageImpl(damage.getFloat("threshold"), damage.getFloat("base"), damage.getFloat("factor")),
+                c.contains("bypassed_by") ? TagKey.create(RegistryKey.DAMAGE_TYPE, Key.key(c.getString("bypassed_by").substring(1))) : null,
+                c.contains("block_sound") ? sound(c.get("block_sound")) : null, c.contains("disabled_sound") ? sound(c.get("disabled_sound")) : null);
+    }
+
+    private static Object blocksAttacks(BlocksAttacks b) {
+        NbtCompound c = new NbtCompound().putFloat("block_delay_seconds", b.blockDelaySeconds())
+                .putFloat("disable_cooldown_scale", b.disableCooldownScale()).putList("damage_reductions", list(b.damageReductions(), ComponentCodecTable::reduction))
+                .putCompound("item_damage", new NbtCompound().putFloat("threshold", b.itemDamage().threshold()).putFloat("base", b.itemDamage().base())
+                        .putFloat("factor", b.itemDamage().factor()));
+        if (b.bypassedBy() != null) c.putString("bypassed_by", "#" + b.bypassedBy().key().asString());
+        if (b.blockSound() != null) c.putString("block_sound", b.blockSound().asString());
+        if (b.disableSound() != null) c.putString("disabled_sound", b.disableSound().asString());
+        return c;
+    }
+
+    /** 이름이 저장 이름과 번호 순서까지 같은 열거형이 아닌 변종: names[i] 가 values()[i] 다. */
+    private static <E extends Enum<E>> void variant(String id, Class<E> type, String... names) {
+        List<String> order = List.of(names);
+        add(id, v -> {
+            int i = order.indexOf((String) v);
+            return type.getEnumConstants()[i < 0 ? 0 : i];
+        }, (E e) -> order.get(e.ordinal()));
+    }
+
+    private static <T extends Keyed> void registryVariant(String id, Registry<T> registry) {
+        add(id, v -> entry(registry, v), (T t) -> id(t));
     }
 
     private static EquipmentSlot slot(String name) {
@@ -323,8 +389,6 @@ final class ComponentCodecTable {
         add("rarity", v -> upper(ItemRarity.class, (String) v), (ItemRarity r) -> lower(r));
         add("base_color", v -> upper(DyeColor.class, (String) v), (DyeColor c) -> lower(c));
         add("map_post_processing", v -> upper(MapPostProcessing.class, (String) v), (MapPostProcessing p) -> lower(p));
-        add("unbreakable", v -> new ItemValues.UnbreakableImpl(flag(compound(v), "show_in_tooltip", true)),
-                (Unbreakable u) -> new NbtCompound().putBoolean("show_in_tooltip", u.showInTooltip()));
         add("enchantments", ComponentCodecTable::enchantments, ComponentCodecTable::enchantments);
         add("stored_enchantments", ComponentCodecTable::enchantments, ComponentCodecTable::enchantments);
         add("can_place_on", ComponentCodecTable::adventure, ComponentCodecTable::adventure);
@@ -347,10 +411,7 @@ final class ComponentCodecTable {
         add("map_id", v -> new ItemValues.MapIdImpl(number(v)), (MapId m) -> m.id());
         add("ominous_bottle_amplifier", v -> new ItemValues.OminousImpl(number(v)), (OminousBottleAmplifier o) -> o.amplifier());
         add("map_color", v -> new ItemValues.MapItemColorImpl(Color.fromRGB(number(v) & 0xFFFFFF)), (MapItemColor c) -> c.color().asRGB());
-        add("dyed_color", v -> v instanceof NbtCompound c
-                        ? new ItemValues.DyedItemColorImpl(Color.fromRGB(c.getInt("rgb") & 0xFFFFFF), flag(c, "show_in_tooltip", true))
-                        : new ItemValues.DyedItemColorImpl(Color.fromRGB(number(v) & 0xFFFFFF), true),
-                (DyedItemColor d) -> new NbtCompound().putInt("rgb", d.color().asRGB()).putBoolean("show_in_tooltip", d.showInTooltip()));
+        add("dyed_color", v -> new ItemValues.DyedItemColorImpl(Color.fromRGB(number(v) & 0xFFFFFF)), (DyedItemColor d) -> d.color().asRGB());
         add("food", v -> {
             NbtCompound c = compound(v);
             return new ItemValues.FoodImpl(c.getInt("nutrition"), c.getFloat("saturation"), c.getBoolean("can_always_eat"));
@@ -386,13 +447,15 @@ final class ComponentCodecTable {
                         r.contains("correct_for_drops") ? TriState.byBoolean(r.getBoolean("correct_for_drops")) : TriState.NOT_SET);
             });
             return new ItemValues.ToolImpl(c.contains("default_mining_speed") ? c.getFloat("default_mining_speed") : 1f,
-                    c.contains("damage_per_block") ? c.getInt("damage_per_block") : 1, java.util.Collections.unmodifiableList(rules));
+                    c.contains("damage_per_block") ? c.getInt("damage_per_block") : 1, java.util.Collections.unmodifiableList(rules),
+                    flag(c, "can_destroy_blocks_in_creative", true));
         }, (Tool t) -> new NbtCompound().putList("rules", list(t.rules(), r -> {
             NbtCompound c = of("blocks", keys(r.blocks()));
             if (r.speed() != null) c.putFloat("speed", r.speed());
             if (r.correctForDrops() != TriState.NOT_SET) c.putBoolean("correct_for_drops", r.correctForDrops() == TriState.TRUE);
             return c;
-        })).putFloat("default_mining_speed", t.defaultMiningSpeed()).putInt("damage_per_block", t.damagePerBlock()));
+        })).putFloat("default_mining_speed", t.defaultMiningSpeed()).putInt("damage_per_block", t.damagePerBlock())
+                .putBoolean("can_destroy_blocks_in_creative", t.canDestroyBlocksInCreative()));
         add("equippable", v -> {
             NbtCompound c = compound(v);
             return new ItemValues.EquippableImpl(slot(c.getString("slot")),
@@ -400,13 +463,16 @@ final class ComponentCodecTable {
                     c.contains("asset_id") ? key(c.get("asset_id")) : null,
                     c.contains("camera_overlay") ? key(c.get("camera_overlay")) : null,
                     c.contains("allowed_entities") ? keys(RegistryKey.ENTITY_TYPE, c.get("allowed_entities")) : null,
-                    flag(c, "dispensable", true), flag(c, "swappable", true), flag(c, "damage_on_hurt", true));
+                    flag(c, "dispensable", true), flag(c, "swappable", true), flag(c, "damage_on_hurt", true), flag(c, "equip_on_interact", false),
+                    flag(c, "can_be_sheared", false), c.contains("shearing_sound") ? sound(c.get("shearing_sound")) : Key.key("minecraft:item.shears.snip"));
         }, (Equippable e) -> {
             NbtCompound c = new NbtCompound().putString("slot", slot(e.slot())).putString("equip_sound", e.equipSound().asString());
             if (e.assetId() != null) c.putString("asset_id", e.assetId().asString());
             if (e.cameraOverlay() != null) c.putString("camera_overlay", e.cameraOverlay().asString());
             if (e.allowedEntities() != null) c.put("allowed_entities", keys(e.allowedEntities()));
-            return c.putBoolean("dispensable", e.dispensable()).putBoolean("swappable", e.swappable()).putBoolean("damage_on_hurt", e.damageOnHurt());
+            return c.putBoolean("dispensable", e.dispensable()).putBoolean("swappable", e.swappable()).putBoolean("damage_on_hurt", e.damageOnHurt())
+                    .putBoolean("equip_on_interact", e.equipOnInteract()).putBoolean("can_be_sheared", e.canBeSheared())
+                    .putString("shearing_sound", e.shearSound().asString());
         });
         add("repairable", v -> new ItemValues.RepairableImpl(keys(RegistryKey.ITEM, compound(v).get("items"))),
                 (Repairable r) -> of("items", keys(r.types())));
@@ -476,15 +542,11 @@ final class ComponentCodecTable {
                 .putBoolean("resolved", b.resolved()));
         add("trim", v -> {
             NbtCompound c = compound(v);
-            return new ItemValues.TrimImpl(new ArmorTrim(entry(Registry.TRIM_MATERIAL, c.get("material")), entry(Registry.TRIM_PATTERN, c.get("pattern"))),
-                    flag(c, "show_in_tooltip", true));
+            return new ItemValues.TrimImpl(new ArmorTrim(entry(Registry.TRIM_MATERIAL, c.get("material")), entry(Registry.TRIM_PATTERN, c.get("pattern"))));
         }, (ItemArmorTrim t) -> new NbtCompound().putString("material", id(t.armorTrim().getMaterial()))
-                .putString("pattern", id(t.armorTrim().getPattern())).putBoolean("show_in_tooltip", t.showInTooltip()));
+                .putString("pattern", id(t.armorTrim().getPattern())));
         add("instrument", v -> entry(Registry.INSTRUMENT, v), (org.bukkit.MusicInstrument m) -> id(m));
-        add("jukebox_playable", v -> {
-            NbtCompound c = compound(v);
-            return new ItemValues.JukeboxImpl(entry(Registry.JUKEBOX_SONG, c.get("song")), flag(c, "show_in_tooltip", true));
-        }, (JukeboxPlayable j) -> new NbtCompound().putString("song", id(j.jukeboxSong())).putBoolean("show_in_tooltip", j.showInTooltip()));
+        add("jukebox_playable", v -> new ItemValues.JukeboxImpl(entry(Registry.JUKEBOX_SONG, v)), (JukeboxPlayable j) -> id(j.jukeboxSong()));
         add("recipes", v -> java.util.Collections.unmodifiableList(map(v, ComponentCodecTable::key)), (List<Key> keys) -> list(keys, Key::asString));
         add("lodestone_tracker", v -> {
             NbtCompound c = compound(v);
@@ -533,6 +595,50 @@ final class ComponentCodecTable {
             for (ItemType side : new ItemType[] {p.back(), p.left(), p.right(), p.front()}) out.add(side == null ? "minecraft:brick" : id(side));
             return out;
         });
+        add("weapon", v -> {
+            NbtCompound c = compound(v);
+            return new ItemValues.WeaponImpl(c.contains("item_damage_per_attack") ? c.getInt("item_damage_per_attack") : 1,
+                    c.contains("disable_blocking_for_seconds") ? c.getFloat("disable_blocking_for_seconds") : 0f);
+        }, (Weapon w) -> new NbtCompound().putInt("item_damage_per_attack", w.itemDamagePerAttack())
+                .putFloat("disable_blocking_for_seconds", w.disableBlockingForSeconds()));
+        add("tooltip_display", v -> {
+            NbtCompound c = compound(v);
+            java.util.Set<DataComponentType> hidden = new java.util.LinkedHashSet<>();
+            for (Object o : list(c.get("hidden_components"))) {
+                DataComponentType t = DataComponentTypeRegistry.byId((String) o);
+                if (t != null) hidden.add(t);
+            }
+            return new ItemValues.TooltipImpl(flag(c, "hide_tooltip", false), java.util.Collections.unmodifiableSet(hidden));
+        }, (TooltipDisplay t) -> new NbtCompound().putBoolean("hide_tooltip", t.hideTooltip())
+                .putList("hidden_components", list(t.hiddenComponents(), c -> c.getKey().toString())));
+        add("blocks_attacks", ComponentCodecTable::blocksAttacks, ComponentCodecTable::blocksAttacks);
+        add("potion_duration_scale", v -> ((Number) v).floatValue(), (Float f) -> f);
+        add("break_sound", ComponentCodecTable::sound, (Key k) -> k.asString());
+        add("provides_banner_patterns", v -> TagKey.create(RegistryKey.BANNER_PATTERN, Key.key(((String) v).substring(1))),
+                (TagKey<org.bukkit.block.banner.PatternType> t) -> "#" + t.key().asString());
+        add("provides_trim_material", v -> entry(Registry.TRIM_MATERIAL, v), (org.bukkit.inventory.meta.trim.TrimMaterial m) -> id(m));
+        registryVariant("villager/variant", Registry.VILLAGER_TYPE);
+        registryVariant("wolf/variant", Registry.WOLF_VARIANT);
+        registryVariant("wolf/sound_variant", Registry.WOLF_SOUND_VARIANT);
+        registryVariant("pig/variant", Registry.PIG_VARIANT);
+        registryVariant("cow/variant", Registry.COW_VARIANT);
+        registryVariant("chicken/variant", Registry.CHICKEN_VARIANT);
+        registryVariant("frog/variant", Registry.FROG_VARIANT);
+        registryVariant("cat/variant", Registry.CAT_VARIANT);
+        registryVariant("painting/variant", Registry.ART);
+        for (String id : new String[] {"wolf/collar", "tropical_fish/base_color", "tropical_fish/pattern_color", "cat/collar", "sheep/color", "shulker/color"}) {
+            add(id, v -> upper(DyeColor.class, (String) v), (DyeColor c) -> lower(c));
+        }
+        variant("fox/variant", org.bukkit.entity.Fox.Type.class, "red", "snow");
+        variant("salmon/size", org.bukkit.entity.Salmon.Variant.class, "small", "medium", "large");
+        variant("parrot/variant", org.bukkit.entity.Parrot.Variant.class, "red_blue", "blue", "green", "yellow_blue", "gray");
+        variant("tropical_fish/pattern", org.bukkit.entity.TropicalFish.Pattern.class, "kob", "sunstreak", "snooper", "dasher", "brinely", "spotty",
+                "flopper", "stripey", "glitter", "blockfish", "betty", "clayfish");
+        variant("mooshroom/variant", org.bukkit.entity.MushroomCow.Variant.class, "red", "brown");
+        variant("rabbit/variant", org.bukkit.entity.Rabbit.Type.class, "brown", "white", "black", "white_splotched", "gold", "salt", "evil");
+        variant("horse/variant", org.bukkit.entity.Horse.Color.class, "white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown");
+        variant("llama/variant", org.bukkit.entity.Llama.Color.class, "creamy", "white", "brown", "gray");
+        variant("axolotl/variant", org.bukkit.entity.Axolotl.Variant.class, "lucy", "wild", "gold", "cyan", "blue");
         add("block_state", v -> {
             Map<String, String> out = new LinkedHashMap<>();
             for (var e : compound(v).entries()) out.put(e.getKey(), (String) e.getValue());

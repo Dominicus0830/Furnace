@@ -11,7 +11,7 @@ import org.bukkit.command.TabExecutor;
 import org.bukkit.configuration.file.FileConfiguration;
 
 /** Bukkit 플러그인. 본체는 명령의 기본 실행기·완성기이기도 하다({@link TabExecutor}) — {@code JavaPlugin#getCommand} 의 기본 실행기. */
-public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner {
+public interface Plugin extends TabExecutor, io.papermc.paper.plugin.lifecycle.event.LifecycleEventOwner, net.kyori.adventure.key.Namespaced {
 
     File getDataFolder();
 

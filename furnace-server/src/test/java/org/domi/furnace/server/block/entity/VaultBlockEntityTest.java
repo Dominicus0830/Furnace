@@ -432,7 +432,7 @@ class VaultBlockEntityTest {
         var level = new TrialSpawnerBlockEntityTest.Lvl(5) {
             @Override public org.domi.furnace.server.plugin.GameEvents gameEvents() {
                 return new org.domi.furnace.server.plugin.GameEvents() {
-                    @Override public java.util.List<ItemStack> blockDispenseLoot(String d, Pos p, Object who, java.util.List<ItemStack> loot) { return null; }
+                    @Override public java.util.List<ItemStack> blockDispenseLoot(String d, Pos p, Object who, java.util.List<ItemStack> loot, String table) { return null; }
                     @Override public ItemStack vaultDisplayItem(String d, Pos p, ItemStack item) { return null; }
                 };
             }

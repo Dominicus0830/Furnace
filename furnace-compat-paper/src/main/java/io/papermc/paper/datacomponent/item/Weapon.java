@@ -15,7 +15,7 @@ public interface Weapon {
      * @return a builder instance.
      */
     static Builder weapon() {
-        return ItemComponentTypesBridge.bridge().weapon();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.weapon();
     }
 
     /**

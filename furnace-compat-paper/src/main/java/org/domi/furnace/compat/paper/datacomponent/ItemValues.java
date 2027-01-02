@@ -1,4 +1,4 @@
-// io.papermc.paper.datacomponent.item 값 객체와 빌더. 기본값·검사는 Paper 1.21.3 의 Craft 쪽 구현과 같다.
+// io.papermc.paper.datacomponent.item 값 객체와 빌더. 기본값·검사는 Paper 1.21.8 의 Craft 쪽 구현과 같다.
 package org.domi.furnace.compat.paper.datacomponent;
 
 import static org.domi.furnace.compat.paper.datacomponent.Checks.add;
@@ -10,7 +10,11 @@ import static org.domi.furnace.compat.paper.datacomponent.Checks.stacks;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import io.papermc.paper.block.BlockPredicate;
+import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.item.*;
+import io.papermc.paper.datacomponent.item.attribute.AttributeModifierDisplay;
+import io.papermc.paper.datacomponent.item.blocksattacks.DamageReduction;
+import io.papermc.paper.datacomponent.item.blocksattacks.ItemDamageFunction;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.potion.SuspiciousEffectEntry;
@@ -21,8 +25,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.kyori.adventure.key.Key;
@@ -59,21 +65,6 @@ final class ItemValues {
     private ItemValues() {}
 
     // ------------------------------------------------------------------ 툴팁·단순 값
-
-    record UnbreakableImpl(boolean showInTooltip) implements Unbreakable {
-        @Override
-        public Unbreakable showInTooltip(boolean show) { return new UnbreakableImpl(show); }
-    }
-
-    static final class UnbreakableBuilder implements Unbreakable.Builder {
-        private boolean show = true;
-
-        @Override
-        public Unbreakable.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public Unbreakable build() { return new UnbreakableImpl(show); }
-    }
 
     record CustomModelDataImpl(List<Float> floats, List<Boolean> flags, List<String> strings, List<Color> colors) implements CustomModelData {
         CustomModelDataImpl {
@@ -137,23 +128,16 @@ final class ItemValues {
         public MapItemColor build() { return new MapItemColorImpl(color); }
     }
 
-    record DyedItemColorImpl(Color color, boolean showInTooltip) implements DyedItemColor {
-        @Override
-        public DyedItemColor showInTooltip(boolean show) { return new DyedItemColorImpl(color, show); }
-    }
+    record DyedItemColorImpl(Color color) implements DyedItemColor {}
 
     static final class DyedItemColorBuilder implements DyedItemColor.Builder {
         private Color color = Color.WHITE;
-        private boolean show = true;
 
         @Override
         public DyedItemColor.Builder color(Color value) { color = value; return this; }
 
         @Override
-        public DyedItemColor.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public DyedItemColor build() { return new DyedItemColorImpl(color, show); }
+        public DyedItemColor build() { return new DyedItemColorImpl(color); }
     }
 
     // ------------------------------------------------------------------ 글
@@ -311,14 +295,10 @@ final class ItemValues {
 
     // ------------------------------------------------------------------ 마법·속성·모험
 
-    record EnchantmentsImpl(Map<Enchantment, Integer> enchantments, boolean showInTooltip) implements ItemEnchantments {
-        @Override
-        public ItemEnchantments showInTooltip(boolean show) { return new EnchantmentsImpl(enchantments, show); }
-    }
+    record EnchantmentsImpl(Map<Enchantment, Integer> enchantments) implements ItemEnchantments {}
 
     static final class EnchantmentsBuilder implements ItemEnchantments.Builder {
         private final Map<Enchantment, Integer> map = new LinkedHashMap<>();
-        private boolean show = true;
 
         @Override
         public ItemEnchantments.Builder add(Enchantment enchantment, int level) {
@@ -334,53 +314,41 @@ final class ItemValues {
         }
 
         @Override
-        public ItemEnchantments.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public ItemEnchantments build() { return new EnchantmentsImpl(Collections.unmodifiableMap(new LinkedHashMap<>(map)), show); }
+        public ItemEnchantments build() { return new EnchantmentsImpl(Collections.unmodifiableMap(new LinkedHashMap<>(map))); }
     }
 
-    record AttributeEntry(Attribute attribute, AttributeModifier modifier) implements ItemAttributeModifiers.Entry {}
+    record DefaultDisplay() implements AttributeModifierDisplay.Default {}
 
-    record AttributesImpl(List<ItemAttributeModifiers.Entry> modifiers, boolean showInTooltip) implements ItemAttributeModifiers {
-        @Override
-        public ItemAttributeModifiers showInTooltip(boolean show) { return new AttributesImpl(modifiers, show); }
-    }
+    record HiddenDisplay() implements AttributeModifierDisplay.Hidden {}
+
+    record OverrideDisplay(Component text) implements AttributeModifierDisplay.OverrideText {}
+
+    record AttributeEntry(Attribute attribute, AttributeModifier modifier, AttributeModifierDisplay display) implements ItemAttributeModifiers.Entry {}
+
+    record AttributesImpl(List<ItemAttributeModifiers.Entry> modifiers) implements ItemAttributeModifiers {}
 
     static final class AttributesBuilder implements ItemAttributeModifiers.Builder {
         private final List<ItemAttributeModifiers.Entry> entries = new ArrayList<>();
-        private boolean show = true;
 
         @Override
-        public ItemAttributeModifiers.Builder addModifier(Attribute attribute, AttributeModifier modifier) {
-            return addModifier(attribute, modifier, modifier.getSlotGroup());
-        }
-
-        @Override
-        public ItemAttributeModifiers.Builder addModifier(Attribute attribute, AttributeModifier modifier, EquipmentSlotGroup slot) {
+        public ItemAttributeModifiers.Builder addModifier(Attribute attribute, AttributeModifier modifier, EquipmentSlotGroup slot,
+                AttributeModifierDisplay display) {
             for (var e : entries) {
                 check(!(e.attribute().equals(attribute) && e.modifier().getKey().equals(modifier.getKey())),
                         "Cannot add 2 modifiers with identical keys on the same attribute (modifier %s for attribute %s)", modifier.getKey(), attribute.getKey());
             }
-            entries.add(new AttributeEntry(attribute, new AttributeModifier(modifier.getKey(), modifier.getAmount(), modifier.getOperation(), slot)));
+            entries.add(new AttributeEntry(attribute, new AttributeModifier(modifier.getKey(), modifier.getAmount(), modifier.getOperation(), slot), display));
             return this;
         }
 
         @Override
-        public ItemAttributeModifiers.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public ItemAttributeModifiers build() { return new AttributesImpl(copy(entries), show); }
+        public ItemAttributeModifiers build() { return new AttributesImpl(copy(entries)); }
     }
 
-    record AdventureImpl(List<BlockPredicate> predicates, boolean showInTooltip) implements ItemAdventurePredicate {
-        @Override
-        public ItemAdventurePredicate showInTooltip(boolean show) { return new AdventureImpl(predicates, show); }
-    }
+    record AdventureImpl(List<BlockPredicate> predicates) implements ItemAdventurePredicate {}
 
     static final class AdventureBuilder implements ItemAdventurePredicate.Builder {
         private final List<BlockPredicate> predicates = new ArrayList<>();
-        private boolean show = true;
 
         @Override
         public ItemAdventurePredicate.Builder addPredicate(BlockPredicate predicate) { predicates.add(predicate); return this; }
@@ -389,10 +357,167 @@ final class ItemValues {
         public ItemAdventurePredicate.Builder addPredicates(List<BlockPredicate> values) { predicates.addAll(values); return this; }
 
         @Override
-        public ItemAdventurePredicate.Builder showInTooltip(boolean value) { show = value; return this; }
+        public ItemAdventurePredicate build() { return new AdventureImpl(copy(predicates)); }
+    }
+
+    // ------------------------------------------------------------------ 무기·막기·툴팁
+
+    record WeaponImpl(int itemDamagePerAttack, float disableBlockingForSeconds) implements Weapon {}
+
+    static final class WeaponBuilder implements Weapon.Builder {
+        private int damage = 1;
+        private float seconds;
 
         @Override
-        public ItemAdventurePredicate build() { return new AdventureImpl(copy(predicates), show); }
+        public Weapon.Builder itemDamagePerAttack(int value) {
+            check(value >= 0, "damage must be non-negative, was %s", value);
+            damage = value;
+            return this;
+        }
+
+        @Override
+        public Weapon.Builder disableBlockingForSeconds(float value) {
+            check(value >= 0, "seconds must be non-negative, was %s", value);
+            seconds = value;
+            return this;
+        }
+
+        @Override
+        public Weapon build() { return new WeaponImpl(damage, seconds); }
+    }
+
+    record TooltipImpl(boolean hideTooltip, Set<DataComponentType> hiddenComponents) implements TooltipDisplay {}
+
+    static final class TooltipBuilder implements TooltipDisplay.Builder {
+        private final Set<DataComponentType> hidden = new LinkedHashSet<>();
+        private boolean hide;
+
+        @Override
+        public TooltipDisplay.Builder hideTooltip(boolean value) { hide = value; return this; }
+
+        @Override
+        public TooltipDisplay.Builder addHiddenComponents(DataComponentType... values) {
+            Collections.addAll(hidden, values);
+            return this;
+        }
+
+        @Override
+        public TooltipDisplay.Builder hiddenComponents(Set<DataComponentType> values) {
+            hidden.clear();
+            hidden.addAll(values);
+            return this;
+        }
+
+        @Override
+        public TooltipDisplay build() { return new TooltipImpl(hide, Collections.unmodifiableSet(new LinkedHashSet<>(hidden))); }
+    }
+
+    record DamageReductionImpl(RegistryKeySet<DamageType> type, float horizontalBlockingAngle, float base, float factor) implements DamageReduction {}
+
+    static final class DamageReductionBuilder implements DamageReduction.Builder {
+        private RegistryKeySet<DamageType> type;
+        private float angle = 90f;
+        private float base;
+        private float factor;
+
+        @Override
+        public DamageReduction.Builder type(RegistryKeySet<DamageType> value) { type = value; return this; }
+
+        @Override
+        public DamageReduction.Builder horizontalBlockingAngle(float value) {
+            check(value > 0, "horizontalBlockingAngle must be positive, was %s", value);
+            angle = value;
+            return this;
+        }
+
+        @Override
+        public DamageReduction.Builder base(float value) { base = value; return this; }
+
+        @Override
+        public DamageReduction.Builder factor(float value) { factor = value; return this; }
+
+        @Override
+        public DamageReduction build() { return new DamageReductionImpl(type, angle, base, factor); }
+    }
+
+    record ItemDamageImpl(float threshold, float base, float factor) implements ItemDamageFunction {
+        /** 바닐라 BlocksAttacks.ItemDamageFunction.apply. */
+        @Override
+        public int damageToApply(float damage) { return damage < threshold ? 0 : (int) Math.floor(base + factor * damage); }
+    }
+
+    static final class ItemDamageBuilder implements ItemDamageFunction.Builder {
+        private float threshold;
+        private float base;
+        private float factor;
+
+        @Override
+        public ItemDamageFunction.Builder threshold(float value) {
+            check(value >= 0, "threshold must be non-negative, was %s", value);
+            threshold = value;
+            return this;
+        }
+
+        @Override
+        public ItemDamageFunction.Builder base(float value) { base = value; return this; }
+
+        @Override
+        public ItemDamageFunction.Builder factor(float value) { factor = value; return this; }
+
+        @Override
+        public ItemDamageFunction build() { return new ItemDamageImpl(threshold, base, factor); }
+    }
+
+    record BlocksAttacksImpl(float blockDelaySeconds, float disableCooldownScale, List<DamageReduction> damageReductions, ItemDamageFunction itemDamage,
+            TagKey<DamageType> bypassedBy, Key blockSound, Key disableSound) implements BlocksAttacks {}
+
+    static final class BlocksAttacksBuilder implements BlocksAttacks.Builder {
+        private final List<DamageReduction> reductions = new ArrayList<>();
+        private ItemDamageFunction itemDamage = new ItemDamageImpl(1f, 0f, 1f);
+        private float delay;
+        private float scale = 1f;
+        private TagKey<DamageType> bypassedBy;
+        private Key blockSound;
+        private Key disableSound;
+
+        @Override
+        public BlocksAttacks.Builder blockDelaySeconds(float value) {
+            check(value >= 0, "delay must be non-negative, was %s", value);
+            delay = value;
+            return this;
+        }
+
+        @Override
+        public BlocksAttacks.Builder disableCooldownScale(float value) {
+            check(value >= 0, "scale must be non-negative, was %s", value);
+            scale = value;
+            return this;
+        }
+
+        @Override
+        public BlocksAttacks.Builder addDamageReduction(DamageReduction value) { reductions.add(value); return this; }
+
+        @Override
+        public BlocksAttacks.Builder damageReductions(List<DamageReduction> values) {
+            reductions.clear();
+            reductions.addAll(values);
+            return this;
+        }
+
+        @Override
+        public BlocksAttacks.Builder itemDamage(ItemDamageFunction value) { itemDamage = value; return this; }
+
+        @Override
+        public BlocksAttacks.Builder bypassedBy(TagKey<DamageType> value) { bypassedBy = value; return this; }
+
+        @Override
+        public BlocksAttacks.Builder blockSound(Key value) { blockSound = value; return this; }
+
+        @Override
+        public BlocksAttacks.Builder disableSound(Key value) { disableSound = value; return this; }
+
+        @Override
+        public BlocksAttacks build() { return new BlocksAttacksImpl(delay, scale, copy(reductions), itemDamage, bypassedBy, blockSound, disableSound); }
     }
 
     // ------------------------------------------------------------------ 먹기·도구·장비
@@ -459,6 +584,13 @@ final class ItemValues {
         public Consumable.Builder hasConsumeParticles(boolean value) { particles = value; return this; }
 
         @Override
+        public Consumable.Builder effects(List<ConsumeEffect> values) {
+            effects.clear();
+            effects.addAll(values);
+            return this;
+        }
+
+        @Override
         public Consumable.Builder addEffect(ConsumeEffect value) { effects.add(value); return this; }
 
         @Override
@@ -514,12 +646,16 @@ final class ItemValues {
         }
     }
 
-    record ToolImpl(float defaultMiningSpeed, int damagePerBlock, List<Tool.Rule> rules) implements Tool {}
+    record ToolImpl(float defaultMiningSpeed, int damagePerBlock, List<Tool.Rule> rules, boolean canDestroyBlocksInCreative) implements Tool {}
 
     static final class ToolBuilder implements Tool.Builder {
         private final List<Tool.Rule> rules = new ArrayList<>();
         private int damage = 1;
         private float speed = 1.0f;
+        private boolean creative = true;
+
+        @Override
+        public Tool.Builder canDestroyBlocksInCreative(boolean value) { creative = value; return this; }
 
         @Override
         public Tool.Builder damagePerBlock(int value) {
@@ -538,15 +674,16 @@ final class ItemValues {
         public Tool.Builder addRules(Collection<Tool.Rule> values) { rules.addAll(values); return this; }
 
         @Override
-        public Tool build() { return new ToolImpl(speed, damage, copy(rules)); }
+        public Tool build() { return new ToolImpl(speed, damage, copy(rules), creative); }
     }
 
     record EquippableImpl(EquipmentSlot slot, Key equipSound, Key assetId, Key cameraOverlay, RegistryKeySet<EntityType> allowedEntities,
-            boolean dispensable, boolean swappable, boolean damageOnHurt) implements Equippable {
+            boolean dispensable, boolean swappable, boolean damageOnHurt, boolean equipOnInteract, boolean canBeSheared, Key shearSound) implements Equippable {
         @Override
         public Equippable.Builder toBuilder() {
             return new EquippableBuilder(slot).equipSound(equipSound).assetId(assetId).cameraOverlay(cameraOverlay).allowedEntities(allowedEntities)
-                    .dispensable(dispensable).swappable(swappable).damageOnHurt(damageOnHurt);
+                    .dispensable(dispensable).swappable(swappable).damageOnHurt(damageOnHurt)
+                    .equipOnInteract(equipOnInteract).canBeSheared(canBeSheared).shearSound(shearSound);
         }
     }
 
@@ -559,6 +696,18 @@ final class ItemValues {
         private boolean dispensable = true;
         private boolean swappable = true;
         private boolean damageOnHurt = true;
+        private boolean equipOnInteract;
+        private boolean canBeSheared;
+        private Key shearSound = Key.key("minecraft:item.shears.snip");
+
+        @Override
+        public Equippable.Builder equipOnInteract(boolean value) { equipOnInteract = value; return this; }
+
+        @Override
+        public Equippable.Builder canBeSheared(boolean value) { canBeSheared = value; return this; }
+
+        @Override
+        public Equippable.Builder shearSound(Key value) { shearSound = value; return this; }
 
         EquippableBuilder(EquipmentSlot slot) { this.slot = slot; }
 
@@ -584,7 +733,7 @@ final class ItemValues {
         public Equippable.Builder damageOnHurt(boolean value) { damageOnHurt = value; return this; }
 
         @Override
-        public Equippable build() { return new EquippableImpl(slot, sound, assetId, overlay, allowed, dispensable, swappable, damageOnHurt); }
+        public Equippable build() { return new EquippableImpl(slot, sound, assetId, overlay, allowed, dispensable, swappable, damageOnHurt, equipOnInteract, canBeSheared, shearSound); }
     }
 
     record RepairableImpl(RegistryKeySet<ItemType> types) implements Repairable {}
@@ -665,7 +814,31 @@ final class ItemValues {
 
     // ------------------------------------------------------------------ 물약·스튜·프로필
 
-    record PotionImpl(PotionType potion, Color customColor, List<PotionEffect> customEffects, String customName) implements PotionContents {}
+    record PotionImpl(PotionType potion, Color customColor, List<PotionEffect> customEffects, String customName) implements PotionContents {
+        @Override
+        public List<PotionEffect> allEffects() {
+            List<PotionEffect> out = new ArrayList<>(potion == null ? List.of() : potion.getPotionEffects());
+            out.addAll(customEffects);
+            return Collections.unmodifiableList(out);
+        }
+
+        /** 바닐라 PotionContents#getColor: 지정 색, 없으면 보이는 효과 색의 (증폭+1) 가중 평균, 그것도 없으면 물 색. */
+        @Override
+        public Color computeEffectiveColor() {
+            if (customColor != null) return customColor;
+            int r = 0, g = 0, b = 0, total = 0;
+            for (PotionEffect e : allEffects()) {
+                if (!e.hasParticles()) continue;
+                Color c = e.getType().getColor();
+                int weight = e.getAmplifier() + 1;
+                r += weight * c.getRed();
+                g += weight * c.getGreen();
+                b += weight * c.getBlue();
+                total += weight;
+            }
+            return total == 0 ? Color.fromRGB(0x385DC6) : Color.fromRGB(r / total, g / total, b / total);
+        }
+    }
 
     static final class PotionBuilder implements PotionContents.Builder {
         private final List<PotionEffect> effects = new ArrayList<>();
@@ -759,14 +932,10 @@ final class ItemValues {
 
     // ------------------------------------------------------------------ 장식·담긴 것
 
-    record TrimImpl(ArmorTrim armorTrim, boolean showInTooltip) implements ItemArmorTrim {
-        @Override
-        public ItemArmorTrim showInTooltip(boolean show) { return new TrimImpl(armorTrim, show); }
-    }
+    record TrimImpl(ArmorTrim armorTrim) implements ItemArmorTrim {}
 
     static final class TrimBuilder implements ItemArmorTrim.Builder {
         private ArmorTrim trim;
-        private boolean show = true;
 
         TrimBuilder(ArmorTrim trim) { this.trim = trim; }
 
@@ -774,20 +943,13 @@ final class ItemValues {
         public ItemArmorTrim.Builder armorTrim(ArmorTrim value) { trim = value; return this; }
 
         @Override
-        public ItemArmorTrim.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public ItemArmorTrim build() { return new TrimImpl(trim, show); }
+        public ItemArmorTrim build() { return new TrimImpl(trim); }
     }
 
-    record JukeboxImpl(JukeboxSong jukeboxSong, boolean showInTooltip) implements JukeboxPlayable {
-        @Override
-        public JukeboxPlayable showInTooltip(boolean show) { return new JukeboxImpl(jukeboxSong, show); }
-    }
+    record JukeboxImpl(JukeboxSong jukeboxSong) implements JukeboxPlayable {}
 
     static final class JukeboxBuilder implements JukeboxPlayable.Builder {
         private JukeboxSong song;
-        private boolean show = true;
 
         JukeboxBuilder(JukeboxSong song) { this.song = song; }
 
@@ -795,10 +957,7 @@ final class ItemValues {
         public JukeboxPlayable.Builder jukeboxSong(JukeboxSong value) { song = value; return this; }
 
         @Override
-        public JukeboxPlayable.Builder showInTooltip(boolean value) { show = value; return this; }
-
-        @Override
-        public JukeboxPlayable build() { return new JukeboxImpl(song, show); }
+        public JukeboxPlayable build() { return new JukeboxImpl(song); }
     }
 
     record BannerImpl(List<Pattern> patterns) implements BannerPatternLayers {}

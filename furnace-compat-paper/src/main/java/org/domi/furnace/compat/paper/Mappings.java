@@ -310,14 +310,8 @@ final class Mappings {
                     if (!after.equals(b.getAfter())) b.setAfter(after);
                 });
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRespawnEvent.class, org.bukkit.event.player.PlayerRespawnEvent.class,
-                f -> {
-                    var flags = com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder();
-                    if (f.reason() == org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.END_PORTAL) {
-                        flags.add(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.END_PORTAL);
-                    }
-                    return new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn(), f.isMissingRespawnBlock(),
-                            org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.valueOf(f.reason().name()), flags);
-                },
+                f -> new org.bukkit.event.player.PlayerRespawnEvent(p(f.player()), Compat.location(f.respawnLocation()), f.isBedSpawn(), f.isAnchorSpawn(),
+                        f.isMissingRespawnBlock(), org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.valueOf(f.reason().name())),
                 (f, b) -> {
                     var loc = Compat.location(b.getRespawnLocation());
                     if (!loc.equals(f.respawnLocation())) f.respawnLocation(loc);
@@ -1270,7 +1264,8 @@ final class Mappings {
                 f -> new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(f.uniqueId(), f.name(), f.address(), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.class, org.bukkit.event.player.AsyncPlayerPreLoginEvent.class,
                 f -> new org.bukkit.event.player.AsyncPlayerPreLoginEvent(f.name(), f.address(), f.address(), f.uniqueId(),
-                        f.connection() != null && f.connection().isTransferred(), ProfileMappings.bukkit(f.profile()), hostname(f.connection())),
+                        f.connection() != null && f.connection().isTransferred(), ProfileMappings.bukkit(f.profile()), hostname(f.connection()),
+                        CraftConnections.login(f.connection(), ProfileMappings.bukkit(f.profile()))),
                 (f, b) -> {
                     f.profile(ProfileMappings.data(b.getPlayerProfile()));   // Paper: 처리기가 정한 프로필로 접속을 이어 간다
                     var r = org.domi.furnace.api.event.player.AsyncPlayerPreLoginEvent.Result.valueOf(b.getLoginResult().name());

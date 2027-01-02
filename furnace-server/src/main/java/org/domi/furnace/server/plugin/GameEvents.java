@@ -1119,7 +1119,7 @@ public interface GameEvents {
     default boolean wantsBlockBreakProgress() { return false; }
 
     /** 금고·시련 생성기가 보상을 내기 직전(BlockDispenseLootEvent): 낼 아이템, 취소면 null. who 는 없으면 null. */
-    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) { return loot; }
+    default java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot, String lootTable) { return loot; }
 
     /** 금고의 전시 아이템을 바꾸기 직전(VaultDisplayItemEvent): 보일 아이템, 취소면 null. */
     default ItemStack vaultDisplayItem(String dimension, org.domi.furnace.server.block.Pos pos, ItemStack item) { return item; }

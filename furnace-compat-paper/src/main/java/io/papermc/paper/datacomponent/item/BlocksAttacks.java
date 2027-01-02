@@ -24,7 +24,7 @@ public interface BlocksAttacks {
 
     @Contract(value = "-> new", pure = true)
     static Builder blocksAttacks() {
-        return ItemComponentTypesBridge.bridge().blocksAttacks();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.blocksAttacks();
     }
 
     /**

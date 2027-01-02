@@ -22,7 +22,7 @@ public interface DamageReduction {
 
     @Contract(value = "-> new", pure = true)
     static DamageReduction.Builder damageReduction() {
-        return BlocksAttacksBridge.bridge().blocksAttacksDamageReduction();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.blocksAttacksDamageReduction();
     }
 
     /**

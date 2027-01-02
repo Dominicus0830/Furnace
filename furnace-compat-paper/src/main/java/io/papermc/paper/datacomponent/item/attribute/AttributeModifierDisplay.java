@@ -25,7 +25,7 @@ public interface AttributeModifierDisplay {
      */
     @Contract(value = "-> new", pure = true)
     static Default reset() {
-        return AttributeModifierDisplayBridge.bridge().reset();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.reset();
     }
 
     /**
@@ -35,7 +35,7 @@ public interface AttributeModifierDisplay {
      */
     @Contract(value = "-> new", pure = true)
     static Hidden hidden() {
-        return AttributeModifierDisplayBridge.bridge().hidden();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.hidden();
     }
 
     /**
@@ -47,7 +47,7 @@ public interface AttributeModifierDisplay {
      */
     @Contract(value = "_ -> new", pure = true)
     static OverrideText override(final ComponentLike text) {
-        return AttributeModifierDisplayBridge.bridge().override(text);
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.override(text);
     }
 
     /**

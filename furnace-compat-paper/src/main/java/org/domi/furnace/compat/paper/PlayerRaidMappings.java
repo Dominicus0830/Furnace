@@ -50,7 +50,7 @@ final class PlayerRaidMappings {
 
     private static void recipes() {
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRecipeDiscoverEvent.class, org.bukkit.event.player.PlayerRecipeDiscoverEvent.class,
-                f -> new org.bukkit.event.player.PlayerRecipeDiscoverEvent(Compat.player(f.player()), NamespacedKey.fromString(f.recipe())), (f, b) -> {});
+                f -> new org.bukkit.event.player.PlayerRecipeDiscoverEvent(Compat.player(f.player()), NamespacedKey.fromString(f.recipe()), true), (f, b) -> {});
         EventBridge.reg(org.domi.furnace.api.event.player.PlayerRecipeBookClickEvent.class, com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent.class,
                 f -> new com.destroystokyo.paper.event.player.PlayerRecipeBookClickEvent(Compat.player(f.player()), NamespacedKey.fromString(f.recipe()), f.makeAll()),
                 (f, b) -> {

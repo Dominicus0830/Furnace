@@ -20,7 +20,7 @@ public interface TooltipDisplay {
      */
     @Contract(value = "-> new", pure = true)
     static Builder tooltipDisplay() {
-        return ItemComponentTypesBridge.bridge().tooltipDisplay();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.tooltipDisplay();
     }
 
     boolean hideTooltip();

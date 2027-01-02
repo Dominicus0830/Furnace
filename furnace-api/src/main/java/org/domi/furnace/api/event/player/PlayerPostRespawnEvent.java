@@ -10,11 +10,29 @@ public final class PlayerPostRespawnEvent extends PlayerEvent {
     private final Location respawnedLocation;
     private final boolean bedSpawn;
 
+    private final boolean anchorSpawn;
+    private final boolean missingRespawnBlock;
+    private final PlayerRespawnEvent.RespawnReason reason;
+
     public PlayerPostRespawnEvent(Player player, Location respawnedLocation, boolean bedSpawn) {
+        this(player, respawnedLocation, bedSpawn, false, false, PlayerRespawnEvent.RespawnReason.DEATH);
+    }
+
+    public PlayerPostRespawnEvent(Player player, Location respawnedLocation, boolean bedSpawn, boolean anchorSpawn, boolean missingRespawnBlock,
+            PlayerRespawnEvent.RespawnReason reason) {
         super(player);
         this.respawnedLocation = respawnedLocation;
         this.bedSpawn = bedSpawn;
+        this.anchorSpawn = anchorSpawn;
+        this.missingRespawnBlock = missingRespawnBlock;
+        this.reason = reason;
     }
+
+    public boolean isAnchorSpawn() { return anchorSpawn; }
+
+    public boolean isMissingRespawnBlock() { return missingRespawnBlock; }
+
+    public PlayerRespawnEvent.RespawnReason reason() { return reason; }
 
     /** 리스폰한 위치. */
     public Location respawnedLocation() { return respawnedLocation; }

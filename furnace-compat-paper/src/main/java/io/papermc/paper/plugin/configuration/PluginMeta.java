@@ -13,7 +13,7 @@ import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginLoadOrder;
 
 /** Paper 1.21.1 PluginMeta: 플러그인 설명(plugin.yml 의 PluginDescriptionFile 이 구현한다). */
-public interface PluginMeta {
+public interface PluginMeta extends Namespaced {
 
     String getName();
 

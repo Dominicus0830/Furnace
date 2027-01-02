@@ -19,4 +19,7 @@ public interface RegistryEventProvider<T, B extends RegistryBuilder<T>> {
     LifecycleEventType.Prioritizable<BootstrapContext, RegistryFreezeEvent<T, B>> freeze();
 
     RegistryKey<T> registryKey();
+
+    /** 레지스트리를 읽은 뒤 새 항목을 더하는 사건. */
+    LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<T, B>> compose();
 }

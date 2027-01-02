@@ -19,4 +19,8 @@ public interface InlinedRegistryBuilderProvider {
     }
 
     Art createPaintingVariant(Consumer<RegistryBuilderFactory<Art, ? extends PaintingVariantRegistryEntry.Builder>> value);
+
+    org.bukkit.MusicInstrument createInstrument(Consumer<RegistryBuilderFactory<org.bukkit.MusicInstrument, ? extends InstrumentRegistryEntry.Builder>> value);
+
+    io.papermc.paper.dialog.Dialog createDialog(Consumer<RegistryBuilderFactory<io.papermc.paper.dialog.Dialog, ? extends io.papermc.paper.registry.data.dialog.DialogRegistryEntry.Builder>> value);
 }

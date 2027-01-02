@@ -25,6 +25,7 @@ public class WorldCreator {
     private boolean generateStructures = true;
     private String generatorSettings = "";
     private boolean hardcore = false;
+    private boolean bonusChest = false;
     private Boolean keepSpawnLoaded = null;   // Paper TriState: null = NOT_SET
 
     public WorldCreator(String name) { this(name, worldKey(name)); }
@@ -69,6 +70,7 @@ public class WorldCreator {
 
     public WorldCreator copy(WorldCreator creator) {
         if (creator == null) throw new IllegalArgumentException("Creator cannot be null");
+        bonusChest = creator.bonusChest();
         seed = creator.seed;
         environment = creator.environment;
         generator = creator.generator;

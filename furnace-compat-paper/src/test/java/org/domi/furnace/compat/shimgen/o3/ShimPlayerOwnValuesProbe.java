@@ -206,9 +206,8 @@ public final class ShimPlayerOwnValuesProbe {
         var far = com.mojang.datafixers.util.Either.<Player.BedSleepingProblem, net.minecraft.util.Unit>left(Player.BedSleepingProblem.TOO_FAR_AWAY);
         check(out, "bed problem kept", far, org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBedEnterEvent(player, player.blockPosition(), far));
         check(out, "problem message", true, String.valueOf(Player.BedSleepingProblem.TOO_FAR_AWAY.getMessage()).contains("block.minecraft.bed.too_far_away"));
-        var flags = com.google.common.collect.ImmutableSet.<org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag>builder();
         var respawn = new org.bukkit.event.player.PlayerRespawnEvent(player.getBukkitEntity(), player.getBukkitEntity().getLocation(), true, false,
-                org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH, flags);
+                false, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.DEATH);
         check(out, "respawn flags", java.util.Set.of(org.bukkit.event.player.PlayerRespawnEvent.RespawnFlag.BED_SPAWN), respawn.getRespawnFlags());
     }
 }

@@ -264,7 +264,8 @@ final class BlockWorldMappings {
                 f -> {
                     var loot = new java.util.ArrayList<org.bukkit.inventory.ItemStack>();
                     for (var s : f.loot()) loot.add(CompatItems.copyOf(s));
-                    return new org.bukkit.event.block.BlockDispenseLootEvent(f.player() == null ? null : (org.bukkit.entity.Player) Compat.entity(f.player()), Compat.block(f.world(), f.pos()), loot);
+                    return new org.bukkit.event.block.BlockDispenseLootEvent(f.player() == null ? null : (org.bukkit.entity.Player) Compat.entity(f.player()), Compat.block(f.world(), f.pos()), loot,
+                            org.bukkit.Bukkit.getLootTable(org.bukkit.NamespacedKey.fromString(f.lootTable())));
                 },
                 (f, b) -> {
                     var out = new java.util.ArrayList<org.domi.furnace.api.item.ItemStack>();

@@ -1161,11 +1161,20 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public boolean listensPlayerRespawn() { return wPlayerRespawn.on(); }
+    public boolean listensPlayerRespawn() { return wPlayerRespawn.on() || wPlayerPostRespawn.on(); }
+
+    /** 되살아나는 중인 플레이어의 자리 종류(PlayerPostRespawnEvent 가 쓴다). */
+    private record RespawnInfo(boolean bed, boolean anchor, boolean missing, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason) {}
+
+    private final java.util.Map<java.util.UUID, RespawnInfo> respawnInfo = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Override
     public TeleportTarget playerRespawn(Player p, TeleportTarget at, boolean worldSpawn, int kind,
                                         org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason reason, boolean missingRespawnBlock) {
+        if (wPlayerPostRespawn.on()) {
+            respawnInfo.put(p.uuid(), new RespawnInfo(kind == org.domi.furnace.server.world.RespawnFinder.KIND_BED,
+                    kind == org.domi.furnace.server.world.RespawnFinder.KIND_ANCHOR, missingRespawnBlock, reason));
+        }
         if (!wPlayerRespawn.on()) return at;
         Location l = bus().call(new org.domi.furnace.api.event.player.PlayerRespawnEvent(host.player(p),
                 new Location(at.dimension(), at.x(), at.y(), at.z(), at.yaw(), at.pitch()), worldSpawn,
@@ -2822,7 +2831,10 @@ public final class PluginGameEvents implements GameEvents {
     @Override
     public void playerPostRespawn(Player p, String dimension, double x, double y, double z, float yaw, float pitch) {
         if (!wPlayerPostRespawn.on()) return;
-        bus().call(new org.domi.furnace.api.event.player.PlayerPostRespawnEvent(host.player(p), new Location(dimension, x, y, z, yaw, pitch), false));
+        RespawnInfo info = respawnInfo.remove(p.uuid());
+        if (info == null) info = new RespawnInfo(false, false, false, org.domi.furnace.api.event.player.PlayerRespawnEvent.RespawnReason.DEATH);
+        bus().call(new org.domi.furnace.api.event.player.PlayerPostRespawnEvent(host.player(p), new Location(dimension, x, y, z, yaw, pitch),
+                info.bed(), info.anchor(), info.missing(), info.reason()));
     }
 
     @Override
@@ -3507,10 +3519,10 @@ public final class PluginGameEvents implements GameEvents {
     }
 
     @Override
-    public java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot) {
+    public java.util.List<ItemStack> blockDispenseLoot(String dimension, org.domi.furnace.server.block.Pos pos, Object who, java.util.List<ItemStack> loot, String lootTable) {
         if (!wDispenseLoot.on()) return loot;
         var ev = bus().call(new org.domi.furnace.api.event.block.BlockDispenseLootEvent(dimension, bp(pos),
-                unwrap(who) instanceof Player p ? host.player(p) : null, apiItems(loot)));
+                unwrap(who) instanceof Player p ? host.player(p) : null, apiItems(loot), lootTable));
         return ev.isCancelled() ? null : serverItems(ev.loot());
     }
 

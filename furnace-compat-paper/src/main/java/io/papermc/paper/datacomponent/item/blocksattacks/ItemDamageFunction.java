@@ -19,7 +19,7 @@ public interface ItemDamageFunction {
 
     @Contract(value = "-> new", pure = true)
     static ItemDamageFunction.Builder itemDamageFunction() {
-        return BlocksAttacksBridge.bridge().blocksAttacksItemDamageFunction();
+        return org.domi.furnace.compat.paper.datacomponent.DataComponentBridge.blocksAttacksItemDamageFunction();
     }
 
     /**

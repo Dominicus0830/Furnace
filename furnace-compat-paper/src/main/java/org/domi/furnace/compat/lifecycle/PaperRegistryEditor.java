@@ -90,7 +90,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public boolean wantsEnchantments() {
-        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.ENCHANTMENT) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.ENCHANTMENT));
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.ENCHANTMENT) || RegistryEventTypes.hasBuildHandlers(RegistryKey.ENCHANTMENT);
     }
 
     @Override
@@ -109,8 +109,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public void enchantmentsFreeze(final EnchantmentAdder adder) {
-        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.ENCHANTMENT);
-        if (!RegistryEventTypes.hasHandlers(type)) return;
+        if (!RegistryEventTypes.hasBuildHandlers(RegistryKey.ENCHANTMENT)) return;
         final boolean[] open = {true};
         final WritableRegistry<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder> registry = writable(typed -> {
             if (!open[0]) throw frozen(RegistryKey.ENCHANTMENT, typed);
@@ -129,7 +128,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
         });
         final var event = new RegistryFreezeEventImpl<org.bukkit.enchantments.Enchantment, EnchantmentRegistryEntry.Builder>(RegistryKey.ENCHANTMENT, registry);
         try {
-            LifecycleRunner.callEventWhere(type, event, h -> true);
+            RegistryEventTypes.fireBuild(event);
         } finally {
             open[0] = false;
         }
@@ -139,7 +138,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public boolean wantsPaintingVariants() {
-        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.PAINTING_VARIANT) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT));
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.PAINTING_VARIANT) || RegistryEventTypes.hasBuildHandlers(RegistryKey.PAINTING_VARIANT);
     }
 
     @Override
@@ -158,8 +157,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public void paintingVariantsFreeze(final PaintingVariantAdder adder) {
-        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.PAINTING_VARIANT);
-        if (!RegistryEventTypes.hasHandlers(type)) return;
+        if (!RegistryEventTypes.hasBuildHandlers(RegistryKey.PAINTING_VARIANT)) return;
         final boolean[] open = {true};
         final WritableRegistry<org.bukkit.Art, PaintingVariantRegistryEntry.Builder> registry = writable(typed -> {
             if (!open[0]) throw frozen(RegistryKey.PAINTING_VARIANT, typed);
@@ -177,7 +175,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             }
         });
         try {
-            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.Art, PaintingVariantRegistryEntry.Builder>(RegistryKey.PAINTING_VARIANT, registry), h -> true);
+            RegistryEventTypes.fireBuild(new RegistryFreezeEventImpl<org.bukkit.Art, PaintingVariantRegistryEntry.Builder>(RegistryKey.PAINTING_VARIANT, registry));
         } finally {
             open[0] = false;
         }
@@ -185,7 +183,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public boolean wantsBannerPatterns() {
-        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.BANNER_PATTERN) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.BANNER_PATTERN));
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.BANNER_PATTERN) || RegistryEventTypes.hasBuildHandlers(RegistryKey.BANNER_PATTERN);
     }
 
     @Override
@@ -204,8 +202,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public void bannerPatternsFreeze(final Adder<org.domi.furnace.api.registry.BannerPatternDefinition> adder) {
-        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.BANNER_PATTERN);
-        if (!RegistryEventTypes.hasHandlers(type)) return;
+        if (!RegistryEventTypes.hasBuildHandlers(RegistryKey.BANNER_PATTERN)) return;
         final boolean[] open = {true};
         final WritableRegistry<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder> registry = writable(typed -> {
             if (!open[0]) throw frozen(RegistryKey.BANNER_PATTERN, typed);
@@ -223,7 +220,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             }
         });
         try {
-            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder>(RegistryKey.BANNER_PATTERN, registry), h -> true);
+            RegistryEventTypes.fireBuild(new RegistryFreezeEventImpl<org.bukkit.block.banner.PatternType, io.papermc.paper.registry.data.BannerPatternRegistryEntry.Builder>(RegistryKey.BANNER_PATTERN, registry));
         } finally {
             open[0] = false;
         }
@@ -231,7 +228,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public boolean wantsDamageTypes() {
-        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.DAMAGE_TYPE) || RegistryEventTypes.hasHandlers(RegistryEventTypes.peekFreeze(RegistryKey.DAMAGE_TYPE));
+        return RegistryEventTypes.hasEntryAddHandlers(RegistryKey.DAMAGE_TYPE) || RegistryEventTypes.hasBuildHandlers(RegistryKey.DAMAGE_TYPE);
     }
 
     @Override
@@ -250,8 +247,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
 
     @Override
     public void damageTypesFreeze(final Adder<org.domi.furnace.api.registry.DamageTypeDefinition> adder) {
-        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(RegistryKey.DAMAGE_TYPE);
-        if (!RegistryEventTypes.hasHandlers(type)) return;
+        if (!RegistryEventTypes.hasBuildHandlers(RegistryKey.DAMAGE_TYPE)) return;
         final boolean[] open = {true};
         final WritableRegistry<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder> registry = writable(typed -> {
             if (!open[0]) throw frozen(RegistryKey.DAMAGE_TYPE, typed);
@@ -269,7 +265,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             }
         });
         try {
-            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder>(RegistryKey.DAMAGE_TYPE, registry), h -> true);
+            RegistryEventTypes.fireBuild(new RegistryFreezeEventImpl<org.bukkit.damage.DamageType, io.papermc.paper.registry.data.DamageTypeRegistryEntry.Builder>(RegistryKey.DAMAGE_TYPE, registry));
         } finally {
             open[0] = false;
         }
@@ -297,8 +293,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
                 if (builder.range() != e.getRange()) LOG.warn(CompatLang.t("compat.game-event-range-ignored", e.getKey().asString()));
             }
         }
-        final LifecycleEventType<?, ?, ?> type = RegistryEventTypes.peekFreeze(key);
-        if (!RegistryEventTypes.hasHandlers(type)) return;
+        if (!RegistryEventTypes.hasBuildHandlers(key)) return;
         final boolean[] open = {true};
         final WritableRegistry<GameEvent, GameEventRegistryEntry.Builder> registry = writable(typed -> {
             if (!open[0]) throw frozen(key, typed);
@@ -318,7 +313,7 @@ public final class PaperRegistryEditor implements RegistryEditor {
             }
         });
         try {
-            LifecycleRunner.callEventWhere(type, new RegistryFreezeEventImpl<GameEvent, GameEventRegistryEntry.Builder>(key, registry), h -> true);
+            RegistryEventTypes.fireBuild(new RegistryFreezeEventImpl<GameEvent, GameEventRegistryEntry.Builder>(key, registry));
         } finally {
             open[0] = false;
         }
