@@ -40,6 +40,28 @@ public class ZombieVillager extends Zombie {
 
     public int[] villagerData() { return (int[]) entityData.get(DATA_VILLAGER_DATA); }
 
+    // ZombieVillager.get·applyImplicitComponent(s): villager/variant 는 주민 종류(등록 이름).
+    private static final String VARIANT_COMPONENT = "minecraft:villager/variant";
+
+    @Override
+    protected void applyImplicitComponents(ItemStack stack) {
+        applyImplicitComponentIfPresent(stack, VARIANT_COMPONENT);
+        super.applyImplicitComponents(stack);
+    }
+
+    @Override
+    protected boolean applyImplicitComponent(String type, Object value) {
+        if (!type.equals(VARIANT_COMPONENT)) return super.applyImplicitComponent(type, value);
+        String name = String.valueOf(value);
+        setVillagerData(name.substring(name.indexOf(':') + 1), Villager.PROFESSIONS.get(villagerData()[1]), villagerData()[2]);
+        return true;
+    }
+
+    @Override
+    public Object component(String type) {
+        return type.equals(VARIANT_COMPONENT) ? "minecraft:" + Villager.TYPES.get(villagerData()[0]) : super.component(type);
+    }
+
     public void setVillagerData(String type, String profession, int lvl) {
         int t = Villager.typeIndex(type), p = Math.max(0, Villager.PROFESSIONS.indexOf(profession));
         int[] old = villagerData();
