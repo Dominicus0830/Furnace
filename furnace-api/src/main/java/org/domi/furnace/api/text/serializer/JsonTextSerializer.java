@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.domi.furnace.api.entity.ProfileProperty;
 import org.domi.furnace.api.text.ClickEvent;
 import org.domi.furnace.api.text.Content;
 import org.domi.furnace.api.text.HoverEvent;
@@ -97,6 +98,9 @@ public final class JsonTextSerializer {
 
     @SuppressWarnings("unchecked")
     private static Content content(Map<String, Object> m) {
+        // 1.21.9 부터 "type" 이 있으면 그 종류로만 읽는다(없으면 아래 순서로 맞춰 본다).
+        String type = m.get("type") instanceof String t ? t : null;
+        if ("object".equals(type)) return object(m);
         if (m.containsKey("text")) return new Content.Literal(str(m.get("text")));
         if (m.containsKey("translate")) {
             List<Object> args = new ArrayList<>();
@@ -121,14 +125,59 @@ public final class JsonTextSerializer {
         if (m.containsKey("nbt")) {
             Object sep = m.get("separator");
             Content.NbtSource src;
-            if (m.containsKey("block")) src = new Content.NbtSource.Block(str(m.get("block")));
-            else if (m.containsKey("entity")) src = new Content.NbtSource.Entity(str(m.get("entity")));
-            else if (m.containsKey("storage")) src = new Content.NbtSource.Storage(str(m.get("storage")));
+            // 바닐라 DataSources: "source" 가 있으면 그 종류, 없으면 entity·block·storage 순으로 맞춰 본다.
+            String from = m.get("source") instanceof String f ? f : m.containsKey("entity") ? "entity" : m.containsKey("block") ? "block" : "storage";
+            if (from.equals("block") && m.containsKey("block")) src = new Content.NbtSource.Block(str(m.get("block")));
+            else if (from.equals("entity") && m.containsKey("entity")) src = new Content.NbtSource.Entity(str(m.get("entity")));
+            else if (from.equals("storage") && m.containsKey("storage")) src = new Content.NbtSource.Storage(str(m.get("storage")));
             else throw new IllegalArgumentException("Missing one of block, entity or storage in nbt component");
             return new Content.Nbt(str(m.get("nbt")), Boolean.TRUE.equals(bool(m.get("interpret"))), sep == null ? null : toText(sep), src);
         }
+        if (m.containsKey("object") || m.containsKey("sprite") || m.containsKey("player")) return object(m);
         throw new IllegalArgumentException("Don't know how to turn " + m + " into a Component");
     }
+
+    private static Content object(Map<String, Object> m) {
+        String kind = m.get("object") instanceof String k ? k : m.containsKey("sprite") ? "atlas" : "player";
+        switch (kind) {
+            case "atlas" -> {
+                Object atlas = m.get("atlas");
+                return new Content.Sprite(atlas == null ? null : str(atlas), str(m.get("sprite")));
+            }
+            case "player" -> {
+                Boolean hat = bool(m.get("hat"));
+                return new Content.PlayerHead(profile(m.get("player")), hat == null || hat);
+            }
+            default -> throw new IllegalArgumentException("Unknown object type: " + kind);
+        }
+    }
+
+    /** 바닐라 ResolvableProfile.CODEC: 이름 글자 하나, 또는 name·id·properties 와 겉모습 칸들. */
+    private static Content.Profile profile(Object o) {
+        if (o instanceof String s) return Content.Profile.named(s);
+        if (!(o instanceof Map<?, ?> m)) throw new IllegalArgumentException("Invalid player profile: " + o);
+        UUID id = null;
+        Object raw = m.get("id");
+        if (raw instanceof int[] a) raw = java.util.Arrays.stream(a).boxed().toList();
+        if (raw != null) {
+            if (!(raw instanceof List<?>) || (id = uuid(raw)) == null) throw new IllegalArgumentException("Invalid player id: " + raw);
+        }
+        List<ProfileProperty> properties = new ArrayList<>();
+        if (m.get("properties") instanceof List<?> list) {
+            for (Object e : list) {
+                Map<?, ?> p = (Map<?, ?>) e;
+                properties.add(new ProfileProperty(str(p.get("name")), str(p.get("value")), text(p.get("signature"))));
+            }
+        } else if (m.get("properties") instanceof Map<?, ?> map) {
+            for (var e : map.entrySet()) {
+                for (Object v : (List<?>) e.getValue()) properties.add(new ProfileProperty(str(e.getKey()), str(v), null));
+            }
+        }
+        return new Content.Profile(text(m.get("name")), id, properties, text(m.get("texture")), text(m.get("cape")), text(m.get("elytra")),
+                text(m.get("model")));
+    }
+
+    private static String text(Object o) { return o == null ? null : str(o); }
 
     /** 바닐라 ExtraCodecs.ARGB_COLOR_CODEC: 정수 ARGB, 또는 [r, g, b, a] 실수 넷. */
     private static Integer shadowColor(Object v) {
