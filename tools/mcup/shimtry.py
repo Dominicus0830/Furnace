@@ -14,6 +14,7 @@ import collections
 import difflib
 import glob
 import gzip
+import json
 import os
 import re
 import shutil
@@ -130,19 +131,21 @@ class Try:
             code = subprocess.run(cmd, cwd=self.tree, stdout=f, stderr=subprocess.STDOUT).returncode
         return code, read(log)
 
+    def jdk(self):
+        info = os.path.join(mcup.CACHE, self.new, "version.json")
+        need = json.loads(read(info)).get("javaVersion", {}).get("majorVersion", 0) if os.path.isfile(info) else 0
+        if need <= 21:
+            return []
+        home = subprocess.run([os.path.join(REPO, "tools/cloud/jdk.sh"), str(need)], check=True, capture_output=True, text=True).stdout.strip()
+        return ["-PjavaHome=" + home]
+
     def kinds(self):
-        """종류 표. 추출기가 (EntityType, Level) 생성자 없는 엔티티에서 멈추므로 임시 트리에서만 건너뛰게 고친다."""
-        src = self.path("tools/vanilla-extract/src/main/resources/exporters/furnacetools/ExportKindClasses.java")
-        text = read(src)
-        line = "c.getDeclaredConstructor(EntityType.class, net.minecraft.world.level.Level.class);"
-        if line in text:
-            write(src, re.sub(re.escape(line) + r"[^\n]*", "try { " + line + " } catch (NoSuchMethodException x) "
-                              '{ System.out.println("NOCTOR " + c.getName()); continue; }', text))
+        """종류 표를 새 판에서 다시 뽑는다. 그 판에 더 새 Java 가 필요하면(26.x) 받아서 쓴다."""
         table = self.path(SPEC, f"kind-classes-{self.new}.txt")
         backup = read(table)
         os.remove(table)
-        code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes")
-        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"NOCTOR (\S+)", log)))
+        code, log = self.gradle("kinds", ":vanilla-extract:run", f"-Pmc={self.new}", "-Pmode=install", "-Ptools=kind-classes", *self.jdk())
+        self.counts["(EntityType, Level) 생성자가 없는 엔티티 클래스"] = len(set(re.findall(r"no \(EntityType, Level\) constructor: \S+ (\S+)", log)))
         if code or not os.path.isfile(table):
             write(table, backup)
             self.problems.append(("kinds", "-", 0, "종류 표 추출 실패 — 지금 판 표를 그대로 씀"))

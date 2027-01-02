@@ -14,7 +14,6 @@ import java.util.TreeSet;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
@@ -39,7 +38,7 @@ import net.minecraft.world.level.block.state.properties.Property;
 public class ExportTables {
     public static void main(String[] a) throws Exception {
         Vanilla.boot();
-        HolderLookup.Provider data = VanillaRegistries.createLookup();
+        HolderLookup.Provider data = Vanilla.lookup();
         int i = 0;
         blocks(a[i++], a[i++]);
         fire(a[i++]);
@@ -187,7 +186,7 @@ public class ExportTables {
         }
         Map<String, Object> json = new TreeMap<>();
         all.forEach((name, biome) -> {
-            MobSpawnSettings s = biome.getMobSettings();
+            MobSpawnSettings s = (MobSpawnSettings) spawnValue(biome, "getMobSettings", "NATURAL_MOB_SPAWNS", biome);
             Map<String, Object> costs = new TreeMap<>();
             for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
                 MobSpawnSettings.MobSpawnCost c = s.getMobSpawnCost(t);
@@ -196,17 +195,28 @@ public class ExportTables {
             Map<String, Object> lists = new TreeMap<>();
             for (MobCategory cat : MobCategory.values()) {
                 List<Object> entries = new ArrayList<>();
-                for (Object d : (List<?>) Vanilla.call(s.getMobs(cat), "unwrap")) entries.add(spawner(d));
+                for (Object d : (List<?>) Vanilla.call(Vanilla.call(s, Vanilla.has(MobSpawnSettings.class, "getMobs", 1) ? "getMobs" : "getMobsToSpawn", cat), "unwrap")) entries.add(spawner(d));
                 lists.put(cat.getName(), entries);
             }
-            json.put(name, new TreeMap<>(Map.of("costs", costs, "prob", s.getCreatureProbability(), "spawners", lists)));
+            json.put(name, new TreeMap<>(Map.of("costs", costs, "prob", spawnValue(s, "getCreatureProbability", "CREATURE_WORLD_GEN_SPAWN_PROBABILITY", biome), "spawners", lists)));
         });
         try (PrintStream out = open(spawners)) {
             out.print(new Gson().toJson(json));
         }
     }
 
-    /** 스폰 목록 한 줄. 1.21.5 부터 무게가 SpawnerData 밖(Weighted)에 있고 SpawnerData 는 record 다. */
+    /** 바이옴의 스폰 값. 26.3 부터 메서드가 아니라 바이옴의 환경 속성에 있다(적지 않은 바이옴은 그 속성의 기본값). */
+    static Object spawnValue(Object target, String getter, String attribute, Biome biome) {
+        if (Vanilla.has(target.getClass(), getter, 0)) return Vanilla.call(target, getter);
+        try {
+            Object a = Class.forName("net.minecraft.world.attribute.EnvironmentAttributes").getField(attribute).get(null);
+            return Vanilla.call(Vanilla.call(biome, "getAttributes"), "applyModifier", a, Vanilla.call(a, "defaultValue"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** 스폰 목록 한 줄. 26.3 부터 마릿수가 최소·최대 두 수가 아니라 수 공급원(IntProvider)이다. 1.21.5 부터 무게가 SpawnerData 밖(Weighted)에 있고 SpawnerData 는 record 다. */
     static Map<String, Object> spawner(Object d) {
         Object type, weight, min, max;
         if (d instanceof MobSpawnSettings.SpawnerData) {
@@ -217,12 +227,21 @@ public class ExportTables {
         } else {
             Object data = Vanilla.call(d, "value");
             type = Vanilla.call(data, "type");
-            min = Vanilla.call(data, "minCount");
-            max = Vanilla.call(data, "maxCount");
+            boolean pair = Vanilla.has(data.getClass(), "minCount", 0);
+            Object count = pair ? null : Vanilla.call(data, "count");
+            min = pair ? Vanilla.call(data, "minCount") : bound(count, "min");
+            max = pair ? Vanilla.call(data, "maxCount") : bound(count, "max");
             weight = Vanilla.call(d, "weight");
         }
         return new TreeMap<>(Map.of("type", BuiltInRegistries.ENTITY_TYPE.getKey((EntityType<?>) type).toString(),
                 "weight", weight, "minCount", min, "maxCount", max));
+    }
+
+    /** IntProvider 의 끝 값. 고르게 뽑는 것과 정해진 수만 최소·최대로 줄일 수 있다(다른 분포가 나오면 표 모양을 바꿔야 한다). */
+    static Object bound(Object provider, String end) {
+        String kind = provider.getClass().getSimpleName();
+        if (!kind.equals("UniformInt") && !kind.equals("ConstantInt")) throw new IllegalStateException("스폰 마릿수 분포를 최소·최대로 적을 수 없다: " + provider);
+        return Vanilla.call(provider, end + "Inclusive");
     }
 
     static Object field(Object o, String name) {

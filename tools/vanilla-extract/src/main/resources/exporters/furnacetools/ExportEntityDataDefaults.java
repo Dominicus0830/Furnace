@@ -17,7 +17,6 @@ import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializer;
@@ -54,7 +53,7 @@ public class ExportEntityDataDefaults {
         List<String> failed = new ArrayList<>();
         for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
             String kind = BuiltInRegistries.ENTITY_TYPE.getKey(t).toString();
-            if (t == EntityType.PLAYER) continue;
+            if (Vanilla.is(t, "minecraft:player")) continue;
             // 엔티티 난수(RandomSource.create(), 씨앗 없음)를 쓰는 생성자(좀비 주민 직업 등)는 생성 뒤 값이 매번 다르다: 여러 번 만들어 다른 바이트는 ??
             List<List<String[]>> runs = new ArrayList<>();
             try {
@@ -118,7 +117,7 @@ public class ExportEntityDataDefaults {
         var factory = (EntityType.EntityFactory<Entity>) ff.get(t);
         Entity e = factory.create((EntityType<Entity>) t, level);
         if (e != null) return e;
-        if (t == EntityType.FISHING_BOBBER) {   // 공장이 없는 종류: (EntityType, Level) 생성자
+        if (Vanilla.is(t, "minecraft:fishing_bobber")) {   // 공장이 없는 종류: (EntityType, Level) 생성자
             Constructor<?> c = net.minecraft.world.entity.projectile.FishingHook.class.getDeclaredConstructor(EntityType.class, Level.class);
             c.setAccessible(true);
             return (Entity) c.newInstance(t, level);
@@ -173,7 +172,7 @@ public class ExportEntityDataDefaults {
     /** 내장 레지스트리 + 바닐라 부트스트랩이 정의한 데이터 팩 레지스트리(늑대·그림 변형, 피해 종류 등). 데이터 팩 레지스트리는 키 이름순으로 등록한다. */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static RegistryAccess registryAccess() {
-        var lookup = VanillaRegistries.createLookup();
+        var lookup = Vanilla.lookup();
         Map<ResourceKey<?>, Registry<?>> data = new HashMap<>();
         lookup.listRegistries().forEach(k -> {
             // 1.21.3 부터 listRegistries 는 키가 아니라 RegistryLookup 을 준다
@@ -181,9 +180,14 @@ public class ExportEntityDataDefaults {
             if ((boolean) Vanilla.call(BuiltInRegistries.REGISTRY, "containsKey", Vanilla.location(key))) return;   // 내장 레지스트리는 그대로(번호가 등록 차례)
             net.minecraft.core.HolderLookup.RegistryLookup rl = lookup.lookupOrThrow(key);
             MappedRegistry r = new MappedRegistry(key, com.mojang.serialization.Lifecycle.stable());
+            // 26.3 부터 같은 객체를 두 이름으로 정의한 레지스트리가 있는데(파일로 읽으면 다른 객체), 한 객체는 한 번만 등록된다. 접속 때 보내지 않는
+            // 레지스트리면 엔티티 칸이 쓰지 않으므로 둘째를 뺀다. 보내는 레지스트리면 번호가 밀리므로 등록이 실패하게 둔다
+            boolean sent = net.minecraft.resources.RegistryDataLoader.SYNCHRONIZED_REGISTRIES.stream().anyMatch(x -> x.key().equals(key));
+            java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             // 진짜 서버는 데이터 팩 파일을 이름순(TreeMap)으로 읽어 등록한다 — getAny()(그림 처음 값)가 이 차례를 따른다
             ((java.util.stream.Stream<?>) rl.listElements())
-                    .sorted(java.util.Comparator.comparing(ref -> Vanilla.location(((Holder.Reference<?>) ref).key()).toString())).forEach(ref -> Registry.register(r, ((Holder.Reference) ref).key(), ((Holder.Reference) ref).value()));
+                    .sorted(java.util.Comparator.comparing(ref -> Vanilla.location(((Holder.Reference<?>) ref).key()).toString()))
+                    .filter(ref -> sent || seen.add(((Holder.Reference<?>) ref).value())).forEach(ref -> Registry.register(r, ((Holder.Reference) ref).key(), ((Holder.Reference) ref).value()));
             data.put(key, r.freeze());
         });
         List<Registry<?>> all = new ArrayList<>(data.values());
@@ -198,7 +202,8 @@ public class ExportEntityDataDefaults {
         sun.misc.Unsafe u = (sun.misc.Unsafe) uf.get(null);
         Level level = (Level) u.allocateInstance(ServerLevel.class);
         put(u, level, Level.class, "random", RandomSource.create(0L));
-        put(u, level, Level.class, "threadSafeRandom", RandomSource.createThreadSafe());
+        // 26.1 부터 없다(소리 씨앗은 따로 가진다)
+        if (Vanilla.hasField(Level.class, "threadSafeRandom")) put(u, level, Level.class, "threadSafeRandom", Vanilla.callStatic(RandomSource.class, "createThreadSafe"));
         put(u, level, Level.class, "registryAccess", access);
         // 1.21.3 부터 Level 에 profiler 칸이 없다(스레드별 Profiler.get)
         if (java.util.Arrays.stream(Level.class.getDeclaredFields()).anyMatch(f -> f.getName().equals("profiler")))
@@ -218,10 +223,12 @@ public class ExportEntityDataDefaults {
         put(u, level, ServerLevel.class, "chunkSource", chunkSource(u));
         // 1.21.5 부터 좀비 주민의 정의 값이 태어난 곳의 바이옴(주민 종류)을 읽는다: 어디나 평원
         Object plains = access.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        // 바이옴을 답하는 쪽의 형은 판마다 다르다(NoiseBiomeSource → 26.3 BiomeResolver → 26.4.1 NoiseBiomeResolver): 생성자에서 읽는다
+        Constructor<?> manager = net.minecraft.world.level.biome.BiomeManager.class.getConstructors()[0];
         Object biomes = java.lang.reflect.Proxy.newProxyInstance(ExportEntityDataDefaults.class.getClassLoader(),
-                new Class<?>[] {net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource.class}, (proxy, m, args) -> plains);
-        put(u, level, Level.class, "biomeManager", new net.minecraft.world.level.biome.BiomeManager(
-                (net.minecraft.world.level.biome.BiomeManager.NoiseBiomeSource) biomes, 0L));
+                new Class<?>[] {manager.getParameterTypes()[0]}, (proxy, m, args) -> plains);
+        // 26.4.1 에는 레벨에 이 칸이 없다(바이옴을 청크가 블록마다 가진다)
+        if (Vanilla.hasField(Level.class, "biomeManager")) put(u, level, Level.class, "biomeManager", manager.newInstance(biomes, 0L));
         // 1.21.11 부터 주민이 환경 속성(시각·바이옴 값)을 읽는다: 층이 없는 빈 것(속성마다 기본값)
         if (java.util.Arrays.stream(ServerLevel.class.getDeclaredFields()).anyMatch(f -> f.getName().equals("environmentAttributes"))) {
             Object builder = Vanilla.callStatic(Class.forName("net.minecraft.world.attribute.EnvironmentAttributeSystem"), "builder");
@@ -239,6 +246,8 @@ public class ExportEntityDataDefaults {
         args[1] = u.allocateInstance(net.minecraft.world.level.levelgen.FlatLevelSource.class);
         put(u, map, net.minecraft.server.level.ChunkMap.class, "worldGenContext", context.newInstance(args));
         put(u, source, net.minecraft.server.level.ServerChunkCache.class, "chunkMap", map);
+        // 26.2 부터 엔티티 번호를 고를 때 이미 쓰는 번호인지 여기서 찾는다: 아무도 없음
+        put(u, map, net.minecraft.server.level.ChunkMap.class, "entityMap", new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>());
         return source;
     }
 

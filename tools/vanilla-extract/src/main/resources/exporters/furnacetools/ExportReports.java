@@ -42,6 +42,14 @@ public class ExportReports {
         }
     }
 
+    private static boolean booted;
+
+    /** 바닐라 클래스까지 쓰는 갈래만 부른다(나머지는 JSON 만 읽는다). */
+    static void boot() {
+        if (!booted) Vanilla.boot();
+        booted = true;
+    }
+
     static JsonObject read(Path p) throws IOException {
         try (var r = Files.newBufferedReader(p, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(r).getAsJsonObject();
@@ -123,7 +131,14 @@ public class ExportReports {
                 registry = "minecraft:worldgen/biome";
             }
             Map<String, Integer> known = ids.containsKey(registry) ? ids.get(registry) : dynamic.get(registry);
-            if (known == null) throw new IllegalStateException("레지스트리 id를 알 수 없음: " + registry);
+            if (known == null) {
+                // 26.1 부터 접속 때 보내지 않는 데이터 팩 레지스트리에도 태그가 있다(예: villager_trade). 서버도 보내지 않으므로 뺀다
+                if (!isSynchronized(registry)) {
+                    System.out.println("클라이언트에 보내지 않는 레지스트리의 태그: " + registry);
+                    continue;
+                }
+                throw new IllegalStateException("레지스트리 id를 알 수 없음: " + registry);
+            }
             Map<String, JsonObject> raw = tagFiles(root.resolve(tagDir));
             Map<String, List<String>> cache = new HashMap<>();
             for (String tag : raw.keySet()) {
@@ -137,6 +152,12 @@ public class ExportReports {
             o.print("# 자동 생성: tools/vanilla-data/extract_tags.py (바닐라 " + mc + " 데이터 생성기 출력). 직접 수정하지 말 것.\n");
             o.print(String.join("\n", lines) + "\n");
         }
+    }
+
+    /** 접속 때 클라이언트에 보내는 데이터 팩 레지스트리인가. */
+    static boolean isSynchronized(String registry) {
+        boot();
+        return net.minecraft.resources.RegistryDataLoader.SYNCHRONIZED_REGISTRIES.stream().anyMatch(r -> Vanilla.location(r.key()).toString().equals(registry));
     }
 
     static void builtin(Path report, String out, String mc) throws IOException {
@@ -188,7 +209,14 @@ public class ExportReports {
 
     static void itemComponents(Path report, String out) throws IOException {
         Map<String, JsonElement> m = new LinkedHashMap<>();
-        for (var e : read(report).entrySet()) m.put(e.getKey(), e.getValue().getAsJsonObject().get("components"));
+        if (Files.exists(report)) {
+            for (var e : read(report).entrySet()) m.put(e.getKey(), e.getValue().getAsJsonObject().get("components"));
+        } else {
+            // 26.1 부터 items.json 하나가 아니라 reports/minecraft/components/item/<이름>.json 으로 나뉜다. 이름순(items.json 과 같은 차례)
+            Path dir = report.resolveSibling("minecraft/components/item");
+            for (var e : tagFiles(dir).entrySet()) m.put(e.getKey(), e.getValue().get("components"));
+            if (m.isEmpty()) throw new IllegalStateException("아이템 컴포넌트 보고서가 없다: " + dir);
+        }
         Gson gson = new GsonBuilder().disableHtmlEscaping().serializeNulls().create();
         try (Writer w = new OutputStreamWriter(new GZIPOutputStream(new FileOutputStream(out)), StandardCharsets.UTF_8)) {
             gson.toJson(m, w);
@@ -201,7 +229,8 @@ public class ExportReports {
             o.print("# 자동 생성: tools/vanilla-data/extract_block_definitions.py (바닐라 " + mc + " reports/blocks.json). 직접 수정하지 말 것.\n");
             for (var block : read(report).entrySet()) {
                 JsonObject b = block.getValue().getAsJsonObject();
-                JsonObject definition = b.getAsJsonObject("definition");
+                JsonObject definition = b.has("definition") ? b.getAsJsonObject("definition") : BlockClasses.definition(block.getKey());
+                if (b.has("definition") && Vanilla.exists("net.minecraft.world.entity.EntityTypes")) BlockClasses.check(block.getKey(), definition);
                 JsonArray states = b.getAsJsonArray("states");
                 int first = Integer.MAX_VALUE, initial = -1;
                 for (JsonElement s : states) {
@@ -227,6 +256,8 @@ public class ExportReports {
                 o.print(block.getKey() + " " + definition.get("type").getAsString() + " " + first + " " + initial + " " + spec + " " + gson.toJson(params) + "\n");
             }
         }
+        if (!BlockClasses.WRONG.isEmpty())
+            throw new IllegalStateException("블록 정의를 클래스에서 되살리는 규칙이 보고서와 다르다(" + BlockClasses.WRONG.size() + "):\n" + String.join("\n", BlockClasses.WRONG));
     }
 
     /** 객체 열쇠를 이름순으로(파이썬 sort_keys 와 같게). */
@@ -255,6 +286,178 @@ public class ExportReports {
                         + d.get("exhaustion").getAsDouble() + " " + (d.has("effects") ? d.get("effects").getAsString() : "hurt") + " "
                         + (d.has("death_message_type") ? d.get("death_message_type").getAsString() : "default") + "\n");
             }
+        }
+    }
+
+    /**
+     * 26.3 부터 blocks.json 에 정의(종류·생성 인자)가 없고 블록 코덱도 없다. 블록 객체의 클래스 이름과 필드에서 같은 모양으로 되살린다.
+     * 둘 다 가진 마지막 판(26.2)을 뽑을 때 모든 블록에서 보고서와 같은지 확인한다(check).
+     */
+    static final class BlockClasses {
+        /** 클래스 이름(끝의 Block 을 뺀 것)을 그대로 풀면 보고서와 다른 것. */
+        static final Map<String, String> TYPES = Map.ofEntries(Map.entry("TrapDoor", "trapdoor"), Map.entry("CarvedPumpkin", "jack_o_lantern"),
+                Map.entry("WeatheringCopperBars", "weathering_copper_bar"), Map.entry("WeatheringCopperTrapDoor", "weathering_copper_trapdoor"),
+                Map.entry("RedStoneOre", "redstone_ore"), Map.entry("EnchantingTable", "enchantment_table"), Map.entry("PiglinWallSkull", "piglinwallskull"),
+                Map.entry("Snowy", "snowy_dirt"), Map.entry("Path", "dirt_path"), Map.entry("RedStoneWire", "redstone_wire"), Map.entry("TripWire", "tripwire"), Map.entry("CopperBulb", "copper_bulb_block"));
+        /** 필드 이름을 그대로 풀면 보고서의 인자 이름과 다른 것. */
+        static final Map<String, String> PARAMS = Map.ofEntries(Map.entry("candleBlock", "candle"), Map.entry("dustColor", "falling_dust_color"),
+                Map.entry("weatherState", "weathering_state"), Map.entry("deadBlock", "dead"), Map.entry("xpRange", "experience"), Map.entry("hostBlock", "host"),
+                Map.entry("precipitationType", "precipitation"), Map.entry("requiredBlock", "grows_on"), Map.entry("isSticky", "sticky"),
+                Map.entry("treeGrower", "tree"), Map.entry("flameParticle", "particle_options"));
+        /** 생성 인자가 아닌 필드(보고서에 없던 것). 모양·함수처럼 값으로 적을 수 없는 것은 encode 가 null 을 돌려주어 빠진다. */
+        static final java.util.Set<String> NOT_PARAMS = java.util.Set.of("BaseFireBlock.fireDamage", "BaseRailBlock.isStraight", "BushBlock.shapeHeight", "FlowerBedBlock.shapeHeight",
+                "FarmlandBlock.baseBlock", "PathBlock.baseBlock", "SpreadingSnowyBlock.baseBlock", "GrowingPlantBlock.growthDirection", "GrowingPlantBlock.scheduleFluidTicks",
+                "GrowingPlantHeadBlock.growPerTickProbability", "MultifaceBlock.canMirrorX", "MultifaceBlock.canMirrorZ", "MultifaceBlock.canRotate",
+                "RedStoneWireBlock.crossState", "RedStoneWireBlock.shouldSignal", "RedstoneWireBlock.crossState", "RedstoneWireBlock.shouldSignal",
+                "SculkCatalystBlock.xpRange", "DropExperienceEntityBlock.xpRange", "StairBlock.base");
+        static final List<String> WRONG = new ArrayList<>();
+
+        static void check(String block, JsonObject expected) {
+            JsonObject made = definition(block), want = expected.deepCopy();
+            want.remove("properties");
+            // 글로 적은 뒤 견준다(float 와 double 로 읽은 같은 소수가 다르다고 나오지 않게)
+            if (!JsonParser.parseString(made.toString()).equals(JsonParser.parseString(want.toString()))) WRONG.add(block + " 보고서 " + want + " 규칙 " + made);
+        }
+
+        static JsonObject definition(String name) {
+            boot();
+            net.minecraft.world.level.block.Block block = null;
+            for (var b : net.minecraft.core.registries.BuiltInRegistries.BLOCK)
+                if (net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).toString().equals(name)) block = b;
+            if (block == null) throw new IllegalStateException("없는 블록: " + name);
+            JsonObject out = new JsonObject();
+            String type = block.getClass().getSimpleName();
+            if (type.endsWith("Block") && !type.equals("Block")) type = type.substring(0, type.length() - 5);
+            out.addProperty("type", "minecraft:" + TYPES.getOrDefault(type, snake(type)));
+            for (Class<?> c = block.getClass(); c != net.minecraft.world.level.block.Block.class; c = c.getSuperclass()) {
+                for (var f : c.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) || NOT_PARAMS.contains(c.getSimpleName() + "." + f.getName())) continue;
+                    try {
+                        f.setAccessible(true);
+                        put(out, block, f.getName(), f.get(block));
+                    } catch (IllegalAccessException e) {
+                        throw new IllegalStateException(e);
+                    }
+                }
+            }
+            return out;
+        }
+
+        static void put(JsonObject out, Object block, String field, Object v) {
+            String key = PARAMS.getOrDefault(field, snake(field));
+            if (field.equals("type")) {
+                switch (v.getClass().getSimpleName()) {
+                    case "BlockSetType" -> key = "block_set_type";
+                    case "WoodType" -> key = "wood_type";
+                    default -> {
+                        if (v.getClass().getName().contains("EyeblossomBlock")) {
+                            out.addProperty("open", ((Enum<?>) v).name().equals("OPEN"));
+                            return;
+                        }
+                        // 머리 종류는 인자로 받는 두 클래스에만 적혀 있었다(플레이어·위더·피글린 벽 머리는 클래스가 정한다)
+                        String c = block.getClass().getSimpleName();
+                        if (!c.equals("SkullBlock") && !c.equals("WallSkullBlock")) return;
+                        key = "kind";
+                    }
+                }
+            }
+            if (field.equals("suspiciousStewEffects") && block.getClass().getSimpleName().equals("EyeblossomBlock")) return;   // open 이 정한다
+            // 부모 클래스의 필드지만 그 클래스가 값을 정한 것(보고서에 없던 것)
+            if (field.equals("xpRange") && block.getClass().getSimpleName().equals("SculkBlock")) return;
+            if (field.endsWith("Sound") && block.getClass().getSimpleName().equals("TrappedChestBlock")) return;
+            if (field.equals("interactions") && !block.getClass().getSimpleName().equals("LayeredCauldronBlock")) return;   // 빈 가마솥·용암 가마솥은 클래스가 정한다
+            JsonElement json = encode(field, v);
+            if (json != null) out.add(key, json);
+        }
+
+        /** 값 → 보고서에 적히던 JSON. 생성 인자일 수 없는 것(모양·함수·표)은 null. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static JsonElement encode(String field, Object v) {
+            if (v == null || v instanceof java.util.function.Function || v instanceof java.util.function.Supplier || v instanceof Map || v instanceof java.util.Collection
+                    || v instanceof java.util.Optional) return null;
+            String type = v.getClass().getSimpleName();
+            if (v instanceof Boolean b) return new com.google.gson.JsonPrimitive(b);
+            if (v instanceof Number n) return new com.google.gson.JsonPrimitive(n);
+            if (v instanceof net.minecraft.world.level.block.Block b) return text(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b));
+            if (v instanceof net.minecraft.world.level.material.Fluid f) return text(net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(f));
+            if (v instanceof net.minecraft.resources.ResourceKey<?> k) return text(Vanilla.location(k));
+            if (v instanceof net.minecraft.tags.TagKey<?> k) return text(k.location());
+            if (v instanceof net.minecraft.sounds.SoundEvent s) return text(Vanilla.soundId(s));
+            if (v instanceof net.minecraft.util.StringRepresentable s) return text(s.getSerializedName());
+            if (v instanceof net.minecraft.core.particles.ParticleType<?> p && field.equals("flameParticle")) return text(net.minecraft.core.registries.BuiltInRegistries.PARTICLE_TYPE.getKey(p));
+            if (v instanceof net.minecraft.core.particles.ParticleOptions) return json(net.minecraft.core.particles.ParticleTypes.CODEC, v);
+            if (v instanceof net.minecraft.world.level.block.state.BlockState st) return state(st);
+            if (v instanceof net.minecraft.util.valueproviders.IntProvider) {
+                Class<?> codecs = Vanilla.type("net.minecraft.util.valueproviders.IntProviders");
+                return json(constant(codecs != null ? codecs : net.minecraft.util.valueproviders.IntProvider.class, "CODEC"), v);
+            }
+            return switch (type) {
+                // 26.4.1 의 BlockSetType 은 이름이 없고 나무 대부분이 DEFAULT_WOOD 하나를 같이 쓴다: 상수 이름을 적는다
+                case "BlockSetType", "WoodType" -> text(Vanilla.has(v.getClass(), "name", 0) ? Vanilla.call(v, "name") : constantName(v));
+                case "TreeGrower" -> text(Vanilla.hasField(v.getClass(), "name") ? constantOf(v, "name") : constantName(v));
+                case "SuspiciousStewEffects", "ColorRGBA" -> json(constant(v.getClass(), "CODEC"), v);
+                case "Dispatcher" -> json(constant(Vanilla.type("net.minecraft.core.cauldron.CauldronInteractions"), "CODEC"), v);
+                // 모양·퍼지는 방식·레드스톤 계산기·골렘 무늬·잎 소리: 클래스가 만드는 값
+                case "MultifaceSpreader", "DefaultRedstoneWireEvaluator", "ExperimentalRedstoneWireEvaluator", "BlockPattern", "AmbientLeavesBlockSoundPlayer" -> null;
+                default -> {
+                    if (v instanceof net.minecraft.world.phys.shapes.VoxelShape) yield null;
+                    throw new IllegalStateException("블록 필드 " + field + " 의 값을 적는 법을 모른다: " + v.getClass().getName());
+                }
+            };
+        }
+
+        static JsonElement text(Object v) {
+            return new com.google.gson.JsonPrimitive(v.toString());
+        }
+
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static JsonElement json(Object codec, Object v) {
+            return (JsonElement) ((com.mojang.serialization.Codec) codec).encodeStart(com.mojang.serialization.JsonOps.INSTANCE, v).getOrThrow();
+        }
+
+        static Object constant(Class<?> type, String name) {
+            try {
+                return type.getField(name).get(null);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        /** 블록 상태. 26.3 의 코덱은 기본 상태를 이름만으로 줄여 적으므로 앞 판과 같은 모양({Name, Properties})으로 직접 적는다. */
+        @SuppressWarnings({"unchecked", "rawtypes"})
+        static JsonObject state(net.minecraft.world.level.block.state.BlockState st) {
+            JsonObject o = new JsonObject();
+            o.add("Name", text(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(st.getBlock())));
+            JsonObject props = new JsonObject();
+            for (net.minecraft.world.level.block.state.properties.Property p : st.getProperties()) props.addProperty(p.getName(), p.getName((Comparable) st.getValue(p)));
+            if (props.size() > 0) o.add("Properties", props);
+            return o;
+        }
+
+        /** 그 객체를 가진 상수의 이름(소문자). */
+        static String constantName(Object v) {
+            try {
+                for (var f : v.getClass().getFields())
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers()) && f.get(null) == v) return f.getName().toLowerCase(java.util.Locale.ROOT);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+            throw new IllegalStateException("상수가 아닌 값: " + v);
+        }
+
+        static Object constantOf(Object o, String field) {
+            try {
+                var f = o.getClass().getDeclaredField(field);
+                f.setAccessible(true);
+                return f.get(o);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        /** 낙타 표기 → 밑줄 표기. */
+        static String snake(String name) {
+            return name.replaceAll("(?<!^)(?=[A-Z])", "_").toLowerCase(java.util.Locale.ROOT);
         }
     }
 }

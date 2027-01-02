@@ -25,12 +25,14 @@ public class ExportCraftRemainders {
         System.out.println("exported " + n);
     }
 
-    /** 1.21.3 부터 getCraftingRemainder() 가 ItemStack 을 돌려준다. */
+    /** 1.21.3 부터 getCraftingRemainder() 가 ItemStack 을, 26.1 부터 ItemStackTemplate(없으면 null, item() 은 홀더)을 돌려준다. */
     static Item remainder(Item item) {
         if (Vanilla.has(Item.class, "hasCraftingRemainingItem", 0)) {
             return (boolean) Vanilla.call(item, "hasCraftingRemainingItem") ? (Item) Vanilla.call(item, "getCraftingRemainingItem") : null;
         }
         Object stack = Vanilla.call(item, "getCraftingRemainder");
+        if (stack == null) return null;
+        if (Vanilla.has(stack.getClass(), "item", 0)) return (Item) Vanilla.call(Vanilla.call(stack, "item"), "value");
         return (boolean) Vanilla.call(stack, "isEmpty") ? null : (Item) Vanilla.call(stack, "getItem");
     }
 }

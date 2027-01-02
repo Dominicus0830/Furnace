@@ -32,7 +32,7 @@ public class ExportKindClasses {
             for (Item i : items) w.println("I " + items.getKey(i) + " " + name(i.getClass()));
             int made = 0;
             for (EntityType<?> t : BuiltInRegistries.ENTITY_TYPE) {
-                if (t == EntityType.PLAYER) continue;
+                if (Vanilla.is(t, "minecraft:player")) continue;
                 Class<?> c = entityClass(t);
                 if (Modifier.isAbstract(c.getModifiers())) throw new IllegalStateException("abstract entity class " + c + " for " + t);
                 // shim 생성기(T-232)는 (EntityType, Level) 생성자를 쓴다. 1.21.3 부터 배·광산수레처럼 없는 종류가 있어 알려만 준다
@@ -76,12 +76,9 @@ public class ExportKindClasses {
 
     /** 그 종류 상수 필드(EntityType<클래스>)의 형식 인자. */
     static Class<?> entityClass(EntityType<?> t) throws IllegalAccessException {
-        for (Field f : EntityType.class.getDeclaredFields()) {
-            if (!Modifier.isStatic(f.getModifiers()) || f.getType() != EntityType.class || f.get(null) != t) continue;
-            if (f.getGenericType() instanceof ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c) return c;
-            throw new IllegalStateException("no class type argument on " + f);
-        }
-        throw new IllegalStateException("no EntityType constant for " + t);
+        Field f = Vanilla.entityConstant(t);
+        if (f.getGenericType() instanceof ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c) return c;
+        throw new IllegalStateException("no class type argument on " + f);
     }
 
     static String name(Class<?> c) {

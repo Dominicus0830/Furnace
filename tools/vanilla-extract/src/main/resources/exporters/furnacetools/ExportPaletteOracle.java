@@ -83,7 +83,7 @@ public class ExportPaletteOracle {
                 Integer[] bi = new Integer[70];
                 for (int i = 0; i < bi.length; i++) bi[i] = Integer.valueOf(i);
                 IntIds biomeIds = new IntIds(bi);
-                section = new LevelChunkSection((PalettedContainer) pc, (PalettedContainer) container(biomeIds, bi[c.biome], strategy(biomeIds, true)));
+                section = new LevelChunkSection((PalettedContainer) pc, (PalettedContainer) container(biomeIds, bi[c.biome], sectionStrategy(biomeIds, true)));
             }
             int size = size(strategy), side = c.biomeStrategy ? 4 : 16, sh = c.biomeStrategy ? 2 : 4;
             String err = "-";
@@ -125,7 +125,15 @@ public class ExportPaletteOracle {
         return false;
     }
 
+    /** 바이옴 전략. 26.4.1 부터 섹션은 블록마다(16³, createForBiomes) 바이옴을 갖고, 4³ 배치는 createForNoiseBiomes 로 따로 있다: 낱개 경우는 4³ 를 쓴다. */
     static Object strategy(IdMap<?> ids, boolean biomes) throws Exception {
+        Class<?> type = Vanilla.type("net.minecraft.world.level.chunk.Strategy");
+        if (biomes && type != null && Vanilla.has(type, "createForNoiseBiomes", 1)) return Vanilla.callStatic(type, "createForNoiseBiomes", ids);
+        return sectionStrategy(ids, biomes);
+    }
+
+    /** 청크 섹션이 쓰는 전략. */
+    static Object sectionStrategy(IdMap<?> ids, boolean biomes) throws Exception {
         if (oldStrategy()) {
             for (Class<?> n : PalettedContainer.class.getDeclaredClasses())
                 if (n.getSimpleName().equals("Strategy")) return n.getField(biomes ? "SECTION_BIOMES" : "SECTION_STATES").get(null);
