@@ -91,7 +91,7 @@ public final class ShimRegionStorageProbe {
         return t;
     }
 
-    static String mark(CompoundTag t) { return t == null ? null : t.getString("probe"); }
+    static String mark(CompoundTag t) { return t == null ? null : t.getStringOr("probe", ""); }
 
     public static List<String> run() {
         OUT.clear();

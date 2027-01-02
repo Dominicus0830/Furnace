@@ -5,11 +5,10 @@ import java.io.DataOutput;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * 이 패키지 전용: 바닐라 1.21.1 이진 NBT 읽기·쓰기(NMS shim 5e-3 — Axiom 이 {@link NbtIo} 로 블루프린트·블록 데이터를 주고받는다).
+ * 이 패키지 전용: 바닐라 이진 NBT 읽기·쓰기(NMS shim 5e-3 — Axiom 이 {@link NbtIo} 로 블루프린트·블록 데이터를 주고받는다).
  * Furnace 가 새로 쓴 구현이고, 바닐라와 같게 맞춘 것: 바이트 꼴, 태그마다 {@link NbtAccounter} 에 세는 바이트 수(각 태그의 {@code sizeInBytes} 와 같은 식,
  * 묶음 키는 같은 키가 처음일 때만 36), 깊이(리스트·묶음), 오류 문구, 묶음 안의 입출력 오류를 "Loading NBT data" 보고 예외로 감싸기.
  */
@@ -101,15 +100,15 @@ final class NbtBinary {
             case Tag.TAG_LIST -> {
                 acc.pushDepth();
                 try {
-                    acc.accountBytes(37);
+                    acc.accountBytes(36);
                     byte type = in.readByte();
                     int n = in.readInt();
                     if (type == Tag.TAG_END && n > 0) throw new NbtFormatException("Missing type on ListTag");
                     acc.accountBytes(4, n);
                     if (n < 0) throw new IllegalArgumentException("initialArraySize cannot be negative but was: " + n);   // 바닐라 Guava 목록 만들기
-                    List<Tag> list = new ArrayList<>(n);
-                    for (int i = 0; i < n; i++) list.add(load(type, in, acc));
-                    return new ListTag(list, type);
+                    ListTag list = new ListTag(new ArrayList<>(n));
+                    for (int i = 0; i < n; i++) list.addAndUnwrap(load(type, in, acc));
+                    return list;
                 } finally {
                     acc.popDepth();
                 }
@@ -172,13 +171,15 @@ final class NbtBinary {
     static void writePayload(Tag tag, DataOutput out) throws IOException {
         switch (tag) {
             case EndTag e -> { }
-            case ByteTag b -> out.writeByte(b.getAsByte());
-            case ShortTag s -> out.writeShort(s.getAsShort());
-            case IntTag i -> out.writeInt(i.getAsInt());
-            case LongTag l -> out.writeLong(l.getAsLong());
-            case FloatTag f -> out.writeFloat(f.getAsFloat());
-            case DoubleTag d -> out.writeDouble(d.getAsDouble());
-            case StringTag s -> out.writeUTF(s.getAsString());
+            case ListTag l -> l.write(out);
+            case CompoundTag c -> c.write(out);
+            case ByteTag b -> out.writeByte(b.byteValue());
+            case ShortTag s -> out.writeShort(s.shortValue());
+            case IntTag i -> out.writeInt(i.intValue());
+            case LongTag l -> out.writeLong(l.longValue());
+            case FloatTag f -> out.writeFloat(f.floatValue());
+            case DoubleTag d -> out.writeDouble(d.doubleValue());
+            case StringTag s -> out.writeUTF(s.value());
             case ByteArrayTag a -> {
                 byte[] v = a.getAsByteArray();
                 out.writeInt(v.length);

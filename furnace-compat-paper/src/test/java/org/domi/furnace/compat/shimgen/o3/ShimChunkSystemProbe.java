@@ -174,7 +174,7 @@ public final class ShimChunkSystemProbe {
         // Dynmap 류: 주인이 아닌 스레드에서도 서버가 디스크에 쓰는 꼴로 직렬화한다
         CompoundTag outside = ChunkCodec.write(level, server.onRegion(at, () -> level.getChunkAt(pos)));
         check(out, "serialized off the owner thread", "minecraft:full", outside.getString("Status"));
-        check(out, "data version and sections", true, outside.contains("DataVersion") && !outside.getList("sections", 10).isEmpty());
+        check(out, "data version and sections", true, outside.contains("DataVersion") && !outside.getListOrEmpty("sections").isEmpty());
         server.onRegion(at, () -> {
             var chunk = level.getChunkAt(pos);
             var bukkit = level.getWorld().getChunkAt(pos.getX() >> 4, pos.getZ() >> 4).getPersistentDataContainer();
@@ -184,7 +184,7 @@ public final class ShimChunkSystemProbe {
             bukkit.set(key, PersistentDataType.INTEGER, 8);
             check(out, "the field sees Bukkit", 8, chunk.persistentDataContainer.get(key, PersistentDataType.INTEGER));
             CompoundTag saved = ChunkCodec.write(level, chunk);
-            check(out, "serialized with the chunk", 8, saved.getCompound("ChunkBukkitValues").getInt("probe:chunk"));
+            check(out, "serialized with the chunk", 8, saved.getCompoundOrEmpty("ChunkBukkitValues").getIntOr("probe:chunk", 0));
             check(out, "serialized position", pos.getX() >> 4, saved.getInt("xPos"));
             // 저장 꼴을 다시 읽으면 같은 블록·같은 플러그인 값의 떨어진 청크가 된다
             var back = ChunkCodec.read(level, chunk.getPos(), saved);

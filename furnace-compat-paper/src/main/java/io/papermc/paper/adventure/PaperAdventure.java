@@ -64,7 +64,7 @@ public final class PaperAdventure {
     private static final class Lib {
         static net.minecraft.nbt.CompoundTag parseTag(final String encoded) throws java.io.IOException {
             try {
-                return net.minecraft.nbt.TagParser.parseTag(encoded);
+                return net.minecraft.nbt.TagParser.parseCompoundFully(encoded);
             } catch (final com.mojang.brigadier.exceptions.CommandSyntaxException e) {
                 throw new java.io.IOException(e);
             }

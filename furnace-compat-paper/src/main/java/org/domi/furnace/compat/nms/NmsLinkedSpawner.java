@@ -148,7 +148,7 @@ public final class NmsLinkedSpawner extends BaseSpawner implements NmsBoundView 
 
     private net.minecraft.nbt.Tag serverNextTag() {
         CompoundTag t = savedTag();
-        return t.contains("SpawnData", 10) ? t.get("SpawnData") : null;
+        return t.get("SpawnData") instanceof CompoundTag data ? data : null;
     }
 
     private net.minecraft.nbt.Tag serverPotentialsTag() { return savedTag().get("SpawnPotentials"); }

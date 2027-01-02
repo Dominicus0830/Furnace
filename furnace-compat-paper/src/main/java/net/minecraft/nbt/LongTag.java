@@ -1,64 +1,57 @@
 package net.minecraft.nbt;
 
-/** long 태그. */
-public final class LongTag extends NumericTag {
+/** TAG_Long 태그(불변). */
+public record LongTag(long value) implements NumericTag {
 
-    /** 바닐라 {@code LongTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
-    public static final TagType<LongTag> TYPE = new TagType<>() {
+    public static final TagType<LongTag> TYPE = new TagType.StaticSize<>() {
         @Override public String getName() { return "LONG"; }
         @Override public String getPrettyName() { return "TAG_Long"; }
-        @Override public boolean isValue() { return true; }
+        @Override public int size() { return 8; }
     };
 
-    private final long data;
-
-    LongTag(long data) { this.data = data; }
-
-    /** 바닐라처럼 -128..1023 은 미리 만든 객체를 돌려준다. */
-    private static final LongTag[] CACHE = new LongTag[1024 + 128];
+    private static final LongTag[] CACHE = new LongTag[1153];
 
     static {
-        for (int i = 0; i < CACHE.length; i++) CACHE[i] = new LongTag((long) (i - 128));
+        for (int i = 0; i < CACHE.length; i++) CACHE[i] = new LongTag((-128 + i));
     }
 
-    public static LongTag valueOf(long v) { return v >= -128 && v <= 1023 ? CACHE[(int) v + 128] : new LongTag(v); }
+    /** -128~1024 는 공유 객체(바닐라). */
+    public static LongTag valueOf(long v) { return v >= -128 && v <= 1024 ? CACHE[(int) v + 128] : new LongTag(v); }
 
     @Override
-    public byte getId() { return TAG_LONG; }
+    public byte getId() { return 4; }
+
+    @Override
+    public TagType<LongTag> getType() { return TYPE; }
 
     /** 바닐라: 메모리 크기 어림(NbtAccounter 가 쓰는 값과 같은 셈). */
     @Override
-    public int sizeInBytes() {
-        return 16;
-    }
+    public int sizeInBytes() { return 16; }
 
     @Override
     public LongTag copy() { return this; }
 
     @Override
-    public long getAsLong() { return (long) data; }
+    public byte byteValue() { return (byte) value; }
 
     @Override
-    public int getAsInt() { return (int) data; }
+    public short shortValue() { return (short) value; }
 
     @Override
-    public short getAsShort() { return (short) data; }
+    public int intValue() { return (int) value; }
 
     @Override
-    public byte getAsByte() { return (byte) data; }
+    public long longValue() { return value; }
 
     @Override
-    public double getAsDouble() { return data; }
+    public float floatValue() { return (float) value; }
 
     @Override
-    public float getAsFloat() { return (float) data; }
+    public double doubleValue() { return (double) value; }
 
     @Override
-    public Number getAsNumber() { return data; }
+    public Number box() { return value; }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof LongTag t && data == t.data; }
-
-    @Override
-    public int hashCode() { return (int) (data ^ data >>> 32); }
+    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
 }

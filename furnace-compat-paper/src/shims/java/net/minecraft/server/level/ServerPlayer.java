@@ -416,16 +416,16 @@ class ServerPlayer {
 
     /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().readExtraData(tag)}(플러그인이 재정의한다). */
     @Override
-    public void readAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        super.readAdditionalSaveData(tag);
-        getBukkitEntity().readExtraData(tag);
+    public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        super.readAdditionalSaveData(input);
+        getBukkitEntity().readExtraData(input);
     }
 
     /** 바닐라·Paper: 상위 뒤에 {@code getBukkitEntity().setExtraData(tag)}(플러그인이 재정의한다). */
     @Override
-    public void addAdditionalSaveData(net.minecraft.nbt.CompoundTag tag) {
-        super.addAdditionalSaveData(tag);
-        getBukkitEntity().setExtraData(tag);
+    public void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        getBukkitEntity().setExtraData(output);
     }
 
     // ------------------------------------------------------------------ 틱 메서드: 월드 밖 가짜 플레이어는 Paper 처럼 부를 수 있다(NPC 플러그인)

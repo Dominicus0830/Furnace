@@ -138,14 +138,14 @@ class NmsEntityLookTest {
         assertEquals(1.74F, fresh.getEyeHeight(), "월드에 없는 엔티티는 바닐라 생성자의 크기");
         var baby = new net.minecraft.nbt.CompoundTag();
         baby.putBoolean("IsBaby", true);
-        fresh.load(baby);
+        fresh.furnaceLoad(baby);
         assertEquals(0.93F, fresh.getEyeHeight(), "load 가 아기로 바꾸면 크기도 따라 바뀐다(서버 규칙 재생)");
         assertEquals(0.975F, fresh.getBbHeight());
         Entity stand = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
         assertEquals(1.975F, stand.getBbHeight());
         var small = new net.minecraft.nbt.CompoundTag();
         small.putBoolean("Small", true);
-        stand.load(small);
+        stand.furnaceLoad(small);
         assertEquals(0.5F, stand.getBbWidth());
         assertEquals(0.9875F, stand.getBbHeight());
         assertEquals(0.88875F, stand.getEyeHeight());
@@ -162,7 +162,7 @@ class NmsEntityLookTest {
         Entity slime = EntityType.SLIME.create(level, EntitySpawnReason.COMMAND);
         var size = new net.minecraft.nbt.CompoundTag();
         size.putInt("Size", 2);
-        slime.load(size);
+        slime.furnaceLoad(size);
         assertEquals(0.52F * 3, slime.getBbWidth());
         assertEquals(0.52F * 3, slime.getBbHeight());
         assertEquals(0.325F * 3, slime.getEyeHeight());
@@ -191,7 +191,7 @@ class NmsEntityLookTest {
         assertBox(fresh.getBoundingBox(), 10.5, 64, -3.25, 0.6F, 1.95F);
         var baby = new net.minecraft.nbt.CompoundTag();
         baby.putBoolean("IsBaby", true);
-        fresh.load(baby);
+        fresh.furnaceLoad(baby);
         // 바닐라 load 는 Pos 가 없으면 자리를 0 으로 되돌린다(빈 목록의 getDouble = 0)
         assertEquals(0.0, fresh.getX());
         assertBox(fresh.getBoundingBox(), 0, 0, 0, 0.3F, 0.975F);
@@ -555,9 +555,9 @@ class NmsEntityLookTest {
     /** 서버가 저장한 속도(바닐라 getDeltaMovement 와 같은 값, NBT "Motion") — 같은 주인 작업 안에서 읽는다. */
     static String motion(Entity e) {
         var tag = new net.minecraft.nbt.CompoundTag();
-        assertTrue(e.save(tag));
-        var m = tag.getList("Motion", 6);
-        return new net.minecraft.world.phys.Vec3(m.getDouble(0), m.getDouble(1), m.getDouble(2)).toString();
+        assertTrue(e.furnaceSave(tag));
+        var m = tag.getListOrEmpty("Motion");
+        return new net.minecraft.world.phys.Vec3(m.getDoubleOr(0, 0.0), m.getDoubleOr(1, 0.0), m.getDoubleOr(2, 0.0)).toString();
     }
 
     @Test

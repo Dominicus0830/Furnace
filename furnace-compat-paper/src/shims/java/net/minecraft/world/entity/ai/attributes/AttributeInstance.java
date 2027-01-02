@@ -322,22 +322,22 @@ class AttributeInstance {
 
     /** 바닐라 AttributeModifier.load: 빠졌거나 모르는 값이 있으면 null. */
     private static AttributeModifier modifier(net.minecraft.nbt.CompoundTag tag) {
-        ResourceLocation id = tag.contains("id", 8) ? ResourceLocation.tryParse(tag.getString("id")) : null;
-        if (id == null || !tag.contains("amount", 99)) return null;
+        ResourceLocation id = tag.get("id") instanceof net.minecraft.nbt.StringTag name ? ResourceLocation.tryParse(name.value()) : null;
+        if (id == null || !(tag.get("amount") instanceof net.minecraft.nbt.NumericTag)) return null;
         for (var op : AttributeModifier.Operation.values()) {
-            if (op.getSerializedName().equals(tag.getString("operation"))) return new AttributeModifier(id, tag.getDouble("amount"), op);
+            if (op.getSerializedName().equals(tag.getStringOr("operation", ""))) return new AttributeModifier(id, tag.getDoubleOr("amount", 0.0), op);
         }
         return null;
     }
 
     /** 바닐라 읽기: 기본값을 정하고 적힌 수정자를 저장되는 것으로 얹는다(이미 달린 다른 수정자는 그대로, 못 읽는 수정자는 건너뛴다). */
     public void load(net.minecraft.nbt.CompoundTag tag) {
-        double base = tag.getDouble("base");
+        double base = tag.getDoubleOr("base", 0.0);
         java.util.List<AttributeModifier> mods = new java.util.ArrayList<>();
-        if (tag.contains("modifiers", 9)) {
-            var list = tag.getList("modifiers", 10);
+        if (tag.get("modifiers") instanceof net.minecraft.nbt.ListTag) {
+            var list = tag.getListOrEmpty("modifiers");
             for (int i = 0; i < list.size(); i++) {
-                AttributeModifier m = modifier(list.getCompound(i));
+                AttributeModifier m = modifier(list.getCompoundOrEmpty(i));
                 if (m != null) mods.add(m);
             }
         }

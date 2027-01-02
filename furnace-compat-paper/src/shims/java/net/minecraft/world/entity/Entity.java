@@ -219,7 +219,7 @@ class Entity {
      * 상태·이미 사라진 엔티티는 거짓(tag 는 그대로). 스레드 규칙은 {@link org.domi.furnace.compat.nms.NmsEntities}(FAWE 작업 스레드는 주인을 기다린다).
      * 내용은 서버가 월드에 저장하는 꼴과 같다 — Paper 가 더하는 Bukkit·Spigot·Paper 키(WorldUUID·Spigot.ticksLived·Paper.Origin 등)는 없다.
      */
-    public boolean save(net.minecraft.nbt.CompoundTag tag) {
+    public boolean furnaceSave(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#save");
         if (detached != null) {   // 월드 밖: 세션 엔티티를 저장한다(지워졌거나 탈것에 탔으면 거짓 — 바닐라 save 와 같다)
             if (detached.removed || detached.vehicleNow() != null) return false;
@@ -231,9 +231,40 @@ class Entity {
         org.domi.furnace.api.nbt.NbtCompound saved = org.domi.furnace.compat.nms.NmsEntities.call(furnaceWorld(), h, "Entity#save", () -> b.entitySaveNow(h));
         if (saved == null) return false;
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
-        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        for (String k : t.keySet()) tag.put(k, t.get(k));
         return true;
     }
+
+    // ------------------------------------------------------------------ 1.21.6 저장 값 형식(ValueOutput·ValueInput): 내용은 NBT 묶음으로 만들어 한 번에 옮긴다
+
+    public boolean save(net.minecraft.world.level.storage.ValueOutput output) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        boolean saved = furnaceSave(tag);
+        if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
+        return saved;
+    }
+
+    public boolean saveAsPassenger(net.minecraft.world.level.storage.ValueOutput output) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        boolean saved = furnaceSaveAsPassenger(tag);
+        if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
+        return saved;
+    }
+
+    public boolean saveAsPassenger(net.minecraft.world.level.storage.ValueOutput output, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+        var tag = new net.minecraft.nbt.CompoundTag();
+        boolean saved = furnaceSaveAsPassenger(tag, includeAll, includeNonSaveable, forceSerialization);
+        if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
+        return saved;
+    }
+
+    public void saveWithoutId(net.minecraft.world.level.storage.ValueOutput output) { org.domi.furnace.compat.nms.NmsValueIo.write(output, furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag())); }
+
+    public void saveWithoutId(net.minecraft.world.level.storage.ValueOutput output, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+        org.domi.furnace.compat.nms.NmsValueIo.write(output, furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag(), includeAll, includeNonSaveable, forceSerialization));
+    }
+
+    public void load(net.minecraft.world.level.storage.ValueInput input) { furnaceLoad(org.domi.furnace.compat.nms.NmsValueIo.tag(input)); }
 
     /** 월드 밖 엔티티의 저장: 서버 빈 레벨 세션의 엔티티를 저장한 NBT 를 tag 에 넣는다. 저장하지 않는 종류면 거짓. */
     private boolean detachedSave(net.minecraft.nbt.CompoundTag tag, boolean withId) {
@@ -241,14 +272,14 @@ class Entity {
         synchronized (detached) { saved = detached.session().save(withId); }
         if (saved == null) return false;
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
-        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        for (String k : t.keySet()) tag.put(k, t.get(k));
         // 탄 승객(Passengers)은 서버 샌드박스가 거울 연결로 직접 저장한다(저장하지 않는 것은 빼고 탄 순서로)
         return true;
     }
 
     /**
      * 바닐라 {@code Entity#discard}(T-212): 지움 이유 DISCARDED 로 지운다 — Paper 도 원인 없는 discard 에는 EntityRemoveEvent 를 내지 않는다. 이미 사라졌으면
-     * 아무 일 없다. 스레드 규칙은 {@link #save} 와 같다(FAWE 는 동기 작업 = 전역 스레드의 빌림 구간에서 부른다).
+     * 아무 일 없다. 스레드 규칙은 {@link #save(net.minecraft.world.level.storage.ValueOutput)} 와 같다(FAWE 는 동기 작업 = 전역 스레드의 빌림 구간에서 부른다).
      */
     public final void discard() {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#discard");
@@ -272,10 +303,10 @@ class Entity {
     }
 
     /**
-     * 바닐라 {@code Entity#saveAsPassenger}(NMS shim 5e-3 — Axiom 이 엔티티를 복사할 때 쓴다): {@link #save} 와 같되 승객이어도 저장한다("id" 와 승객까지).
-     * 플레이어·저장하지 않는 지움 이유·이미 사라진 엔티티는 거짓(tag 는 그대로). 스레드 규칙은 {@link #save} 와 같다.
+     * 바닐라 {@code Entity#saveAsPassenger}(NMS shim 5e-3 — Axiom 이 엔티티를 복사할 때 쓴다): {@link #save(net.minecraft.world.level.storage.ValueOutput)} 와 같되 승객이어도 저장한다("id" 와 승객까지).
+     * 플레이어·저장하지 않는 지움 이유·이미 사라진 엔티티는 거짓(tag 는 그대로). 스레드 규칙은 {@link #save(net.minecraft.world.level.storage.ValueOutput)} 와 같다.
      */
-    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag) {
+    public boolean furnaceSaveAsPassenger(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
         if (detached != null) return !detached.removed && detachedSave(tag, true);
         var h = f();
@@ -285,7 +316,7 @@ class Entity {
                 () -> b.entitySaveAsPassengerNow(h));
         if (saved == null) return false;
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
-        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        for (String k : t.keySet()) tag.put(k, t.get(k));
         return true;
     }
 
@@ -293,29 +324,29 @@ class Entity {
      * Paper {@code saveAsPassenger(tag, includeAll, includeNonSaveable, forceSerialization)}: includeAll 이 거짓이면 새 엔티티의 밑그림이 되게 자리·UUID 를
      * 뺀다(승객까지). includeNonSaveable 은 저장하지 않는 종류도, forceSerialization 은 지워졌거나 남기지 않는(persist=false) 엔티티도 적는다.
      */
-    public boolean saveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+    public boolean furnaceSaveAsPassenger(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
         var full = new net.minecraft.nbt.CompoundTag();
-        if (!saveAsPassenger(full)) {
+        if (!furnaceSaveAsPassenger(full)) {
             RemovalReason removed = org.domi.furnace.compat.nms.NmsEntityFields.entityRemovalReason(this);
             if (removed != null && !removed.shouldSave() && !forceSerialization) return false;
             if (!getType().canSerialize() && !includeNonSaveable || !forceSerialization && !org.domi.furnace.compat.nms.NmsEntityFields.entityPersist(this)) return false;   // 강제 저장이면 persist 를 묻지 않는다(접속 플레이어에는 없는 값)
             full = new net.minecraft.nbt.CompoundTag();
             full.putString("id", EntityType.getKey(getType()).toString());
-            saveWithoutId(full);
+            furnaceSaveWithoutId(full);
         }
-        if (!includeAll) org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getString("id"));
-        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        if (!includeAll) org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, full.getStringOr("id", ""));
+        for (String k : full.keySet()) tag.put(k, full.get(k));
         return true;
     }
 
-    /** Paper {@code saveWithoutId(tag, includeAll, includeNonSaveable, forceSerialization)}: 빼는 것은 {@link #saveAsPassenger(net.minecraft.nbt.CompoundTag, boolean, boolean, boolean)} 와 같다. */
-    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+    /** Paper {@code saveWithoutId(tag, includeAll, includeNonSaveable, forceSerialization)}: 빼는 것은 {@link #furnaceSaveAsPassenger(net.minecraft.nbt.CompoundTag, boolean, boolean, boolean)} 와 같다. */
+    public net.minecraft.nbt.CompoundTag furnaceSaveWithoutId(net.minecraft.nbt.CompoundTag tag, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
-        if (includeAll) return saveWithoutId(tag);
-        var full = saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        if (includeAll) return furnaceSaveWithoutId(tag);
+        var full = furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag());
         org.domi.furnace.compat.nms.NmsEntityCopies.strip(full, EntityType.getKey(getType()).toString());
-        for (String k : full.getAllKeys()) tag.put(k, full.get(k));
+        for (String k : full.keySet()) tag.put(k, full.get(k));
         return tag;
     }
 
@@ -646,7 +677,7 @@ class Entity {
     // ------------------------------------------------------------------ 월드의 엔티티 바꾸기 (NMS shim 5b — Axiom 엔티티 조작)
 
     /**
-     * 월드에 있는 엔티티에 바닐라 조작 하나. 스레드 규칙은 {@link #save} 와 같다({@link org.domi.furnace.compat.nms.NmsEntities}). 플레이어는 저장 읽기만
+     * 월드에 있는 엔티티에 바닐라 조작 하나. 스레드 규칙은 {@link #save(net.minecraft.world.level.storage.ValueOutput)} 와 같다({@link org.domi.furnace.compat.nms.NmsEntities}). 플레이어는 저장 읽기만
      * 되고(아무 스레드), 이동·탑승은 UnsupportedNmsCall — 플레이어는 접속 처리기를 거쳐 움직인다. 엔티티가 사라졌거나 서버가 거절한 조작도 UnsupportedNmsCall.
      */
     private Object furnaceEdit(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) {
@@ -1110,12 +1141,12 @@ class Entity {
             return name == null ? null : (T) io.papermc.paper.adventure.PaperAdventure.asVanilla(name);
         }
         if (type != net.minecraft.core.component.DataComponents.CUSTOM_DATA) return null;
-        var tag = saveWithoutId(new net.minecraft.nbt.CompoundTag());
-        return (T) net.minecraft.world.item.component.CustomData.of(tag.getCompound("data"));
+        var tag = furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag());
+        return (T) net.minecraft.world.item.component.CustomData.of(tag.getCompoundOrEmpty("data"));
     }
 
     /** 바닐라 {@code saveWithoutId(tag)}: "id" 없는 저장 NBT 를 tag 에 넣고 tag 를 돌려준다(/data get entity 와 같은 내용). */
-    public net.minecraft.nbt.CompoundTag saveWithoutId(net.minecraft.nbt.CompoundTag tag) {
+    public net.minecraft.nbt.CompoundTag furnaceSaveWithoutId(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
         if (detached != null) {
             detachedSave(tag, false);
@@ -1124,7 +1155,7 @@ class Entity {
         if (furnaceOutsideWorld()) return furnaceOutsideSave(tag);
         var saved = (org.domi.furnace.api.nbt.NbtCompound) furnaceEdit("Entity#saveWithoutId", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveWithoutId());
         net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
-        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        for (String k : t.keySet()) tag.put(k, t.get(k));
         return tag;
     }
 
@@ -1132,7 +1163,7 @@ class Entity {
      * 바닐라 {@code addAdditionalSaveData(tag)}: 종류마다 재정의한 저장 — 서버 엔티티의 같은 가상 메서드가 적은 키를 tag 에 넣는다. 바닐라에선 추상이고 종류마다 몸통이
      * 있지만, 생성기(ServerVirtuals)가 모든 종류의 몸통을 이 부름으로 만들고 서버의 가상 호출이 그 종류의 것을 돈다. 플러그인 하위 클래스의 {@code super} 도 같다.
      */
-    protected void furnaceAddAdditional(net.minecraft.nbt.CompoundTag tag) {
+    protected void furnaceAddAdditional(net.minecraft.world.level.storage.ValueOutput output) {
         org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#addAdditionalSaveData");
         Detached d = detached;
         org.domi.furnace.api.nbt.NbtCompound saved;
@@ -1141,12 +1172,12 @@ class Entity {
         } else {
             saved = (org.domi.furnace.api.nbt.NbtCompound) furnaceEdit("Entity#addAdditionalSaveData", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.SaveAdditional());
         }
-        net.minecraft.nbt.CompoundTag t = net.minecraft.nbt.CompoundTag.fromFurnace(saved);
-        for (String k : t.getAllKeys()) tag.put(k, t.get(k));
+        org.domi.furnace.compat.nms.NmsValueIo.write(output, net.minecraft.nbt.CompoundTag.fromFurnace(saved));
     }
 
     /** 바닐라 {@code readAdditionalSaveData(tag)}: 서버 엔티티의 같은 가상 메서드 한 번({@link #furnaceAddAdditional} 와 같은 규칙). 접속한 플레이어도 된다. */
-    protected void furnaceReadAdditional(net.minecraft.nbt.CompoundTag tag) {
+    protected void furnaceReadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        var tag = org.domi.furnace.compat.nms.NmsValueIo.tag(input);
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#readAdditionalSaveData");
         furnaceSet("Entity#readAdditionalSaveData", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.ReadAdditional(tag.furnace()));
         if (detached != null) furnaceDetachedLoaded(tag);
@@ -1742,7 +1773,7 @@ class Entity {
      * 바닐라 {@code Entity#load(tag)}. {@link EntityType#create} 로 만든 엔티티는 조작을 기록해 두었다가 월드에 넣을 때 서버 엔티티에 같은 차례로 재생한다.
      * 월드의 엔티티는 주인 스레드에서 바로 싣는다(/data 와 같은 길) — 단 tag 의 UUID 가 지금과 다르면 UnsupportedNmsCall(서버의 엔티티 색인이 깨진다).
      */
-    public void load(net.minecraft.nbt.CompoundTag tag) {
+    public void furnaceLoad(net.minecraft.nbt.CompoundTag tag) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#load");
         if (furnaceOutsideWorld()) {
             furnaceOutsideLoad(tag);
@@ -1755,14 +1786,15 @@ class Entity {
         Detached d = detachedFor("Entity#load");
         d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.Load(tag.furnace()));
         // 바닐라 load 의 자리·방향·UUID(넣을 region 을 고르고 게터가 같은 값을 주게)
-        net.minecraft.nbt.ListTag pos = tag.getList("Pos", 6), rot = tag.getList("Rotation", 5);
-        d.x = clamp(pos.getDouble(0), 3.0000512E7);
-        d.y = clamp(pos.getDouble(1), 2.0E7);
-        d.z = clamp(pos.getDouble(2), 3.0000512E7);
-        float yr = rot.getFloat(0), xr = rot.getFloat(1);
+        net.minecraft.nbt.ListTag pos = tag.getListOrEmpty("Pos"), rot = tag.getListOrEmpty("Rotation");
+        d.x = clamp(pos.getDoubleOr(0, 0.0), 3.0000512E7);
+        d.y = clamp(pos.getDoubleOr(1, 0.0), 2.0E7);
+        d.z = clamp(pos.getDoubleOr(2, 0.0), 3.0000512E7);
+        float yr = rot.getFloatOr(0, 0.0F), xr = rot.getFloatOr(1, 0.0F);
         if (Float.isFinite(yr)) d.yRot = yr;
         if (Float.isFinite(xr)) d.xRot = xr;
-        if (tag.hasUUID("UUID")) d.uuid = tag.getUUID("UUID");
+        int[] uuid = tag.getIntArray("UUID").orElse(null);
+        if (uuid != null && uuid.length == 4) d.uuid = new java.util.UUID((long) uuid[0] << 32 | uuid[1] & 0xFFFFFFFFL, (long) uuid[2] << 32 | uuid[3] & 0xFFFFFFFFL);
         furnaceDetachedLoaded(tag);
     }
 
@@ -2001,10 +2033,10 @@ class Entity {
     /** 호환 모듈 전용: {@link #restoreFrom} 의 몸통(하위 종류의 연결 함수가 {@code super.restoreFrom} 대신 부른다). */
     public void furnaceRestoreBase(Entity original) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#restoreFrom");
-        net.minecraft.nbt.CompoundTag tag = original.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        net.minecraft.nbt.CompoundTag tag = original.furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag());
         tag.remove("Dimension");
         Object portal = original.furnacePortalEdit("Entity#portalProcess", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.OnPortal("state", 0));
-        load(tag);
+        furnaceLoad(tag);
         furnaceTakeBukkit(original);
         furnaceRestorePortal((org.domi.furnace.api.internal.ChunkInternals.EntityEdit.PortalState) portal);
     }

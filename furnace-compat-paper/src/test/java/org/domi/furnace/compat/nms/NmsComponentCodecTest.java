@@ -107,7 +107,7 @@ class NmsComponentCodecTest {
         // 문자열만 모으면 보통 리스트
         ListTag strings = assertInstanceOf(ListTag.class, ops.createList(Stream.of(StringTag.valueOf("a"), StringTag.valueOf("b"))));
         assertEquals(2, strings.size());
-        assertEquals(Tag.TAG_STRING, strings.getElementType());
+        assertTrue(strings.stream().allMatch(t -> t instanceof StringTag));
     }
 
     @Test

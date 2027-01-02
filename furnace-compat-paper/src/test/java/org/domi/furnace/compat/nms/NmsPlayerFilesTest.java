@@ -31,8 +31,8 @@ class NmsPlayerFilesTest {
         assertEquals(5, out.getInt("Health"));
         assertFalse(out.contains("Gone"));
         assertEquals(7, out.getInt("Unknown"));
-        assertEquals(2, out.getCompound("bukkit").getInt("mine"));
-        assertEquals(9, out.getCompound("bukkit").getInt("other"));
+        assertEquals(2, out.getCompoundOrEmpty("bukkit").getIntOr("mine", 0));
+        assertEquals(9, out.getCompoundOrEmpty("bukkit").getIntOr("other", 0));
     }
 
     private static CompoundTag tag(java.util.function.Consumer<CompoundTag> fill) {

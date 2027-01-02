@@ -173,7 +173,7 @@ public final class ShimRegistryRootsProbe {
         call(t, "fillFromWorld", level, new BlockPos(3, 120, 3), new Vec3i(2, 1, 1), false, Blocks.STRUCTURE_VOID);
         check(out, "size", new Vec3i(2, 1, 1), call(t, "getSize"));
         CompoundTag saved = (CompoundTag) call(t, "save", new CompoundTag());
-        check(out, "blocks", 2, saved.getList("blocks", 10).size());
+        check(out, "blocks", 2, saved.getListOrEmpty("blocks").size());
         Object copy = type.getConstructor().newInstance();
         call(copy, "load", BuiltInRegistries.BLOCK, saved);
         check(out, "loaded size", new Vec3i(2, 1, 1), call(copy, "getSize"));

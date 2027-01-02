@@ -86,7 +86,7 @@ class NmsEntityCreateTest {
         CompoundTag tag = new CompoundTag();
         on(() -> {
             pig.setCustomName("Copied");
-            pig.getHandle().save(tag);
+            pig.getHandle().furnaceSave(tag);
             pig.remove();
             return null;
         });
@@ -115,7 +115,7 @@ class NmsEntityCreateTest {
         assertFalse(pig.getBukkitEntity().isValid(), "월드 밖 엔티티도 Paper 처럼 Bukkit 엔티티가 있고 월드에 없다(isValid 거짓)");
         assertEquals(pig.getBukkitEntity().getUniqueId(), pig.getUUID(), "UUID 는 바닐라 생성자처럼 만들 때 정해진다(월드 밖에서도 같은 값)");
         var saved = new CompoundTag();
-        assertTrue(pig.save(saved), "월드 밖 엔티티도 저장된다(서버 빈 레벨 세션의 엔티티)");
+        assertTrue(pig.furnaceSave(saved), "월드 밖 엔티티도 저장된다(서버 빈 레벨 세션의 엔티티)");
         assertEquals("minecraft:pig", saved.getString("id"));
     }
 
@@ -127,7 +127,7 @@ class NmsEntityCreateTest {
         double x = at.x() + 3.5, y = at.y(), z = at.z() + 0.5;
         Entity e = on(() -> {
             Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            n.load(tag);
+            n.furnaceLoad(tag);
             n.absMoveTo(x, y, z, 90.0F, 10.0F);
             n.setUUID(id);
             NmsEntityCommonFields.spawnReason(n, SpawnReason.CUSTOM);   // 플러그인 바이트코드의 필드 쓰기는 이 접근자로 이어진다
@@ -161,7 +161,7 @@ class NmsEntityCreateTest {
         CompoundTag tag = copiedPig();
         spawnEvents.clear();
         Entity e = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        e.load(tag);
+        e.furnaceLoad(tag);
         e.absMoveTo(at.x() + 0.5, at.y(), at.z() + 4.5, 0, 0);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         assertEquals(List.of("minecraft:pig CUSTOM"), spawnEvents);
@@ -199,7 +199,7 @@ class NmsEntityCreateTest {
         // FAWE 작업 스레드(틱 스레드가 아님): 만들기·기록은 그 스레드에서, 넣기는 주인 region 에 보내 기다린다
         Entity withEvents = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            n.load(tag);
+            n.furnaceLoad(tag);
             n.absMoveTo(at.x() + 2.5, at.y(), at.z() + 11.5, 45.0F, 0.0F);
             assertTrue(level.addFreshEntity(n, SpawnReason.CUSTOM));
             return n;
@@ -208,7 +208,7 @@ class NmsEntityCreateTest {
         UUID quietId = UUID.randomUUID();
         Entity quiet = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             Entity n = EntityType.byString("minecraft:pig").orElseThrow().create(level, EntitySpawnReason.COMMAND);
-            n.load(tag);
+            n.furnaceLoad(tag);
             n.absMoveTo(at.x() + 3.5, at.y(), at.z() + 11.5, 0.0F, 0.0F);
             n.setUUID(quietId);
             assertTrue(level.moonrise$getEntityLookup().addNewEntity(n));
@@ -273,8 +273,8 @@ class NmsEntityCreateTest {
         Entity h = on(cow::getHandle);
         // 같은 엔티티를 다시 싣는 것은 5b 부터 된다(NmsEntityEditTest — /data 와 같은 길). 다른 UUID 로 바꿔 싣는 것만 막는다(서버 엔티티 색인이 깨진다)
         CompoundTag other = new CompoundTag();
-        other.putUUID("UUID", UUID.randomUUID());
-        assertThrows(UnsupportedNmsCall.class, () -> h.load(other));
+        NbtUuids.put(other, "UUID", UUID.randomUUID());
+        assertThrows(UnsupportedNmsCall.class, () -> h.furnaceLoad(other));
         assertThrows(UnsupportedNmsCall.class, () -> h.absMoveTo(0, 0, 0, 0, 0));
         assertThrows(UnsupportedNmsCall.class, () -> h.setUUID(UUID.randomUUID()));
         on(() -> { cow.remove(); return null; });

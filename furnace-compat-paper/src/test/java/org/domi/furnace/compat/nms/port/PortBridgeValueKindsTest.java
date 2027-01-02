@@ -237,7 +237,7 @@ class PortBridgeValueKindsTest {
         });
         assertTrue(on(sTadpole::isSilent));
         assertEquals(3F, (float) on(sTadpole::health));
-        assertEquals(2, tag.getAllKeys().size(), "a read-only line leaves the tag as it was");
+        assertEquals(2, tag.keySet().size(), "a read-only line leaves the tag as it was");
     }
 
     static boolean isFood(Entity e, Object stack) {
@@ -284,7 +284,7 @@ class PortBridgeValueKindsTest {
         assertEquals(7, t.getInt("Keep"));
         assertEquals(2, t.getInt("Over"));
         assertEquals("x", t.getString("New"));
-        assertEquals(3, t.getAllKeys().size());
+        assertEquals(3, t.keySet().size());
         assertNull(Peers.nbtOf(PortKinds.nbtOut(null)));
         assertNull(Peers.nbt(null, "t"));
         assertThrows(UnsupportedNmsCall.class, () -> Peers.nbt("tag", "t"));

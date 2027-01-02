@@ -289,7 +289,7 @@ public final class ShimAttributeLeashProbe {
                 check(out, "field", sp, get(d, "Leashable_LeashData$leashHolder"));
                 var tag = new CompoundTag();
                 call(e, "writeLeashData", tag, d);
-                check(out, "saved holder", sp.getUUID(), tag.getCompound("leash").getUUID("UUID"));
+                check(out, "saved holder", sp.getUUID(), org.domi.furnace.compat.nms.NbtUuids.get(tag.getCompoundOrEmpty("leash"), "UUID"));
                 invoke(find(net.minecraft.world.entity.Leashable.class, "tickLeash", 2), null, e.level(), e);
                 check(out, "still leashed", true, call(e, "isLeashed"));
                 call(e, "removeLeash");

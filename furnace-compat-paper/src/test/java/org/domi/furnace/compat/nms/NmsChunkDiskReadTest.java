@@ -78,13 +78,13 @@ class NmsChunkDiskReadTest {
         assertEquals(cx, tag.getInt("xPos"));
         assertEquals(cz, tag.getInt("zPos"));
         assertEquals("minecraft:full", tag.getString("Status"));
-        ListTag sections = tag.getList("sections", 10);
+        ListTag sections = tag.getListOrEmpty("sections");
         CompoundTag sec = null;
-        for (int i = 0; i < sections.size(); i++) if (sections.getCompound(i).getByte("Y") == (by >> 4)) sec = sections.getCompound(i);
+        for (int i = 0; i < sections.size(); i++) if (sections.getCompoundOrEmpty(i).getByteOr("Y", (byte) 0) == (by >> 4)) sec = sections.getCompoundOrEmpty(i);
         assertNotNull(sec, "그 칸의 섹션");
-        ListTag palette = sec.getCompound("block_states").getList("palette", 10);
+        ListTag palette = sec.getCompoundOrEmpty("block_states").getListOrEmpty("palette");
         boolean found = false;
-        for (int i = 0; i < palette.size(); i++) found |= palette.getCompound(i).getString("Name").equals("minecraft:diamond_block");
+        for (int i = 0; i < palette.size(); i++) found |= palette.getCompoundOrEmpty(i).getStringOr("Name", "").equals("minecraft:diamond_block");
         assertTrue(found, "놓은 블록이 팔레트에");
     }
 

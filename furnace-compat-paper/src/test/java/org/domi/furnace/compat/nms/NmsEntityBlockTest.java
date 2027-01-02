@@ -72,7 +72,7 @@ class NmsEntityBlockTest {
         assertNull(make(Blocks.MOVING_PISTON));   // 바닐라 MovingPistonBlock.newBlockEntity 는 null
         CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata(MinecraftServer.getServer().registryAccess());
         assertEquals(0, full.getInt("x"));
-        assertTrue(make(Blocks.BEACON).saveWithoutMetadata(MinecraftServer.getServer().registryAccess()).getAllKeys().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
+        assertTrue(make(Blocks.BEACON).saveWithoutMetadata(MinecraftServer.getServer().registryAccess()).keySet().stream().noneMatch(k -> k.equals("id") || k.equals("x")));
     }
 
     @Test

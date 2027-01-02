@@ -71,7 +71,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         for (net.minecraft.world.entity.Entity e : entities) {
             if (!e.isAlive()) continue;
             net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-            if (!e.save(tag)) continue;   // 탄 엔티티는 탈것과 함께 저장된다(바닐라 save 와 같다)
+            if (!e.furnaceSave(tag)) continue;   // 탄 엔티티는 탈것과 함께 저장된다(바닐라 save 와 같다)
             if (!d.addEntity(tag.furnace())) throw new IllegalStateException("Entity " + e + " is not in the region");
         }
         entities.clear();
@@ -144,7 +144,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         org.domi.furnace.api.nbt.NbtCompound made = h().createEntity(type.getKey().toString(), location.getX(), location.getY(), location.getZ(),
                 location.getYaw(), location.getPitch(), randomize);
         net.minecraft.world.entity.Entity nms = made != null
-                ? net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
+                ? net.minecraft.world.entity.EntityType.furnaceCreate(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
                 : plain(location, type, clazz);
         if (nms == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
         Object bukkit = nms.getBukkitEntity();
@@ -168,9 +168,9 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             net.minecraft.nbt.CompoundTag stack = new net.minecraft.nbt.CompoundTag();
             stack.putString("id", "minecraft:dirt");
             stack.putInt("count", 1);
-            if (item.save(tag)) {
+            if (item.furnaceSave(tag)) {
                 tag.put("Item", stack);
-                e = net.minecraft.world.entity.EntityType.create(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
+                e = net.minecraft.world.entity.EntityType.furnaceCreate(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
             }
         }
         if (org.bukkit.entity.Hanging.class.isAssignableFrom(type.getEntityClass())) e = hang(e, location, type, clazz);
@@ -180,7 +180,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     /** 걸개: 영역의 블록으로 받칠 면을 고른다(매듭은 면이 없다). 액자·그림은 저장 NBT 의 방향 칸으로 준다. */
     private net.minecraft.world.entity.Entity hang(net.minecraft.world.entity.Entity e, Location location, org.bukkit.entity.EntityType type, Class<?> clazz) {
         net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        if (!e.save(tag)) return e;
+        if (!e.furnaceSave(tag)) return e;
         int x = location.getBlockX(), y = location.getBlockY(), z = location.getBlockZ();
         tag.putInt("TileX", x);
         tag.putInt("TileY", y);
@@ -211,7 +211,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
             };
             tag.putByte(painting ? "facing" : "Facing", number);
         }
-        return net.minecraft.world.entity.EntityType.create(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
+        return net.minecraft.world.entity.EntityType.furnaceCreate(tag, level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null);
     }
 
     /** Bukkit 형 이름이 종류 이름과 다른 것(Paper EntityType 의 엔티티 클래스). */
@@ -374,7 +374,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         if (loaded) return;
         loaded = true;
         for (org.domi.furnace.api.nbt.NbtCompound tag : h().takeEntities()) {
-            net.minecraft.world.entity.Entity e = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+            net.minecraft.world.entity.Entity e = net.minecraft.world.entity.EntityType.furnaceCreate(net.minecraft.nbt.CompoundTag.fromFurnace(tag), level(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
             if (e != null) entities.add(e);
             else h().addEntity(tag);
         }
@@ -473,7 +473,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         if (type == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
         var made = h().createEntity(type.getKey().toString(), location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch(), false);
         net.minecraft.world.entity.Entity nms = made != null
-                ? net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
+                ? net.minecraft.world.entity.EntityType.furnaceCreate(net.minecraft.nbt.CompoundTag.fromFurnace(made), level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND).orElse(null)
                 : plain(location, type, clazz);
         if (nms == null) throw new IllegalArgumentException("Cannot spawn an entity for " + clazz.getName());
         return nms;

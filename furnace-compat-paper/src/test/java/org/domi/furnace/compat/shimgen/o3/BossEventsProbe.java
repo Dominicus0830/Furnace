@@ -74,11 +74,11 @@ public final class BossEventsProbe {
             events.onPlayerDisconnect(sp);
             check(out, "disconnect hides", 0, bar.getPlayers().size());
             CompoundTag saved = events.save(null);
-            CompoundTag own = saved.getCompound("probe:bar");
+            CompoundTag own = saved.getCompoundOrEmpty("probe:bar");
             check(out, "saved value", 30, own.getInt("Value"));
             check(out, "saved max", 60, own.getInt("Max"));
             check(out, "saved color", "red", own.getString("Color"));
-            check(out, "saved keeps offline target", 1, own.getList("Players", 11).size());
+            check(out, "saved keeps offline target", 1, own.getListOrEmpty("Players").size());
             events.onPlayerConnect(sp);
             check(out, "connect shows again", 1, bar.getPlayers().size());
 

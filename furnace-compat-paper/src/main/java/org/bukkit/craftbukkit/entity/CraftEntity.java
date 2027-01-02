@@ -565,7 +565,7 @@ public class CraftEntity implements Entity {
     /** Paper CraftEntity#copy(level): 위치·UUID 를 뺀 저장 태그로 새 엔티티(승객까지). */
     private net.minecraft.world.entity.Entity copy(net.minecraft.world.level.Level level) {
         var tag = new net.minecraft.nbt.CompoundTag();
-        getHandle().saveAsPassenger(tag, false, true, true);
+        getHandle().furnaceSaveAsPassenger(tag, false, true, true);
         return net.minecraft.world.entity.EntityType.loadEntityRecursive(tag, level, net.minecraft.world.entity.EntitySpawnReason.LOAD, java.util.function.Function.identity());
     }
 
@@ -590,7 +590,7 @@ public class CraftEntity implements Entity {
     @Override
     public String getAsString() {
         var tag = new net.minecraft.nbt.CompoundTag();
-        return getHandle().saveAsPassenger(tag, false, false, false) ? tag.getAsString() : null;
+        return getHandle().furnaceSaveAsPassenger(tag, false, false, false) ? tag.toString() : null;
     }
 
     /**

@@ -259,7 +259,7 @@ public final class ShimMobOwnGoalsProbe {
         CompoundTag tag = new CompoundTag();
         on(() -> { call(food, "addAdditionalSaveData", tag); return null; });
         check(out, "saved food", 7, tag.getInt("foodLevel"));
-        check(out, "saved timer", true, tag.getInt("foodTickTimer") >= 5);
+        check(out, "saved timer", true, tag.getIntOr("foodTickTimer", 0) >= 5);
         tag.putInt("foodLevel", 12);
         on(() -> { call(food, "readAdditionalSaveData", tag); return null; });
         check(out, "read food", 12, on(food::getFoodLevel));

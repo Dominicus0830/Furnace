@@ -1,63 +1,58 @@
 package net.minecraft.nbt;
 
-/** float 태그(바닐라처럼 +0 은 공유 객체). */
-public final class FloatTag extends NumericTag {
+/** TAG_Float 태그(불변). */
+public record FloatTag(float value) implements NumericTag {
 
-    /** 바닐라 {@code FloatTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
-    public static final TagType<FloatTag> TYPE = new TagType<>() {
+    public static final TagType<FloatTag> TYPE = new TagType.StaticSize<>() {
         @Override public String getName() { return "FLOAT"; }
         @Override public String getPrettyName() { return "TAG_Float"; }
-        @Override public boolean isValue() { return true; }
+        @Override public int size() { return 4; }
     };
-
-    private final float data;
-
-    FloatTag(float data) { this.data = data; }
 
     public static final FloatTag ZERO = new FloatTag(0.0F);
 
     public static FloatTag valueOf(float v) { return v == 0.0F ? ZERO : new FloatTag(v); }
 
+    /** 바닐라 Mth.floor. */
+    private static int floor(float v) {
+        int i = (int) v;
+        return v < i ? i - 1 : i;
+    }
+
     @Override
-    public byte getId() { return TAG_FLOAT; }
+    public byte getId() { return 5; }
+
+    @Override
+    public TagType<FloatTag> getType() { return TYPE; }
 
     /** 바닐라: 메모리 크기 어림(NbtAccounter 가 쓰는 값과 같은 셈). */
     @Override
-    public int sizeInBytes() {
-        return 12;
-    }
+    public int sizeInBytes() { return 12; }
 
     @Override
     public FloatTag copy() { return this; }
 
     @Override
-    /** 바닐라: 그냥 자르기(f2l) — DoubleTag 와 다르다(바이트코드 확인). */
-    public long getAsLong() { return (long) data; }
+    public byte byteValue() { return (byte) floor(value); }
 
     @Override
-    /** 바닐라처럼 Mth.floor(아주 큰 값·무한대에서 (int) Math.floor 와 다르다 — T-235 차분 시험). */
-    public int getAsInt() { return net.minecraft.util.Mth.floor(data); }
+    public short shortValue() { return (short) floor(value); }
 
     @Override
-    /** 바닐라: 바닥 내림 뒤 하위 16비트. */
-    public short getAsShort() { return (short) (net.minecraft.util.Mth.floor(data) & 0xFFFF); }
+    public int intValue() { return floor(value); }
 
     @Override
-    /** 바닐라: 바닥 내림 뒤 하위 8비트. */
-    public byte getAsByte() { return (byte) (net.minecraft.util.Mth.floor(data) & 0xFF); }
+    public long longValue() { return (long) value; }
 
     @Override
-    public double getAsDouble() { return data; }
+    public float floatValue() { return value; }
 
     @Override
-    public float getAsFloat() { return (float) data; }
+    public double doubleValue() { return value; }
 
     @Override
-    public Number getAsNumber() { return data; }
+    public Number box() { return value; }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof FloatTag t && data == t.data; }
-
-    @Override
-    public int hashCode() { return Float.floatToIntBits(data); }
+    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
 }

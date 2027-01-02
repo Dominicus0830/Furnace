@@ -108,12 +108,12 @@ public final class NmsDecorationRegion implements DecorationRegion {
             Finalize.run(mob, level);
         }
         CompoundTag out = new CompoundTag();
-        return made.save(out) ? out.furnace() : null;
+        return made.furnaceSave(out) ? out.furnace() : null;
     }
 
     @Override
     public boolean addEntity(NbtCompound entity) {
-        Entity made = EntityType.create(CompoundTag.fromFurnace(entity), level.getLevel(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
+        Entity made = EntityType.furnaceCreate(CompoundTag.fromFurnace(entity), level.getLevel(), net.minecraft.world.entity.EntitySpawnReason.LOAD).orElse(null);
         return made != null && canWrite(made.getBlockX(), Math.clamp(made.getBlockY(), minY(), maxY()), made.getBlockZ()) && level.addFreshEntity(made);
     }
 

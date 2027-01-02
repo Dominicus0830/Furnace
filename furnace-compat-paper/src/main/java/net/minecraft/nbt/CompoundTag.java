@@ -3,18 +3,18 @@ package net.minecraft.nbt;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 /**
- * 묶음 태그(가변, Mojang 이름 shim, H7b, 등급 A). 저장은 바닐라처럼 HashMap 이라 키 순서(getAllKeys)도 같다. getXxx 는 종류가 다르거나
- * 없으면 기본값(0·""·빈 배열·새 묶음/리스트 — 넣지는 않는다), contains(키, 99) 는 수 아무거나, UUID 는 int 4개 배열. merge 는 묶음끼리
+ * 묶음 태그(가변, Mojang 이름 shim, H7b, 등급 A). 저장은 바닐라처럼 HashMap 이라 키 순서(keySet)도 같다. getXxx 는 종류가 다르거나
+ * 없으면 빈 Optional, getXxxOr 는 기본값(1.21.5+). merge 는 묶음끼리
  * 재귀로 합치고 나머지는 사본으로 덮는다(바닐라와 같다). Furnace 값({@link org.domi.furnace.api.nbt.NbtCompound})과는 {@link #fromFurnace}·
  * {@link #furnace} 로 오간다(깊은 사본).
  */
-public class CompoundTag implements Tag {
+// 바닐라는 final 이지만 쓰기 통과 사본(NmsWatchedTags)이 상속한다
+public non-sealed class CompoundTag implements Tag {
 
     /** 바닐라 {@code CompoundTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
-    public static final TagType<CompoundTag> TYPE = new TagType<>() {
+    public static final TagType<CompoundTag> TYPE = new TagType.VariableSize<>() {
         @Override public String getName() { return "COMPOUND"; }
         @Override public String getPrettyName() { return "TAG_Compound"; }
     };
@@ -38,10 +38,17 @@ public class CompoundTag implements Tag {
     public CompoundTag shallowCopy() { return new CompoundTag(new HashMap<>(tags)); }
 
     /** 바닐라와 같이 살아 있는 키 집합. */
-    public Set<String> getAllKeys() { return tags.keySet(); }
+    public Set<String> keySet() { return tags.keySet(); }
+
+    public java.util.Collection<Tag> values() { return tags.values(); }
+
+    public void forEach(java.util.function.BiConsumer<String, Tag> action) { tags.forEach(action); }
 
     @Override
     public byte getId() { return TAG_COMPOUND; }
+
+    @Override
+    public TagType<CompoundTag> getType() { return TYPE; }
 
     @Override
     public void write(java.io.DataOutput output) throws java.io.IOException {
@@ -73,11 +80,8 @@ public class CompoundTag implements Tag {
 
     public boolean isEmpty() { return tags.isEmpty(); }
 
-    /** null 값은 바닐라와 같은 문구로 IllegalArgumentException. 이전 값(없으면 null). */
-    public Tag put(String key, Tag tag) {
-        if (tag == null) throw new IllegalArgumentException("Invalid null NBT value with key " + key);
-        return tags.put(key, tag);
-    }
+    /** 이전 값(없으면 null). */
+    public Tag put(String key, Tag tag) { return tags.put(key, tag); }
 
     public void putByte(String key, byte v) { tags.put(key, ByteTag.valueOf(v)); }
 
@@ -87,8 +91,6 @@ public class CompoundTag implements Tag {
 
     public void putLong(String key, long v) { tags.put(key, LongTag.valueOf(v)); }
 
-    public void putUUID(String key, UUID id) { tags.put(key, new IntArrayTag(uuidInts(id))); }
-
     public void putFloat(String key, float v) { tags.put(key, FloatTag.valueOf(v)); }
 
     public void putDouble(String key, double v) { tags.put(key, DoubleTag.valueOf(v)); }
@@ -97,109 +99,66 @@ public class CompoundTag implements Tag {
 
     public void putByteArray(String key, byte[] v) { tags.put(key, new ByteArrayTag(v)); }
 
-    public void putByteArray(String key, java.util.List<Byte> v) { tags.put(key, new ByteArrayTag(v)); }
-
     public void putIntArray(String key, int[] v) { tags.put(key, new IntArrayTag(v)); }
 
-    public void putIntArray(String key, java.util.List<Integer> v) { tags.put(key, new IntArrayTag(v)); }
-
     public void putLongArray(String key, long[] v) { tags.put(key, new LongArrayTag(v)); }
-
-    public void putLongArray(String key, java.util.List<Long> v) { tags.put(key, new LongArrayTag(v)); }
 
     public void putBoolean(String key, boolean v) { tags.put(key, ByteTag.valueOf(v)); }
 
     public Tag get(String key) { return tags.get(key); }
 
-    /** 없으면 0. */
-    public byte getTagType(String key) {
-        Tag t = tags.get(key);
-        return t == null ? TAG_END : t.getId();
-    }
-
     public boolean contains(String key) { return tags.containsKey(key); }
 
-    /** type 99 = 수 태그 아무거나(1~6). */
-    public boolean contains(String key, int type) {
-        int t = getTagType(key);
-        if (t == type) return true;
-        if (type != TAG_ANY_NUMERIC) return false;
-        return t >= TAG_BYTE && t <= TAG_DOUBLE;
-    }
+    private java.util.Optional<Tag> optional(String key) { return java.util.Optional.ofNullable(tags.get(key)); }
 
-    public boolean hasUUID(String key) { return tags.get(key) instanceof IntArrayTag a && a.getAsIntArray().length == 4; }
+    public java.util.Optional<Byte> getByte(String key) { return optional(key).flatMap(Tag::asByte); }
 
-    /** int 4개 배열이 아니면 바닐라처럼 IllegalArgumentException. */
-    /** 바닐라 TagType.getName() — 1.21.1 jar 의 각 TagType 익명 클래스 상수로 확인. */
-    static String typeName(byte id) {
-        return switch (id) {
-            case TAG_END -> "END";
-            case TAG_BYTE -> "BYTE";
-            case TAG_SHORT -> "SHORT";
-            case TAG_INT -> "INT";
-            case TAG_LONG -> "LONG";
-            case TAG_FLOAT -> "FLOAT";
-            case TAG_DOUBLE -> "DOUBLE";
-            case TAG_BYTE_ARRAY -> "BYTE[]";
-            case TAG_STRING -> "STRING";
-            case TAG_LIST -> "LIST";
-            case TAG_COMPOUND -> "COMPOUND";
-            case TAG_INT_ARRAY -> "INT[]";
-            case TAG_LONG_ARRAY -> "LONG[]";
-            default -> "UNKNOWN_" + id;
-        };
-    }
+    public byte getByteOr(String key, byte def) { return tags.get(key) instanceof NumericTag n ? n.byteValue() : def; }
 
-    public UUID getUUID(String key) {
-        Tag t = tags.get(key);
-        // 바닐라 NbtUtils.loadUUID: 키가 없으면 NPE(tag.getType()), 종류 이름은 TagType.getName()("INT[]" 등) — 1.21.1 jar uq 로 확인
-        if (t == null) throw new NullPointerException();
-        if (!(t instanceof IntArrayTag a)) throw new IllegalArgumentException("Expected UUID-Tag to be of type INT[], but found " + typeName(t.getId()) + ".");
-        int[] v = a.getAsIntArray();
-        if (v.length != 4) throw new IllegalArgumentException("Expected UUID-Array to be of length 4, but found " + v.length + ".");
-        return new UUID((long) v[0] << 32 | (long) v[1] & 4294967295L, (long) v[2] << 32 | (long) v[3] & 4294967295L);
-    }
+    public java.util.Optional<Short> getShort(String key) { return optional(key).flatMap(Tag::asShort); }
 
-    private static int[] uuidInts(UUID id) {
-        long m = id.getMostSignificantBits(), l = id.getLeastSignificantBits();
-        return new int[] {(int) (m >> 32), (int) m, (int) (l >> 32), (int) l};
-    }
+    public short getShortOr(String key, short def) { return tags.get(key) instanceof NumericTag n ? n.shortValue() : def; }
 
-    private NumericTag num(String key) { return contains(key, TAG_ANY_NUMERIC) ? (NumericTag) tags.get(key) : null; }
+    public java.util.Optional<Integer> getInt(String key) { return optional(key).flatMap(Tag::asInt); }
 
-    public byte getByte(String key) { NumericTag n = num(key); return n == null ? 0 : n.getAsByte(); }
+    public int getIntOr(String key, int def) { return tags.get(key) instanceof NumericTag n ? n.intValue() : def; }
 
-    public short getShort(String key) { NumericTag n = num(key); return n == null ? 0 : n.getAsShort(); }
+    public java.util.Optional<Long> getLong(String key) { return optional(key).flatMap(Tag::asLong); }
 
-    public int getInt(String key) { NumericTag n = num(key); return n == null ? 0 : n.getAsInt(); }
+    public long getLongOr(String key, long def) { return tags.get(key) instanceof NumericTag n ? n.longValue() : def; }
 
-    public long getLong(String key) { NumericTag n = num(key); return n == null ? 0L : n.getAsLong(); }
+    public java.util.Optional<Float> getFloat(String key) { return optional(key).flatMap(Tag::asFloat); }
 
-    public float getFloat(String key) { NumericTag n = num(key); return n == null ? 0.0F : n.getAsFloat(); }
+    public float getFloatOr(String key, float def) { return tags.get(key) instanceof NumericTag n ? n.floatValue() : def; }
 
-    public double getDouble(String key) { NumericTag n = num(key); return n == null ? 0.0 : n.getAsDouble(); }
+    public java.util.Optional<Double> getDouble(String key) { return optional(key).flatMap(Tag::asDouble); }
 
-    public String getString(String key) { return contains(key, TAG_STRING) ? tags.get(key).getAsString() : ""; }
+    public double getDoubleOr(String key, double def) { return tags.get(key) instanceof NumericTag n ? n.doubleValue() : def; }
 
-    public byte[] getByteArray(String key) { return contains(key, TAG_BYTE_ARRAY) ? ((ByteArrayTag) tags.get(key)).getAsByteArray() : new byte[0]; }
+    public java.util.Optional<String> getString(String key) { return optional(key).flatMap(Tag::asString); }
 
-    public int[] getIntArray(String key) { return contains(key, TAG_INT_ARRAY) ? ((IntArrayTag) tags.get(key)).getAsIntArray() : new int[0]; }
+    public String getStringOr(String key, String def) { return tags.get(key) instanceof StringTag s ? s.value() : def; }
 
-    public long[] getLongArray(String key) { return contains(key, TAG_LONG_ARRAY) ? ((LongArrayTag) tags.get(key)).getAsLongArray() : new long[0]; }
+    public java.util.Optional<byte[]> getByteArray(String key) { return optional(key).flatMap(Tag::asByteArray); }
 
-    public CompoundTag getCompound(String key) { return contains(key, TAG_COMPOUND) ? (CompoundTag) tags.get(key) : new CompoundTag(); }
+    public java.util.Optional<int[]> getIntArray(String key) { return optional(key).flatMap(Tag::asIntArray); }
 
-    /** 리스트가 아니거나, 비지 않았는데 원소 종류가 다르면 새 빈 리스트. */
-    public ListTag getList(String key, int type) {
-        if (getTagType(key) == TAG_LIST) {
-            ListTag l = (ListTag) tags.get(key);
-            if (!l.isEmpty() && l.getElementType() != type) return new ListTag();
-            return l;
-        }
-        return new ListTag();
-    }
+    public java.util.Optional<long[]> getLongArray(String key) { return optional(key).flatMap(Tag::asLongArray); }
 
-    public boolean getBoolean(String key) { return getByte(key) != 0; }
+    public java.util.Optional<CompoundTag> getCompound(String key) { return optional(key).flatMap(Tag::asCompound); }
+
+    public CompoundTag getCompoundOrEmpty(String key) { return getCompound(key).orElseGet(CompoundTag::new); }
+
+    public java.util.Optional<ListTag> getList(String key) { return optional(key).flatMap(Tag::asList); }
+
+    public ListTag getListOrEmpty(String key) { return getList(key).orElseGet(ListTag::new); }
+
+    public java.util.Optional<Boolean> getBoolean(String key) { return optional(key).flatMap(Tag::asBoolean); }
+
+    public boolean getBooleanOr(String key, boolean def) { return getByteOr(key, (byte) (def ? 1 : 0)) != 0; }
+
+    @Override
+    public java.util.Optional<CompoundTag> asCompound() { return java.util.Optional.of(this); }
 
     public void remove(String key) { tags.remove(key); }
 
@@ -214,17 +173,47 @@ public class CompoundTag implements Tag {
     public CompoundTag merge(CompoundTag other) {
         for (String k : other.tags.keySet()) {
             Tag t = other.tags.get(k);
-            if (t.getId() == TAG_COMPOUND) {
-                if (contains(k, TAG_COMPOUND)) {
-                    getCompound(k).merge((CompoundTag) t);
-                } else {
-                    put(k, t.copy());
-                }
-            } else {
-                put(k, t.copy());
-            }
+            if (t instanceof CompoundTag c && tags.get(k) instanceof CompoundTag mine) mine.merge(c);
+            else put(k, t.copy());
         }
         return this;
+    }
+
+    // 코덱 읽기·쓰기(1.21.5+). DataFixerUpper 는 부를 때만 필요하다(클래스 초기화에는 쓰지 않는다)
+
+    public <T> void store(String key, com.mojang.serialization.Codec<T> codec, T value) { store(key, codec, NbtOps.INSTANCE, value); }
+
+    public <T> void storeNullable(String key, com.mojang.serialization.Codec<T> codec, T value) {
+        if (value != null) store(key, codec, value);
+    }
+
+    public <T> void store(String key, com.mojang.serialization.Codec<T> codec, com.mojang.serialization.DynamicOps<Tag> ops, T value) {
+        put(key, codec.encodeStart(ops, value).getOrThrow());
+    }
+
+    public <T> void storeNullable(String key, com.mojang.serialization.Codec<T> codec, com.mojang.serialization.DynamicOps<Tag> ops, T value) {
+        if (value != null) store(key, codec, ops, value);
+    }
+
+    public <T> void store(com.mojang.serialization.MapCodec<T> codec, T value) { store(codec, NbtOps.INSTANCE, value); }
+
+    public <T> void store(com.mojang.serialization.MapCodec<T> codec, com.mojang.serialization.DynamicOps<Tag> ops, T value) {
+        merge((CompoundTag) codec.codec().encodeStart(ops, value).getOrThrow());
+    }
+
+    public <T> java.util.Optional<T> read(String key, com.mojang.serialization.Codec<T> codec) { return read(key, codec, NbtOps.INSTANCE); }
+
+    public <T> java.util.Optional<T> read(String key, com.mojang.serialization.Codec<T> codec, com.mojang.serialization.DynamicOps<Tag> ops) {
+        Tag tag = get(key);
+        if (tag == null) return java.util.Optional.empty();
+        return codec.parse(ops, tag).resultOrPartial(e -> org.slf4j.LoggerFactory.getLogger(CompoundTag.class).error("Failed to read field ({}={}): {}", key, tag, e));
+    }
+
+    public <T> java.util.Optional<T> read(com.mojang.serialization.MapCodec<T> codec) { return read(codec, NbtOps.INSTANCE); }
+
+    public <T> java.util.Optional<T> read(com.mojang.serialization.MapCodec<T> codec, com.mojang.serialization.DynamicOps<Tag> ops) {
+        return codec.decode(ops, ops.getMap(this).getOrThrow())
+                .resultOrPartial(e -> org.slf4j.LoggerFactory.getLogger(CompoundTag.class).error("Failed to read value ({}): {}", this, e));
     }
 
     @Override

@@ -133,7 +133,7 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
                     @Override
                     public java.util.Iterator<Entry<String, net.minecraft.nbt.Tag>> iterator() {
                         net.minecraft.nbt.CompoundTag now = toTagCompound();
-                        java.util.Iterator<String> keys = new java.util.ArrayList<>(now.getAllKeys()).iterator();
+                        java.util.Iterator<String> keys = new java.util.ArrayList<>(now.keySet()).iterator();
                         return new java.util.Iterator<>() {
                             private String last;
 
@@ -162,7 +162,7 @@ public class CraftPersistentDataContainer extends io.papermc.paper.persistence.P
                     }
 
                     @Override
-                    public int size() { return toTagCompound().getAllKeys().size(); }
+                    public int size() { return toTagCompound().keySet().size(); }
                 };
             }
 

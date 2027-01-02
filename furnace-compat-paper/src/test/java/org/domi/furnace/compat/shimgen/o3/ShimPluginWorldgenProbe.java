@@ -293,8 +293,8 @@ public final class ShimPluginWorldgenProbe {
         var context = new StructurePieceSerializationContext(new org.domi.furnace.compat.nms.NmsCurrentResources(), server.registryAccess(), server.getStructureManager());
         CompoundTag tag = start.createTag(context, pos);
         check("tag id", "minecraft:buried_treasure", tag.getString("id"));
-        check("tag data", 42, tag.getCompound("StructureBukkitValues").getInt("furnace:probe"));
-        check("tag pieces", start.getPieces().size(), tag.getList("Children", 10).size());
+        check("tag data", 42, tag.getCompoundOrEmpty("StructureBukkitValues").getIntOr("furnace:probe", 0));
+        check("tag pieces", start.getPieces().size(), tag.getListOrEmpty("Children").size());
 
         // 저장 꼴로 플러그인이 다시 만든 시작
         StructureStart made = (StructureStart) StructureStart.class.getMethod("loadStaticStart", StructurePieceSerializationContext.class, CompoundTag.class, long.class)

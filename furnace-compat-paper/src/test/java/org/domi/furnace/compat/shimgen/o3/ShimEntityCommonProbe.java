@@ -112,14 +112,14 @@ public final class ShimEntityCommonProbe {
         check(out, "spawner mark", false, get(pig, "Entity$spawnedViaMobSpawner"));
         set(pig, "Entity$spawnedViaMobSpawner", true);
         CompoundTag tag = new CompoundTag();
-        pig.saveWithoutId(tag);
+        pig.furnaceSaveWithoutId(tag);
         check(out, "saved spawner mark", true, tag.getBoolean("Paper.FromMobSpawner"));
         check(out, "saved reason", "BREEDING", tag.getString("Paper.SpawnReason"));
         // 저장에 이유가 없으면 Paper 처럼 짐작한다
         tag.remove("Paper.SpawnReason");
-        tag.putUUID("UUID", UUID.randomUUID());
+        tag.putIntArray("UUID", org.domi.furnace.compat.nms.NbtUuids.ints(UUID.randomUUID()));
         Entity copy = make(EntityType.PIG);
-        copy.load(tag);
+        copy.furnaceLoad(tag);
         check(out, "guessed reason", SpawnReason.SPAWNER, get(copy, "Entity$spawnReason"));
         level.addFreshEntity(copy, SpawnReason.CUSTOM);
         check(out, "the loaded reason stays", SpawnReason.SPAWNER, copy.getBukkitEntity().getEntitySpawnReason());
@@ -203,9 +203,9 @@ public final class ShimEntityCommonProbe {
         CompoundTag tag = speed.save();
         check(out, "saved id", "minecraft:movement_speed", tag.getString("id"));
         check(out, "saved base", 0.4, tag.getDouble("base"));
-        ListTag mods = tag.getList("modifiers", 10);
+        ListTag mods = tag.getListOrEmpty("modifiers");
         check(out, "only the permanent modifier", 1, mods.size());
-        check(out, "modifier tag", saved, AttributeModifierTag.read(mods.getCompound(0)));
+        check(out, "modifier tag", saved, AttributeModifierTag.read(mods.getCompoundOrEmpty(0)));
         AttributeMap map = to.getAttributes();
         map.assignAllValues(from.getAttributes());
         AttributeInstance copied = to.getAttribute(Attributes.MOVEMENT_SPEED);
@@ -237,7 +237,7 @@ public final class ShimEntityCommonProbe {
     private static final class AttributeModifierTag {
         static AttributeModifier read(CompoundTag t) {
             for (var op : AttributeModifier.Operation.values()) {
-                if (op.getSerializedName().equals(t.getString("operation"))) return new AttributeModifier(ResourceLocation.parse(t.getString("id")), t.getDouble("amount"), op);
+                if (op.getSerializedName().equals(t.getStringOr("operation", ""))) return new AttributeModifier(ResourceLocation.parse(t.getStringOr("id", "")), t.getDoubleOr("amount", 0.0), op);
             }
             return null;
         }

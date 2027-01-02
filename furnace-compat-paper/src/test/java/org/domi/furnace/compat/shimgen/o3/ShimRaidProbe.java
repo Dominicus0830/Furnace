@@ -46,8 +46,8 @@ public final class ShimRaidProbe {
     static void outside(List<String> out, ServerLevel level, net.minecraft.world.entity.raid.Raid worldRaid, org.domi.furnace.server.world.raid.Raid serverRaid) {
         var worldRaids = (net.minecraft.world.entity.raid.Raids) call(level, ServerLevel.class, "getRaids", net.minecraft.world.entity.raid.Raids.class, NONE);
         var saved = worldRaids.save(new net.minecraft.nbt.CompoundTag(), null);
-        check(out, "world save raids", 1, saved.getList("Raids", 10).size());
-        check(out, "world save id", 41, saved.getList("Raids", 10).getCompound(0).getInt("Id"));
+        check(out, "world save raids", 1, saved.getListOrEmpty("Raids").size());
+        check(out, "world save id", 41, saved.getListOrEmpty("Raids").getCompoundOrEmpty(0).getIntOr("Id", 0));
 
         var mine = new net.minecraft.world.entity.raid.Raid(900, level, new BlockPos(9, -60, 9));
         check(out, "own id", 900, mine.getId());

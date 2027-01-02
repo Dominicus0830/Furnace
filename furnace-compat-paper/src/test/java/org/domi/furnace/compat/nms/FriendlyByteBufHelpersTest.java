@@ -118,7 +118,7 @@ class FriendlyByteBufHelpersTest {
         s.writeNbt(StringTag.valueOf("hi"));
         assertArrayEquals(new byte[] {8, 0, 2, 'h', 'i'}, bytes(s));
         Tag any = s.readNbt(NbtAccounter.unlimitedHeap());
-        assertEquals("hi", any.getAsString());
+        assertEquals("hi", any.asString().orElseThrow());
         FriendlyByteBuf s2 = buf();
         s2.writeNbt(IntTag.valueOf(7));
         DecoderException refused = assertThrows(DecoderException.class, s2::readNbt);

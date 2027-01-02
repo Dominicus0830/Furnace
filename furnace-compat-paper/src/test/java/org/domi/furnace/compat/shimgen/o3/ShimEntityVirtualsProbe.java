@@ -111,9 +111,9 @@ public final class ShimEntityVirtualsProbe {
         Entity creeper = spawn(EntityType.CREEPER, 3, 0);
         Class<?> creeperClass = Class.forName("net.minecraft.world.entity.monster.Creeper");
         CompoundTag t = on(() -> additional(creeperClass, creeper));
-        check(out, "creeper keys " + t.getAllKeys(), true, t.contains("Fuse") && t.contains("ExplosionRadius") && t.contains("Health") && !t.contains("Pos") && !t.contains("UUID"));
-        CompoundTag full = on(() -> creeper.saveWithoutId(new CompoundTag()));
-        for (String k : t.getAllKeys()) check(out, "creeper " + k + " equals the full save", full.get(k), t.get(k));
+        check(out, "creeper keys " + t.keySet(), true, t.contains("Fuse") && t.contains("ExplosionRadius") && t.contains("Health") && !t.contains("Pos") && !t.contains("UUID"));
+        CompoundTag full = on(() -> creeper.furnaceSaveWithoutId(new CompoundTag()));
+        for (String k : t.keySet()) check(out, "creeper " + k + " equals the full save", full.get(k), t.get(k));
         t.putShort("Fuse", (short) 77);
         t.putFloat("Health", 5.0F);
         on(() -> call(creeperClass, creeper, "readAdditionalSaveData", new Class<?>[] {CompoundTag.class}, t));
@@ -134,7 +134,7 @@ public final class ShimEntityVirtualsProbe {
         // 살아 있지 않은 종류
         Entity tnt = spawn(EntityType.TNT, 4, 4);
         CompoundTag tt = on(() -> additional(tnt.getClass(), tnt));
-        check(out, "tnt keys " + tt.getAllKeys(), true, tt.contains("fuse"));
+        check(out, "tnt keys " + tt.keySet(), true, tt.contains("fuse"));
         on(() -> { tnt.discard(); creeper.discard(); fresh.discard(); return null; });
     }
 
@@ -143,7 +143,7 @@ public final class ShimEntityVirtualsProbe {
         Entity hen = spawn(EntityType.CHICKEN, 2, -3);
         server.tick(5);
         CompoundTag before = on(() -> additional(LivingEntity.class, hen));
-        int laying = before.getInt("EggLayTime");
+        int laying = before.getIntOr("EggLayTime", 0);
         on(() -> { ((LivingEntity) hen).aiStep(); return null; });
         check(out, "aiStep runs the chicken's own override once", laying - 1, on(() -> additional(LivingEntity.class, hen)).getInt("EggLayTime"));
         on(() -> { hen.setDeltaMovement(0, 0, 0); ((LivingEntity) hen).jumpFromGround(); return null; });
@@ -157,7 +157,7 @@ public final class ShimEntityVirtualsProbe {
     /** 접속한 플레이어: 저장은 Player 가 적는 키만, 읽기는 그 값만 바꾸고 공통 값(낙하 거리 …)은 그대로. AI 틱은 이름을 밝혀 던진다. */
     private static void playerSave(List<String> out, ServerPlayer sp) {
         CompoundTag t = on(() -> additional(ServerPlayer.class, sp));
-        check(out, "player keys " + t.getAllKeys(), true, t.contains("Inventory") && t.contains("XpLevel") && t.contains("foodLevel") && t.contains("Health")
+        check(out, "player keys " + t.keySet(), true, t.contains("Inventory") && t.contains("XpLevel") && t.contains("foodLevel") && t.contains("Health")
                 && !t.contains("Pos") && !t.contains("UUID") && !t.contains("SelectedItem"));
         t.putInt("XpLevel", 12);
         t.putInt("XpSeed", 4242);

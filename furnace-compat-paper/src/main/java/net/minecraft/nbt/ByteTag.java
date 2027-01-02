@@ -1,18 +1,13 @@
 package net.minecraft.nbt;
 
-/** 바이트 태그(바닐라처럼 256 값 모두 공유 객체). */
-public final class ByteTag extends NumericTag {
+/** TAG_Byte 태그(불변). */
+public record ByteTag(byte value) implements NumericTag {
 
-    /** 바닐라 {@code ByteTag.TYPE}: 이 클래스 안의 익명 종류(이름·표시 이름·isValue 는 바닐라 1.21.1 jar 와 대조). */
-    public static final TagType<ByteTag> TYPE = new TagType<>() {
+    public static final TagType<ByteTag> TYPE = new TagType.StaticSize<>() {
         @Override public String getName() { return "BYTE"; }
         @Override public String getPrettyName() { return "TAG_Byte"; }
-        @Override public boolean isValue() { return true; }
+        @Override public int size() { return 1; }
     };
-
-    private final byte data;
-
-    ByteTag(byte data) { this.data = data; }
 
     private static final ByteTag[] CACHE = new ByteTag[256];
 
@@ -28,41 +23,39 @@ public final class ByteTag extends NumericTag {
     public static ByteTag valueOf(boolean v) { return v ? ONE : ZERO; }
 
     @Override
-    public byte getId() { return TAG_BYTE; }
+    public byte getId() { return 1; }
+
+    @Override
+    public TagType<ByteTag> getType() { return TYPE; }
 
     /** 바닐라: 메모리 크기 어림(NbtAccounter 가 쓰는 값과 같은 셈). */
     @Override
-    public int sizeInBytes() {
-        return 9;
-    }
+    public int sizeInBytes() { return 9; }
 
     @Override
     public ByteTag copy() { return this; }
 
     @Override
-    public long getAsLong() { return (long) data; }
+    public byte byteValue() { return value; }
 
     @Override
-    public int getAsInt() { return (int) data; }
+    public short shortValue() { return (short) value; }
 
     @Override
-    public short getAsShort() { return (short) data; }
+    public int intValue() { return (int) value; }
 
     @Override
-    public byte getAsByte() { return (byte) data; }
+    public long longValue() { return (long) value; }
 
     @Override
-    public double getAsDouble() { return data; }
+    public float floatValue() { return (float) value; }
 
     @Override
-    public float getAsFloat() { return (float) data; }
+    public double doubleValue() { return (double) value; }
 
     @Override
-    public Number getAsNumber() { return data; }
+    public Number box() { return value; }
 
     @Override
-    public boolean equals(Object o) { return this == o || o instanceof ByteTag t && data == t.data; }
-
-    @Override
-    public int hashCode() { return data; }
+    public String toString() { return org.domi.furnace.api.nbt.Snbt.write(NbtBridge.toFurnace(this)); }
 }

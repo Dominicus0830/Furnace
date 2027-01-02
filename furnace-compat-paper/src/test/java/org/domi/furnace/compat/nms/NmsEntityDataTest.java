@@ -115,7 +115,7 @@ class NmsEntityDataTest {
         assertEquals("A", d.get(CUSTOM_NAME).orElseThrow().getString());
         CompoundTag tag = new CompoundTag();
         tag.putString("CustomName", "{\"text\":\"B\"}");
-        e.load(tag);
+        e.furnaceLoad(tag);
         assertEquals("B", d.get(CUSTOM_NAME).orElseThrow().getString(), "setCustomName(A) 뒤 load(B) = B");
         d.set(SHARED_FLAGS, (byte) 0);
         assertFalse(e.isInvisible(), "칸에 바로 쓴 깃발을 게터가 읽는다");
@@ -130,7 +130,7 @@ class NmsEntityDataTest {
         e.setCustomName(Component.literal("A"));
         CompoundTag tag = new CompoundTag();
         tag.putString("CustomName", "{\"text\":\"B\"}");
-        e.load(tag);
+        e.furnaceLoad(tag);
         e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         d.set(CUSTOM_NAME_VISIBLE, true);
         d.set(STAND_FLAGS, (byte) 0x01);   // 작게
