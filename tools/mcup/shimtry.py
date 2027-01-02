@@ -209,6 +209,9 @@ class Try:
                 self.comment_out(p, hit)
                 self.counts["종류 표에서 뺀 줄"] += len(hit)
                 found = True
+        if not found:                                # 안쪽 클래스 때문에 딸려 들어온 바깥 클래스 — 안쪽 줄을 뺀다
+            inner = {l.split()[1] for p in self.spec_files() for l in read(p).split("\n") if re.match(r"(class|ref)\s", l)}
+            found = any([self.drop_class(c, stage, why) for c in sorted(inner) if c.startswith(dotted + "$")])
         return found
 
     def fill_enum(self, cls):
