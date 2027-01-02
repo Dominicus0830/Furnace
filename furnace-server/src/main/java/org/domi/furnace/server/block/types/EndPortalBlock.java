@@ -37,8 +37,8 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
                 && level.gameEvents().entityPortalEnter(entity, pos, org.domi.furnace.server.plugin.GameEvents.PORTAL_END)) entity.setAsInsidePortal(this, pos);
     }
 
-    /** 이 레벨에서 포털이 보내는 차원(엔드면 오버월드, 그 밖은 엔드). */
-    public static String targetDimension(ChunkLevel from) { return isEnd(from) ? OVERWORLD : THE_END; }
+    /** 이 레벨에서 포털이 보내는 차원(엔드면 월드 스폰 차원, 그 밖은 엔드). */
+    public static String targetDimension(ChunkLevel from) { return isEnd(from) ? from.endExitDimension() : THE_END; }
 
     /** 엔드(또는 엔드 종류의 추가 월드)인가. */
     public static boolean isEnd(ChunkLevel level) {
@@ -53,7 +53,7 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
     @Override
     public PortalTravel prepareTravel(ChunkLevel level, Traveler t, Pos pos) {
         String key = targetDimension(level);
-        boolean toEnd = THE_END.equals(key);
+        boolean toEnd = !isEnd(level);
         if (toEnd) {
             // 플레이어는 1 아래, 서쪽. Paper 이벤트의 찾기·만들기 반경은 0
             var exit = new PortalTravel.Exit(key, END_SPAWN_POINT.x() + 0.5, END_SPAWN_POINT.y() - (t.isPlayer() ? 1.0 : 0.0), END_SPAWN_POINT.z() + 0.5,
@@ -66,10 +66,10 @@ public class EndPortalBlock extends BaseEntityBlock implements Portal {
         }
         int[] spawn = level.sharedSpawnPosOf(key);
         return new PortalTravel(key, spawn[0], spawn[2], 0, 0, target -> {
-            // Entity.adjustSpawnLocation: 공유 스폰 칸의 MOTION_BLOCKING_NO_LEAVES 높이 위, 바닥 가운데
-            int[] sp = target.sharedSpawnPos();
-            double x = sp[0] + 0.5, y = target.getMotionBlockingNoLeavesHeight(sp[0], sp[2]), z = sp[2] + 0.5;
-            return TeleportTransition.portal(target, x, y, z, 0.0F, 0.0F, Relative.DELTA | Relative.ROTATION);
+            // Entity.adjustSpawnLocation: 월드 스폰 칸의 MOTION_BLOCKING_NO_LEAVES 높이 위, 바닥 가운데. 회전은 스폰의 yaw·pitch 를 더한다
+            var sp = target.respawnPoint();
+            double x = sp.x() + 0.5, y = target.getMotionBlockingNoLeavesHeight(sp.x(), sp.z()), z = sp.z() + 0.5;
+            return TeleportTransition.portal(target, x, y, z, sp.yaw(), sp.pitch(), Relative.DELTA | Relative.ROTATION);
         });
     }
 

@@ -524,7 +524,7 @@ public final class PlayerData {
     private static final String[] VITALS_KEYS = {"active_effects", "TicksFrozen", "current_explosion_impact_pos", "Silent", "NoGravity",
             "CustomNameVisible", "Glowing", "HasVisualFire", "SleepingX", "SleepingY", "SleepingZ", "ShoulderEntityLeft", "ShoulderEntityRight",
             "Bukkit.persist", "Bukkit.invisible", "Bukkit.MaxAirSupply", "Paper.FreezeLock", "Paper.FrictionState",
-            "previousPlayerGameType", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
+            "previousPlayerGameType", "respawn", "SpawnX", "SpawnY", "SpawnZ", "SpawnForced",
             "SpawnAngle", "SpawnDimension", "LastDeathLocation", "raid_omen_position", "enteredNetherPosition", "Tags", "BukkitValues"};
 
     /**

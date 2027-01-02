@@ -447,8 +447,7 @@ public final class FurnaceMain {
             }
             levelData.initialized = true;
         }
-        var defaultSpawn = new org.domi.furnace.server.world.SpawnPoint(
-                levelData.spawnX, levelData.spawnY, levelData.spawnZ, levelData.spawnAngle);
+        var defaultSpawn = levelData.spawnPoint();
         world.defaultSpawn(defaultSpawn);
         world.clock().restore(levelData.gameTime, levelData.dayTime, levelData.clearWeatherTime, levelData.rainTime,
                 levelData.thunderTime, levelData.raining, levelData.thundering);
@@ -583,6 +582,9 @@ public final class FurnaceMain {
                 Runtime.getRuntime().availableProcessors(), log::warn);
         // 명령·서버 상태 핸들. /stop 은 종료 훅을 도는 별도 스레드에서 끝낸다(스케줄러 스레드에서 exit 하면 훅과 교착).
         ServerCore core = new ServerCore(settings, playerLists, profileCache, world, levelData, scheduler);
+        var legacyBorders = new java.util.HashMap<String, org.domi.furnace.server.world.WorldBorder.Settings>();
+        for (var d : dimensionDats) if (d.legacyBorder() != null) legacyBorders.put(d.levelKey(), d.legacyBorder());
+        core.legacyBorders(legacyBorders);   // Paper 가 차원마다 따로 둔 옛 보더
         core.dimensions(dimensions);
         core.worldManager(worldManager);
         core.bungeeCordForwarding(config.bungeecord());
@@ -786,8 +788,7 @@ public final class FurnaceMain {
         // System.exit)도 여기서 단계를 돈다(/stop 이 이미 돌고 있으면 그 끝을 기다린다) — Paper ServerShutdownThread 와 같은 자리.
         Runtime.getRuntime().addShutdownHook(ShutdownSequence.jvmHook(stop, shutdown::countDown));
 
-        // 바닐라 prepareLevels → overworld.setDefaultSpawnPos: 게임 규칙 spawnChunkRadius 의 START 티켓 — 플레이어가 없어도 스폰 청크가 올라와 돈다
-        // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기 → WorldInitEvent → 스폰 → 스폰 청크 → WorldLoadEvent → 나머지 플러그인
+        // Paper 순서: 월드 전 플러그인(load: STARTUP) 켜기 → 기본 월드 생성기 고르기 → WorldInitEvent → 스폰 → 강제 로드 청크 → WorldLoadEvent → 나머지 플러그인
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableBeforeWorlds());   // 위 loadAll 과 같은 까닭으로 전역 스레드에서
         org.domi.furnace.server.world.SpawnPoint startSpawn = defaultSpawn;
         if (!pluginGenerated.isEmpty()) {
@@ -814,9 +815,11 @@ public final class FurnaceMain {
                         level.spawnY = sp.y();
                         level.spawnZ = sp.z();
                         level.spawnAngle = sp.yaw();
+                        level.spawnPitch = sp.pitch();
+                        level.spawnDimension = "minecraft:overworld";
                         level.initialized = true;
+                        spawnRef.set(level.spawnPoint());
                     }
-                    spawnRef.set(sp);
                 }
             });
             startSpawn = spawnRef.get();
@@ -829,9 +832,8 @@ public final class FurnaceMain {
                 if (w != null) startLoads.addAll(w.startTicking());
             }
         }
-        onGlobal(scheduler, () -> core.plugins().pluginsImpl().initWorlds());   // 생성기 월드가 없으면 여기서(한 번만) — 스폰 청크보다 앞
-        startLoads.addAll(world.enableSpawnChunks());
-        prepareSpawnArea(world, startSpawn, config.spawnChunkRadius(), startLoads);
+        onGlobal(scheduler, () -> core.plugins().pluginsImpl().initWorlds());   // 생성기 월드가 없으면 여기서(한 번만) — 청크 준비보다 앞
+        prepareLevels(startLoads);   // 1.21.9: 스폰 청크가 없어 저장된 강제 로드·포털 티켓 청크만 기다린다
         onGlobal(scheduler, () -> core.plugins().pluginsImpl().enableAfterWorlds());
         core.plugins().pluginsImpl().startWatcher();   // plugins.dev-mode.auto-reload 일 때만
         core.loadFunctions();   // 플러그인(onLoad·onEnable)·Furnace 명령이 모두 등록된 뒤 함수를 파싱한다 — 그 명령을 쓰는 함수가 시작 때 빠지지 않게
@@ -1157,20 +1159,13 @@ public final class FurnaceMain {
     }
 
     /**
-     * 바닐라 MinecraftServer.prepareLevels — "Done" 전에 스폰 청크를 만들어 둔다. 첫 접속자가 빈 하늘에서 생성을 기다리지 않고,
-     * 생성기 캐시(구조물 시작점·지형)도 미리 데워진다. 진행률 로그는 바닐라 LoggerChunkProgressListener 처럼 0.5초마다.
-     * loads(스폰 티켓·강제 로드 청크)도 다 기다린다 — 플러그인이 켜지는 동안 청크가 올라오면, 켜질 때 getLoadedChunks 를 훑고 그 뒤로
-     * ChunkLoadEvent 를 듣는 플러그인이 그 사이에 올라온 청크를 놓친다. Paper 는 이 사이에 청크를 올리지 않는다.
+     * 바닐라 MinecraftServer.prepareLevels(1.21.9): 저장된 강제 로드·포털 티켓의 청크가 올라올 때까지 기다린다. 스폰 청크는 없다.
+     * 플러그인이 켜지는 동안 청크가 올라오면, 켜질 때 getLoadedChunks 를 훑고 그 뒤로 ChunkLoadEvent 를 듣는 플러그인이 그 사이에 올라온
+     * 청크를 놓친다. Paper 는 이 사이에 청크를 올리지 않는다. 진행률 로그는 바닐라처럼 0.5초마다.
      */
-    private static void prepareSpawnArea(World world, org.domi.furnace.server.world.SpawnPoint spawn, int radius,
-                                         java.util.List<java.util.concurrent.CompletableFuture<?>> loads) {
+    private static void prepareLevels(java.util.List<java.util.concurrent.CompletableFuture<?>> fs) {
         log.info("Preparing start region for dimension minecraft:overworld");
         long t0 = System.nanoTime();
-        org.domi.furnace.server.world.ChunkPos c = org.domi.furnace.server.world.ChunkPos.ofBlock(spawn.x(), spawn.z());
-        java.util.List<java.util.concurrent.CompletableFuture<?>> fs = new java.util.ArrayList<>(loads);
-        for (int dz = -radius; dz <= radius; dz++)
-            for (int dx = -radius; dx <= radius; dx++)
-                fs.add(world.serializedChunkBody(new org.domi.furnace.server.world.ChunkPos(c.x() + dx, c.z() + dz)));
         java.util.concurrent.CompletableFuture<Void> all = java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0]));
         long lastShown = -1;   // 퍼센트가 바뀔 때만 찍는다(같은 줄을 0.5초마다 반복하지 않는다)
         while (true) {

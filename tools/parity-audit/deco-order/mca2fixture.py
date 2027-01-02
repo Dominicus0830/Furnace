@@ -101,7 +101,7 @@ def main():
         for line in f:
             if "minecraft:overworld" in line:
                 x, z = map(int, re.search(r"\[(-?\d+), (-?\d+)]$", line.strip()).groups())
-                if abs(x - cx) <= 3 and abs(z - cz) <= 3:
+                if abs(x - cx) <= 6 and abs(z - cz) <= 6:
                     order.append(f"{x}, {z}")
     print("장식 순서:", ", ".join(order))
 

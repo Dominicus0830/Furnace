@@ -38,18 +38,16 @@ class SpawnLocationTest {
     }
 
     /**
-     * adjustSpawnLocation 의 noCollision(플레이어, 상자) 는 플레이어 문맥(검토 R2): 갓 만든 플레이어는 공유 스폰 y+1 에 있어서
-     * 비계 기둥 안의 스폰 칸 위쪽 비계는 빈 모양 — 바닐라는 비계 안(-59)에 세우고, 문맥 없음(안정 모양)이면 꼭대기(-58)로 올렸다.
+     * 1.21.9 PlayerSpawnFinder: noCollision(null, 상자, true) 는 엔티티 없는 문맥(액체 충돌)이라 비계가 안정 모양 —
+     * 비계 기둥 안의 스폰 칸이면 꼭대기(-58)에 세운다.
      */
     @Test
-    void spawnInsideScaffoldingUsesPlayerContext() {
+    void spawnInsideScaffoldingUsesEmptyContext() {
         var level = new BlockPlacementTest.TestLevel();
         int scaffolding = B.prop("distance").withInt(B.defaultState("minecraft:scaffolding"), 0);
         level.column(0, 0).setBlock(5, -60, 5, scaffolding);
         level.column(0, 0).setBlock(5, -59, 5, scaffolding);
-        assertEquals(new Pos(5, -59, 5), SpawnLocation.adjust(level, new Pos(5, -60, 5), 10, true, new LegacyRandomSource(1L)));
-        assertEquals(new Pos(5, -58, 5), SpawnLocation.adjust(level, new Pos(5, -60, 5), 10, true, new LegacyRandomSource(1L),
-                CollisionContext.EMPTY, 5.5, 5.5), "문맥 없음은 안정 모양");
+        assertEquals(new Pos(5, -58, 5), SpawnLocation.adjust(level, new Pos(5, -60, 5), 10, true, new LegacyRandomSource(1L)));
     }
 
     /** 1.21.3: 물·용암 원천도 막힌 칸으로 본다 — 물에 잠긴 스폰 칸이면 물 위로 올린다. */

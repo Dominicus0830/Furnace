@@ -22,7 +22,9 @@ public final class RespawnFinder {
     private RespawnFinder() {}
 
     /** ServerPlayer.RespawnPosAngle: 설 자리와 바라볼 방향. */
-    public record Spot(double x, double y, double z, float yaw, int kind) {
+    public record Spot(double x, double y, double z, float yaw, float pitch, int kind) {
+        public Spot(double x, double y, double z, float yaw, int kind) { this(x, y, z, yaw, 0.0F, kind); }
+
         /** 강제 지점(침대도 정박기도 아님). */
         public Spot(double x, double y, double z, float yaw) { this(x, y, z, yaw, KIND_FORCED); }
     }
@@ -52,6 +54,17 @@ public final class RespawnFinder {
         return w != null ? w : any;
     }
 
+    /** 월드 스폰(바닐라 overworldData().getRespawnData() — 주 월드 것, 차원은 그 안에 있다). */
+    public static SpawnPoint globalSpawn(World any) { return overworld(any).defaultSpawn(); }
+
+    /** MinecraftServer.findRespawnDimension: 월드 스폰의 차원(없으면 오버월드). */
+    public static World respawnWorld(World any) {
+        World over = overworld(any);
+        String dimension = over.defaultSpawn().dimension();
+        World w = dimension == null ? null : worldFor(over, dimension);
+        return w != null ? w : over;
+    }
+
     /**
      * findRespawnPositionAndUseSpawnBlock(keepAllPlayerData) 의 첫 단계: 리스폰 지점과 그 차원이 있으면 그 차원 region 에서 블록을 보고
      * done(결과) — 리스폰 지점이 없거나 차원이 없으면 바로 done(월드 스폰, 알림 없음). done 은 아무 스레드에서나 불린다.
@@ -62,7 +75,7 @@ public final class RespawnFinder {
     public static void find(World src, Player p, boolean keepAllPlayerData, boolean here, Consumer<Outcome> done) {
         var v = p.vitals();
         int[] rp = v.respawnPos();
-        float angle = v.respawnAngle();
+        float angle = v.respawnAngle(), pitch = v.respawnPitch();
         boolean forced = v.respawnForced();
         World target = rp == null ? null : worldFor(src, v.respawnDimension());
         if (rp == null || target == null) {
@@ -73,14 +86,14 @@ public final class RespawnFinder {
         Long[] seed = new Long[1];
         int[] kind = new int[1];
         target.completeTravel(new PortalTravel(target.dimension(), rp[0], rp[2], 0, 2, level -> {
-            Spot s = findRespawnAndUseSpawnBlock(level, pos, angle, forced, keepAllPlayerData);
+            Spot s = findRespawnAndUseSpawnBlock(level, pos, angle, pitch, forced, keepAllPlayerData);
             if (s == null) return null;
             kind[0] = s.kind();
             // PlayerList.respawn: keepAllPlayerData 가 아니면 리스폰 지점 칸이 정박기일 때 deplete 소리(씨앗 = 레벨 난수)
             if (!keepAllPlayerData && B.is(level.getBlockState(pos), "minecraft:respawn_anchor")) {
                 seed[0] = level.random().nextLong();
             }
-            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), 0.0F);
+            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, s.yaw(), s.pitch());
         }), here, (level, t) -> done.accept(t == null ? new Outcome(null, null, true, null) : new Outcome(target, t, false, seed[0], kind[0])));
     }
 
@@ -88,28 +101,35 @@ public final class RespawnFinder {
     public static final int MAX_SPAWN_PRELOAD = 32;
 
     /**
-     * 월드 스폰의 설 자리: ServerPlayer.adjustSpawnLocation(오버월드, 공유 스폰).getBottomCenter(), 회전 0(되살아날 때의 각도는 부른 쪽이 월드 스폰 각도로 바꾼다).
-     * 오버월드 region 스레드에서 계산하고 done(자리)는 아무 스레드에서나. 못 정하면 공유 스폰 그대로.
-     * self·(selfX, selfZ) 는 adjustSpawnLocation 을 부르는 플레이어의 그때 충돌 문맥과 위치 — 처음 들어오면 생성자가 놓은 공유 스폰
-     * (x+0.5, y+1, z+0.5) 의 갓 만든 플레이어, 리스폰이면 죽은 플레이어(스냅샷). 블록 충돌 문맥과 보더 충돌 판정에 쓴다.
+     * 월드 스폰의 설 자리(PlayerSpawnFinder.findSpawn(차원, 월드 스폰).getBottomCenter()), 회전은 월드 스폰의 yaw·pitch.
+     * 그 차원 region 스레드에서 계산하고 done(자리)는 아무 스레드에서나. 못 정하면 월드 스폰 그대로.
+     * borderAdjusted: 되살아날 때는 보더 밖 스폰을 보더 가운데 꼭대기로 바꾼 값(Level.getWorldBorderAdjustedRespawnData)에서,
+     * 처음 들어올 때(PrepareSpawnTask)는 적힌 값에서 찾는다.
      */
-    public static void worldSpawn(World over, int spawnRadius, boolean worldAdventure, org.domi.furnace.server.block.CollisionContext self,
-                                  double selfX, double selfZ, Consumer<Spot> done) {
-        worldSpawn(over, spawnRadius, worldAdventure, self, selfX, selfZ, false, done);
+    public static void worldSpawn(World any, boolean borderAdjusted, boolean here, Consumer<Spot> done) {
+        World target = respawnWorld(any);
+        SpawnPoint spawn = globalSpawn(any);
+        Pos center = borderAdjusted ? outsideBorderCenter(target, spawn) : null;
+        int x = center != null ? center.x() : spawn.x(), z = center != null ? center.z() : spawn.z();
+        int radius = target.levelServices().gameRuleInt("spawnRadius");
+        boolean adventure = target.levelServices().worldAdventure();
+        Spot fallback = new Spot(spawn.playerX(), spawn.playerY(), spawn.playerZ(), spawn.yaw(), spawn.pitch(), KIND_FORCED);
+        Spot[] out = new Spot[1];
+        int pre = Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD);
+        target.completeTravel(new PortalTravel(target.dimension(), x, z, 0, pre, level -> {
+            Pos from = new Pos(x, center != null ? level.getMotionBlockingHeight(x, z) : spawn.y(), z);
+            Pos p = org.domi.furnace.server.block.SpawnLocation.adjust(level, from, radius, adventure);
+            Spot s = new Spot(p.x() + 0.5, p.y(), p.z() + 0.5, spawn.yaw(), spawn.pitch(), KIND_FORCED);
+            out[0] = s;
+            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, spawn.yaw(), spawn.pitch());
+        }), here, (level, t) -> done.accept(out[0] != null ? out[0] : fallback));
     }
 
-    public static void worldSpawn(World over, int spawnRadius, boolean worldAdventure, org.domi.furnace.server.block.CollisionContext self,
-                                  double selfX, double selfZ, boolean here, Consumer<Spot> done) {
-        SpawnPoint spawn = over.defaultSpawn();
-        Spot fallback = new Spot(spawn.playerX(), spawn.playerY(), spawn.playerZ(), 0.0F);
-        Spot[] out = new Spot[1];
-        int pre = Math.min(Math.max(0, spawnRadius), MAX_SPAWN_PRELOAD);
-        over.completeTravel(new PortalTravel(over.dimension(), spawn.x(), spawn.z(), 0, pre, level -> {
-            Pos p = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), spawnRadius, worldAdventure, self, selfX, selfZ);
-            Spot s = new Spot(p.x() + 0.5, p.y(), p.z() + 0.5, 0.0F);
-            out[0] = s;
-            return new TeleportTransition(level, s.x(), s.y(), s.z(), 0, 0, 0, 0.0F, 0.0F);
-        }), here, (level, t) -> done.accept(out[0] != null ? out[0] : fallback));
+    /** 스폰이 보더 밖이면 보더 가운데 칸(높이는 그 청크를 올린 뒤), 안이면 null. */
+    private static Pos outsideBorderCenter(World target, SpawnPoint spawn) {
+        var border = target.border();
+        if (border.isWithinBounds(spawn.x(), spawn.z())) return null;
+        return new Pos(Mth.floor(border.getCenterX()), 0, Mth.floor(border.getCenterZ()));
     }
 
     /**
@@ -117,10 +137,11 @@ public final class RespawnFinder {
      * (빌릴 수 없거나 청크가 아직 한 region 에 모이지 않았다) 아무 부작용도 없다 — 비동기 길로 한다.
      */
     public static boolean readyHere(World src, Player p) {
-        World over = overworld(src);
-        SpawnPoint spawn = over.defaultSpawn();
+        World over = respawnWorld(src);
+        SpawnPoint spawn = globalSpawn(src);
+        Pos center = outsideBorderCenter(over, spawn);
         int pre = Math.min(Math.max(0, over.levelServices().gameRuleInt("spawnRadius")), MAX_SPAWN_PRELOAD);
-        if (!over.travelReadyHere(spawn.x(), spawn.z(), pre)) return false;
+        if (!over.travelReadyHere(center != null ? center.x() : spawn.x(), center != null ? center.z() : spawn.z(), pre)) return false;
         int[] rp = p.vitals().respawnPos();
         World target = rp == null ? null : worldFor(src, p.vitals().respawnDimension());
         return target == null || target.travelReadyHere(rp[0], rp[2], 2);
@@ -132,20 +153,21 @@ public final class RespawnFinder {
 
     /** find 뒤 월드 스폰까지 이어 목적지를 정한다(엔드 귀환 — 정박기 충전은 쓰지 않는다): arrive 를 목적 region 스레드에서. */
     public static void travel(World src, Player p, Arrival arrive) {
-        final double selfX = p.x(), selfZ = p.z();   // adjustSpawnLocation 의 보더 판정·블록 문맥은 떠나기 전 플레이어로
-        final var self = org.domi.furnace.server.block.CollisionContext.of(p).snapshot();
         find(src, p, true, o -> {   // findRespawnPositionAndUseSpawnBlock(false): 충전을 쓰는 것은 죽어서 되살아날 때뿐이다
             if (o.transition() != null) {
                 arrive.at(o.transition().newLevel(), o.transition(), false, o.kind());
                 return;
             }
-            World over = overworld(src);
-            SpawnPoint spawn = over.defaultSpawn();
+            World over = respawnWorld(src);
+            SpawnPoint spawn = globalSpawn(src);
+            Pos center = outsideBorderCenter(over, spawn);
+            int x = center != null ? center.x() : spawn.x(), z = center != null ? center.z() : spawn.z();
             int radius = over.levelServices().gameRuleInt("spawnRadius");
             boolean adventure = over.levelServices().worldAdventure();
-            over.completeTravel(new PortalTravel(over.dimension(), spawn.x(), spawn.z(), 0, Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD), level -> {
-                Pos at = org.domi.furnace.server.block.SpawnLocation.adjust(level, new Pos(spawn.x(), spawn.y(), spawn.z()), radius, adventure, self, selfX, selfZ);
-                return new TeleportTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, 0.0F, 0.0F, false, null, o.missing());
+            over.completeTravel(new PortalTravel(over.dimension(), x, z, 0, Math.min(Math.max(0, radius), MAX_SPAWN_PRELOAD), level -> {
+                Pos from = new Pos(x, center != null ? level.getMotionBlockingHeight(x, z) : spawn.y(), z);
+                Pos at = org.domi.furnace.server.block.SpawnLocation.adjust(level, from, radius, adventure);
+                return new TeleportTransition(level, at.x() + 0.5, at.y(), at.z() + 0.5, 0, 0, 0, spawn.yaw(), spawn.pitch(), false, null, o.missing());
             }), (level, t) -> arrive.at(level, t, true, KIND_FORCED));
         });
     }
@@ -156,6 +178,10 @@ public final class RespawnFinder {
      * 정박기·침대는 그 블록 쪽을 바라본다. 없으면 null.
      */
     public static Spot findRespawnAndUseSpawnBlock(ChunkLevel level, Pos pos, float angle, boolean forced, boolean keepAllPlayerData) {
+        return findRespawnAndUseSpawnBlock(level, pos, angle, 0.0F, forced, keepAllPlayerData);
+    }
+
+    public static Spot findRespawnAndUseSpawnBlock(ChunkLevel level, Pos pos, float angle, float pitch, boolean forced, boolean keepAllPlayerData) {
         int st = level.getBlockState(pos);
         var behavior = B.behavior(st);
         if (behavior instanceof RespawnAnchorBlock && (forced || RespawnAnchorBlock.charge(st) > 0) && RespawnAnchorBlock.canSetSpawn(level)) {
@@ -170,7 +196,8 @@ public final class RespawnFinder {
             return null;
         }
         int above = level.getBlockState(pos.above());
-        return isPossibleToRespawnInThis(st) && isPossibleToRespawnInThis(above) ? new Spot(pos.x() + 0.5, pos.y() + 0.1, pos.z() + 0.5, angle) : null;
+        return isPossibleToRespawnInThis(st) && isPossibleToRespawnInThis(above) 
+                ? new Spot(pos.x() + 0.5, pos.y() + 0.1, pos.z() + 0.5, angle, pitch, KIND_FORCED) : null;
     }
 
     /** Block.isPossibleToRespawnInThis: 단단하지 않고 액체가 아님. */

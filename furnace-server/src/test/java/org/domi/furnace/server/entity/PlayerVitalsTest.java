@@ -420,7 +420,12 @@ class PlayerVitalsTest {
         assertEquals(2, tag.getIntOr0("playerGameType"));
         assertEquals(0, tag.getIntOr0("previousPlayerGameType"));
         assertEquals(17f, tag.getFloat("Health"));
-        assertEquals(70, tag.getIntOr0("SpawnY"));
+        NbtCompound respawn = tag.getCompound("respawn");   // ServerPlayer.RespawnConfig(1.21.9): dimension·pos·yaw·pitch·forced
+        assertArrayEquals(new int[]{1, 70, -3}, (int[]) respawn.tags().get("pos"));
+        assertEquals(45f, respawn.getFloat("yaw"));
+        assertEquals(0f, respawn.getFloat("pitch"));
+        assertTrue(respawn.getBoolean("forced"));
+        assertNull(tag.tags().get("SpawnY"));
 
         PlayerVitals back = new Player(11, UUID.randomUUID(), "D", channel).vitals();
         back.load(tag);

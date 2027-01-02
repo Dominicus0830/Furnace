@@ -167,14 +167,16 @@ public final class BiomeFeatureData {
             biomeTemps = new float[0];
         }
         boolean[] biomeFrozen = new boolean[biomeTemps.length];
+        boolean[] biomeDry = new boolean[biomeTemps.length];   // 강수 없음 — 눈이 내려앉지 않는다
         if (biomeTemps.length > 0) {
             int fi = 0;
             for (String biomeId : (registryOrder != null ? registryOrder : biomeIds)) {
+                biomeDry[fi] = !data.biomeHasPrecipitation(biomeId);
                 biomeFrozen[fi++] = data.biomeFrozenModifier(biomeId);
             }
         }
 
-        Loader loader = new Loader(data, registry, biomeTemps, biomeFrozen, genMinY, genDepth, generatorDepth, seaLevel);
+        Loader loader = new Loader(data, registry, biomeTemps, biomeFrozen, biomeDry, genMinY, genDepth, generatorDepth, seaLevel);
         Map<String, List<List<PlacedFeature>>> loaded = new LinkedHashMap<>();
         for (String biomeId : biomeIds) {
             loader.biome = biomeId;
@@ -369,6 +371,7 @@ public final class BiomeFeatureData {
         private final BlockRegistry registry;
         private final float[] biomeTemps;
         private final boolean[] biomeFrozen;
+        private final boolean[] biomeDry;
         private final Map<String, PlacedFeature> placedCache = new HashMap<>();
         /** 이름 있는 configured feature 를 쓰는 placed feature → 그 이름(seeds.features). */
         final IdentityHashMap<PlacedFeature, String> configuredIds = new IdentityHashMap<>();
@@ -381,7 +384,7 @@ public final class BiomeFeatureData {
         /** 지금 읽는 바이옴(알림용). */
         private String biome;
 
-        Loader(WorldgenData data, BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int genMinY, int genDepth, int generatorDepth, int seaLevel) {
+        Loader(WorldgenData data, BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, boolean[] biomeDry, int genMinY, int genDepth, int generatorDepth, int seaLevel) {
             this.generatorDepth = generatorDepth;
             this.seaLevel = seaLevel;
             this.genMinY = genMinY;
@@ -390,6 +393,7 @@ public final class BiomeFeatureData {
             this.registry = registry;
             this.biomeTemps = biomeTemps;
             this.biomeFrozen = biomeFrozen;
+            this.biomeDry = biomeDry;
             this.props = new StateProps(registry);
             this.fromPacks = data.packs().touches(WorldgenPacks.Kind.BIOME, WorldgenPacks.Kind.PLACED_FEATURE, WorldgenPacks.Kind.CONFIGURED_FEATURE);
         }
@@ -497,7 +501,7 @@ public final class BiomeFeatureData {
                 return parseKelp();
             }
             if (type.equals("minecraft:freeze_top_layer")) {
-                return new FreezeTopLayerFeature(registry, biomeTemps, biomeFrozen, seaLevel);
+                return new FreezeTopLayerFeature(registry, biomeTemps, biomeFrozen, biomeDry, seaLevel);
             }
             if (type.equals("minecraft:geode")) {
                 return parseGeode(config);
@@ -626,10 +630,12 @@ public final class BiomeFeatureData {
                 PlacedFeature tree = parseInlinePlacedFeature(config.get("feature"));
                 StateProvider rootSp = parseToPlaceProvider(config.getAsJsonObject("root_state_provider"));
                 StateProvider hangSp = parseToPlaceProvider(config.getAsJsonObject("hanging_root_state_provider"));
+                int span = config.get("hanging_roots_vertical_span").getAsInt();
+                if (span < 1 || span > 16) throw new IllegalArgumentException("hanging_roots_vertical_span must be 1 to 16: " + span);
                 return new RootSystemFeature(tree, config.get("required_vertical_space_for_tree").getAsInt(), config.get("root_radius").getAsInt(),
                     blockStates(config.get("root_replaceable")), rootSp, config.get("root_placement_attempts").getAsInt(),
                     config.get("root_column_max_height").getAsInt(), config.get("hanging_root_radius").getAsInt(),
-                    config.get("hanging_roots_vertical_span").getAsInt(), hangSp, config.get("hanging_root_placement_attempts").getAsInt(),
+                    span, hangSp, config.get("hanging_root_placement_attempts").getAsInt(),
                     config.get("allowed_vertical_water_for_tree").getAsInt(), predicates().parse(config.getAsJsonObject("allowed_tree_position")), registry);
             }
             if (type.equals("minecraft:fossil")) {

@@ -8,26 +8,33 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.world.WorldBorder;
 
 public final class DimensionLevelDat implements AutoCloseable {
 
     /** 사본 표시. 값은 Furnace 가 읽지 않아 그대로 지켜 두는 Paper 값. */
     static final String DERIVED = "furnace:derived";
     /** 이 차원 것이 따로 있으면 주 월드 값으로 덮지 않는다 — Paper 로 돌아갔을 때 그대로 남게. */
-    private static final List<String> KEEP = List.of("BukkitValues", "BorderCenterX", "BorderCenterZ", "BorderSize", "BorderSizeLerpTarget",
-            "BorderSizeLerpTime", "BorderSafeZone", "BorderDamagePerBlock", "BorderWarningBlocks", "BorderWarningTime");
+    private static final List<String> KEEP = List.of("BukkitValues");
 
     private final LevelStorage storage;
     private final String worldName;
     private final String levelKey;
     private final NbtCompound kept;
+    private final WorldBorder.Settings legacyBorder;
 
-    private DimensionLevelDat(LevelStorage storage, String worldName, String levelKey, NbtCompound kept) {
+    private DimensionLevelDat(LevelStorage storage, String worldName, String levelKey, NbtCompound kept, WorldBorder.Settings legacyBorder) {
         this.storage = storage;
         this.worldName = worldName;
         this.levelKey = levelKey;
         this.kept = kept;
+        this.legacyBorder = legacyBorder;
     }
+
+    /** 열 때 이 폴더의 level.dat 에 있던 옛 보더(Paper 가 차원마다 둔 것). 없으면 null. */
+    public WorldBorder.Settings legacyBorder() { return legacyBorder; }
+
+    public String levelKey() { return levelKey; }
 
     /** 폴더를 만들고 잠근다(Paper 도 차원 폴더마다 session.lock 을 쥔다). 잠겨 있으면 DirectoryLock.LockException. */
     public static DimensionLevelDat open(Path root, String worldName, String levelKey) throws IOException {
@@ -35,11 +42,13 @@ public final class DimensionLevelDat implements AutoCloseable {
         Path dat = root.resolve(LevelStorage.LEVEL_DAT);
         NbtCompound data = Files.isRegularFile(dat) ? BukkitWorldReport.readData(dat) : null;
         NbtCompound kept = new NbtCompound();
+        WorldBorder.Settings border = null;
         if (data != null) {
             NbtCompound from = writtenByFurnace(data) ? data.getCompound(DERIVED) : data;
             for (String k : KEEP) if (from.contains(k)) kept.put(k, from.tags().get(k));
+            if (data.contains("world_border")) border = WorldBorder.Settings.read(data.getCompound("world_border"));
         }
-        return new DimensionLevelDat(storage, worldName, levelKey, kept);
+        return new DimensionLevelDat(storage, worldName, levelKey, kept, border);
     }
 
     static boolean writtenByFurnace(NbtCompound data) { return data.contains(DERIVED); }

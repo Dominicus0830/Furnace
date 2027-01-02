@@ -1387,9 +1387,9 @@ public abstract class ChunkLevel implements BlockLevel {
         return !surrounded;
     }
 
-    /** Biome.shouldSnow(level, pos): 따뜻하지 않고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
+    /** Biome.shouldSnow(level, pos): 그 칸의 강수가 눈이고 블록빛 < 10, 공기나 눈이며 눈이 살 수 있는 칸. */
     private boolean shouldSnow(org.domi.furnace.server.world.BiomeWeather.Climate c, Pos pos) {
-        if (c.warmEnoughToRain(pos.x(), pos.y(), pos.z(), seaLevel())) return false;
+        if (!org.domi.furnace.server.world.BiomeWeather.SNOW.equals(c.precipitationAt(pos.x(), pos.y(), pos.z(), seaLevel()))) return false;
         if (pos.y() < minBuildHeight() || pos.y() >= maxBuildHeight() || getBlockLight(pos) >= 10) return false;
         int s = getBlockState(pos);
         if (!info.isAir(s) && blocks.blockOf(s) != SNOW) return false;
@@ -2349,6 +2349,10 @@ public abstract class ChunkLevel implements BlockLevel {
     public int[] sharedSpawnPos() { return services().sharedSpawnPos(); }
 
     public int[] sharedSpawnPosOf(String dimension) { return services().sharedSpawnPosOf(dimension); }
+
+    public org.domi.furnace.server.world.SpawnPoint respawnPoint() { return services().respawnPoint(); }
+
+    public String endExitDimension() { return services().endExitDimension(); }
 
     public boolean spawnMonstersAllowed() { return services().spawnMonsters(); }
 
@@ -4630,7 +4634,7 @@ public abstract class ChunkLevel implements BlockLevel {
     private void scanCollisions(AABB box, Rider self, double selfBottom, CollisionContext ctx, CollisionSink out) {
         // 액체는 원천 유체 위에 설 수 있는 문맥(스트라이더)에서만 모양이 생긴다 — 나머지(물속 몹·배·플레이어·문맥 없음)는 액체 칸을 공기처럼
         // 첫 검사에서 건너뛴다(문맥도 만들지 않는다). CollisionContext.of 와 같은 판정(Mob.canStandOnFluid(원천))
-        boolean standsOnFluid = ctx != null ? ctx.standsOnAnyFluid()
+        boolean standsOnFluid = ctx != null ? ctx.standsOnAnyFluid() || ctx.collidesWithFluids()
                 : self instanceof org.domi.furnace.server.entity.Mob m && (m.canStandOnFluid(Fluids.WATER_SOURCE) || m.canStandOnFluid(Fluids.LAVA_SOURCE));
         Pos[] ignored = self instanceof org.domi.furnace.server.entity.AbstractMinecart cart ? cart.ignoredCollisionBlocks() : null;
         int x0 = Entity.floor(box.minX() - 1.0E-7) - 1, x1 = Entity.floor(box.maxX() + 1.0E-7) + 1;
@@ -4775,6 +4779,16 @@ public abstract class ChunkLevel implements BlockLevel {
      * noCollision(플레이어, box) 를 Player 객체 없이: 블록은 플레이어 문맥(ctx — 떠 둔 스냅샷·갓 만든 플레이어), 탈것에 타지 않은 플레이어는
      * canCollideWith 가 canBeCollidedWith 와 같아 엔티티 몫은 noCollision(null, box) 와 같다. 보더 가까움은 (sx, sz) 로 본다(스폰 자리 흩뿌리기).
      */
+    public boolean noCollisionWithoutEntity(CollisionContext ctx, AABB box) {
+        boolean[] hit = {false};
+        scanCollisionsWith(box, ctx, (x, y, z, s) -> {
+            hit[0] = true;
+            return false;
+        });
+        return !hit[0] && entityCollisions(null, box).isEmpty();
+    }
+
+    /** 플레이어(타고 있지 않은) 상자의 noCollision — 블록·단단한 엔티티·(가까우면) 보더. */
     public boolean noCollisionForUnmountedPlayer(CollisionContext ctx, double sx, double sz, AABB box) {
         boolean[] hit = {false};
         scanCollisionsWith(box, ctx, (x, y, z, s) -> {

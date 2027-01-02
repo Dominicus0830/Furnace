@@ -9,7 +9,7 @@ import java.util.List;
 import org.domi.furnace.api.event.player.PlayerGameModeChangeEvent.Cause;
 import org.domi.furnace.server.ServerCore;
 import org.domi.furnace.server.command.CommandSource;
-import org.domi.furnace.server.command.arguments.AngleArgument;
+import org.domi.furnace.server.command.arguments.RotationArgument;
 import org.domi.furnace.server.command.arguments.BlockPosArgument;
 import org.domi.furnace.server.command.arguments.EntityArgument;
 import org.domi.furnace.server.command.arguments.GameModeArgument;
@@ -234,49 +234,54 @@ public final class PlayerStateCommands {
 
     public static void registerSpawnPoint(CommandDispatcher<CommandSource> d) {
         d.register(literal("spawnpoint").requires(CommandSource.needs(2))
-                .executes(c -> setSpawn(c.getSource(), List.of(c.getSource().getPlayerOrException()), sourceBlockPos(c.getSource()), 0.0f))
+                .executes(c -> setSpawn(c.getSource(), List.of(c.getSource().getPlayerOrException()), sourceBlockPos(c.getSource()), 0.0f, 0.0f))
                 .then(argument("targets", EntityArgument.players())
-                        .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), sourceBlockPos(c.getSource()), 0.0f))
+                        .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), sourceBlockPos(c.getSource()), 0.0f, 0.0f))
                         .then(argument("pos", BlockPosArgument.blockPos())
-                                .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), BlockPosArgument.getSpawnablePos(c, "pos"), 0.0f))
-                                .then(argument("angle", AngleArgument.angle())
-                                        .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), BlockPosArgument.getSpawnablePos(c, "pos"),
-                                                AngleArgument.getAngle(c, "angle")))))));
+                                .executes(c -> setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), BlockPosArgument.getSpawnablePos(c, "pos"), 0.0f, 0.0f))
+                                .then(argument("rotation", RotationArgument.rotation())
+                                        .executes(c -> {
+                                            var rot = RotationArgument.getRotation(c, "rotation").get(c.getSource());   // x=pitch, y=yaw
+                                            return setSpawn(c.getSource(), EntityArgument.getPlayers(c, "targets"), BlockPosArgument.getSpawnablePos(c, "pos"), rot.y(), rot.x());
+                                        })))));
     }
 
-    private static int setSpawn(CommandSource source, Collection<Player> targets, int[] pos, float angle) {
+    private static int setSpawn(CommandSource source, Collection<Player> targets, int[] pos, float yaw, float pitch) {
         String dimension = source.level().dimension();   // SetSpawnCommand: source.getLevel().dimension() — 네더·엔드에서 쓰면 그 차원이 리스폰 차원
         // Paper SetSpawnCommand: 플러그인이 취소한 플레이어는 빼고 세며, 아무도 안 바뀌면 0(메시지 없음)
         java.util.List<Player> changed = new java.util.ArrayList<>();
-        for (Player p : targets) if (p.vitals().setRespawnPosition(dimension, pos, angle, true, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.COMMAND)) changed.add(p);
+        for (Player p : targets) if (p.vitals().setRespawnPosition(dimension, pos, yaw, pitch, true, false, org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.COMMAND)) changed.add(p);
         if (changed.isEmpty()) return 0;
         if (changed.size() == 1) {
             Player p = changed.get(0);
-            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.single", pos[0], pos[1], pos[2], angle, dimension, p.displayName()), true);
+            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.single", pos[0], pos[1], pos[2], yaw, pitch, dimension, p.displayName()), true);
         } else {
-            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.multiple", pos[0], pos[1], pos[2], angle, dimension, changed.size()), true);
+            source.sendSuccess(() -> Text.translatable("commands.spawnpoint.success.multiple", pos[0], pos[1], pos[2], yaw, pitch, dimension, changed.size()), true);
         }
         return changed.size();
     }
 
     public static void registerSetWorldSpawn(CommandDispatcher<CommandSource> d) {
         d.register(literal("setworldspawn").requires(CommandSource.needs(2))
-                .executes(c -> setWorldSpawn(c.getSource(), sourceBlockPos(c.getSource()), 0.0f))
+                .executes(c -> setWorldSpawn(c.getSource(), sourceBlockPos(c.getSource()), 0.0f, 0.0f))
                 .then(argument("pos", BlockPosArgument.blockPos())
-                        .executes(c -> setWorldSpawn(c.getSource(), BlockPosArgument.getSpawnablePos(c, "pos"), 0.0f))
-                        .then(argument("angle", AngleArgument.angle())
-                                .executes(c -> setWorldSpawn(c.getSource(), BlockPosArgument.getSpawnablePos(c, "pos"), AngleArgument.getAngle(c, "angle"))))));
+                        .executes(c -> setWorldSpawn(c.getSource(), BlockPosArgument.getSpawnablePos(c, "pos"), 0.0f, 0.0f))
+                        .then(argument("rotation", RotationArgument.rotation())
+                                .executes(c -> {
+                                    var rot = RotationArgument.getRotation(c, "rotation").get(c.getSource());   // x=pitch, y=yaw
+                                    return setWorldSpawn(c.getSource(), BlockPosArgument.getSpawnablePos(c, "pos"), rot.y(), rot.x());
+                                }))));
     }
 
-    private static int setWorldSpawn(CommandSource source, int[] pos, float angle) {
-        // 바닐라 SetWorldSpawnCommand 는 오버월드에서만 된다(네더·엔드는 실패 문구 그대로). 추가 월드는 Paper 처럼 자기 스폰을 바꾼다.
+    private static int setWorldSpawn(CommandSource source, int[] pos, float yaw, float pitch) {
+        // 1.21.9: 어느 차원에서도 되고 월드 스폰의 차원이 그 차원이 된다. 추가 월드는 Paper 처럼 자기 스폰을 바꾼다.
         var level = source.level();
-        if (level != source.getServer().world() && !level.isExtraWorld()) {
-            source.sendFailure(Text.translatable("commands.setworldspawn.failure.not_overworld"));
-            return 0;
+        if (level.isExtraWorld()) {
+            source.getServer().setWorldSpawn(level, pos[0], pos[1], pos[2], yaw);
+        } else {
+            source.getServer().setRespawnData(new org.domi.furnace.server.world.SpawnPoint(pos[0], pos[1], pos[2], yaw, pitch, level.dimension()));
         }
-        source.getServer().setWorldSpawn(level, pos[0], pos[1], pos[2], angle);
-        source.sendSuccess(() -> Text.translatable("commands.setworldspawn.success", pos[0], pos[1], pos[2], angle), true);
+        source.sendSuccess(() -> Text.translatable("commands.setworldspawn.success", pos[0], pos[1], pos[2], yaw, pitch, level.dimension()), true);
         return 1;
     }
 }

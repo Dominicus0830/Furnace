@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
+import org.domi.furnace.server.datafix.DataUpgrade;
 import org.domi.furnace.api.world.WorldCreator;
 import org.domi.furnace.server.i18n.Lang;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
@@ -223,7 +224,11 @@ public final class BukkitWorldReport {
         if (!Files.isRegularFile(levelDat)) return null;
         try (InputStream in = Files.newInputStream(levelDat)) {
             NbtCompound root = NbtIo.readGzip(in);
-            return root.contains("Data") ? root.getCompound("Data") : null;
+            if (!root.contains("Data")) return null;
+            NbtCompound data = root.getCompound("Data");
+            // 옛 판(Paper·Furnace)의 level.dat 은 올려서 읽는다(spawn·world_border 이름이 1.21.9 에 바뀌었다)
+            int version = data.tags().get("DataVersion") instanceof Number n ? n.intValue() : -1;
+            return version >= 0 && DataUpgrade.needsUpgrade(version) ? DataUpgrade.upgrade(DataUpgrade.Kind.LEVEL, data, version, levelDat.toString()) : data;
         } catch (IOException | RuntimeException e) {
             return null;
         }

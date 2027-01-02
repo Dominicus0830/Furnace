@@ -30,6 +30,26 @@ public final class CollisionContext {
     // 스냅샷 문맥(snapshot())만: 떠 둔 엔티티 값. 산 문맥은 entity 에서 그때 읽는다.
     private final boolean detached, walksOnPowderSnow, fallingBlock;
     private final float fallDistance;
+    /** EntityCollisionContext.alwaysCollideWithFluid(1.21.9): 액체 블록이 높이와 상관없이 꽉 찬 칸으로 부딪힌다. */
+    private final boolean collidesWithFluids;
+
+    /** CollisionContext.emptyWithFluidCollisions(): 엔티티 없음 + 액체에 부딪힘(스폰 자리 찾기). */
+    public static final CollisionContext EMPTY_WITH_FLUIDS = new CollisionContext(EMPTY);
+
+    private CollisionContext(CollisionContext from) {
+        this.entity = from.entity;
+        this.descending = from.descending;
+        this.entityBottom = from.entityBottom;
+        this.standsOnWaterSource = from.standsOnWaterSource;
+        this.standsOnLavaSource = from.standsOnLavaSource;
+        this.detached = from.detached;
+        this.walksOnPowderSnow = from.walksOnPowderSnow;
+        this.fallingBlock = from.fallingBlock;
+        this.fallDistance = from.fallDistance;
+        this.collidesWithFluids = true;
+    }
+
+    public boolean collidesWithFluids() { return collidesWithFluids; }
 
     private CollisionContext(Rider entity, boolean descending, double entityBottom, boolean standsOnWaterSource, boolean standsOnLavaSource) {
         this(entity, descending, entityBottom, standsOnWaterSource, standsOnLavaSource, false, false, false, 0.0F);
@@ -46,6 +66,7 @@ public final class CollisionContext {
         this.walksOnPowderSnow = walksOnPowderSnow;
         this.fallingBlock = fallingBlock;
         this.fallDistance = fallDistance;
+        this.collidesWithFluids = false;
     }
 
     /**
@@ -88,12 +109,6 @@ public final class CollisionContext {
             lava = m.canStandOnFluid(Fluids.LAVA_SOURCE);
         }
         return new CollisionContext(entity, entity.isShiftKeyDown(), bottom, water, lava);
-    }
-
-    /** CollisionContext.of(entity, true): 다른 값은 그대로 두고 어느 원천 유체 위에나 설 수 있는 것으로 — 발보다 낮은 원천이 단단해진다(스폰 자리 찾기). EMPTY 는 엔티티가 없어 그대로다. */
-    public CollisionContext standingOnFluids() {
-        if (this == EMPTY) return this;
-        return new CollisionContext(entity, descending, entityBottom, true, true, detached, walksOnPowderSnow, fallingBlock, fallDistance);
     }
 
     /**
@@ -145,7 +160,7 @@ public final class CollisionContext {
      * shapeMaxY 는 모양.max(Y) 를 넘긴다(블록 1.0, 액체 원천 0.5, 비계 아래칸 BELOW_BLOCK 0.0).
      */
     public boolean isAbove(double shapeMaxY, Pos pos, boolean defaultValue) {
-        if (this == EMPTY) return defaultValue;
+        if (this == EMPTY || this == EMPTY_WITH_FLUIDS) return defaultValue;
         return entityBottom > pos.y() + shapeMaxY - (double) 1.0E-5F;
     }
 

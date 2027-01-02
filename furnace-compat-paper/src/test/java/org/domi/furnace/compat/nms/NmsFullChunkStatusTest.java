@@ -128,21 +128,6 @@ class NmsFullChunkStatusTest {
         server.tick(2);
     }
 
-    /** 스폰 청크(START, 게임 규칙 spawnChunkRadius 2 → 거리 3): 거리 ≤1 ENTITY_TICKING, 2 BLOCK_TICKING, 3 FULL, 4 INACCESSIBLE. 플레이어 시야 밖으로 스폰을 옮겨 본다. */
-    @Test
-    void spawnChunkLevels() {
-        var w = server.internals().world();
-        int sx = 200, sz = 200;
-        server.execute("setworldspawn " + (sx << 4) + " 64 " + (sz << 4));
-        server.tick(2);
-        assertEquals(sx, Math.floorDiv(w.defaultSpawn().x(), 16), "스폰이 옮겨졌다");
-        assertStatus(FullChunkStatus.ENTITY_TICKING, sx, sz);
-        assertStatus(FullChunkStatus.ENTITY_TICKING, sx - 1, sz + 1);
-        assertStatus(FullChunkStatus.BLOCK_TICKING, sx + 2, sz);
-        assertStatus(FullChunkStatus.FULL, sx, sz - 3);
-        assertStatus(FullChunkStatus.INACCESSIBLE, sx + 4, sz);
-    }
-
     /** 틱 스레드가 아닌 스레드(FAWE 일꾼)는 주인을 기다려 같은 값, 다른 region 스레드는 교착을 피해 ThreadOwnershipException. */
     @Test
     void otherThreads() throws Exception {

@@ -79,7 +79,6 @@ class GameRules {
     public static final Key<BooleanValue> RULE_ENDER_PEARLS_VANISH_ON_DEATH = register("enderPearlsVanishOnDeath", Category.PLAYER, BooleanValue.create(true));
     public static final Key<IntegerValue> RULE_MINECART_MAX_SPEED = register("minecartMaxSpeed", Category.MISC,
             IntegerValue.create(8, 1, 1000, net.minecraft.world.flag.FeatureFlagSet.of(net.minecraft.world.flag.FeatureFlags.MINECART_IMPROVEMENTS), (l, v) -> { }));
-    public static final Key<IntegerValue> RULE_SPAWN_CHUNK_RADIUS = register("spawnChunkRadius", Category.MISC, IntegerValue.create(2, 0, 32, net.minecraft.world.flag.FeatureFlagSet.of(), (l, v) -> { }));
     private final Map<Key<?>, Value<?>> rules;
     private final Value<?>[] gameruleArray;
     private final net.minecraft.world.flag.FeatureFlagSet enabledFeatures;

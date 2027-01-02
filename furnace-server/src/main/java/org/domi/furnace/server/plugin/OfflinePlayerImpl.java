@@ -156,11 +156,9 @@ final class OfflinePlayerImpl implements OfflinePlayer {
         } catch (RuntimeException e) {
             root = null;   // Paper getData: 읽지 못하면 없음
         }
-        if (root == null || !root.contains("SpawnX") || !root.contains("SpawnY") || !root.contains("SpawnZ")) return null;
-        Object dim = root.tags().get("SpawnDimension");   // Paper: 있는데 읽지 못하면 오버월드
-        return new SavedRespawn(dim == null ? null : dim instanceof String d ? d : "minecraft:overworld",
-                root.tags().get("SpawnWorld") instanceof String w ? w : null,
-                root.getInt("SpawnX"), root.getInt("SpawnY"), root.getInt("SpawnZ"), root.getFloat("SpawnAngle"));
+        var at = root == null ? null : org.domi.furnace.server.entity.PlayerVitals.savedRespawn(root);
+        if (at == null) return null;
+        return new SavedRespawn(at.dimension(), root.tags().get("SpawnWorld") instanceof String w ? w : null, at.x(), at.y(), at.z(), at.yaw());
     }
 
     private org.domi.furnace.server.net.io.nbt.NbtCompound readRootOrNull() {

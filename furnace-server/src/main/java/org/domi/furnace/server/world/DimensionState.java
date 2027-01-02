@@ -1,6 +1,6 @@
 // 주 월드의 네더·엔드가 주 오버월드와 갈라진 상태. 바닐라는 세 차원이 level.dat 하나(DerivedLevelData)를 함께 쓰고 Paper 는 차원마다
 // level.dat 을 따로 둔다. Furnace 는 바닐라처럼 함께 쓰다가 플러그인이 한 월드만 바꾼 것(규칙 하나·시계·스폰)만 가르고, 갈라진 것만
-// 주 level.dat 의 furnace:dimension_state 에 둔다. 칸 이름은 level.dat 과 같다. 추가 월드는 자기 level.dat 이 있어 쓰지 않는다.
+// 주 level.dat 의 furnace:dimension_state 에 둔다. 칸 이름은 level.dat 과 같다(스폰은 1.21.9 앞 이름 SpawnX… 를 Furnace 칸으로 그대로 쓴다). 추가 월드는 자기 level.dat 이 있어 쓰지 않는다.
 package org.domi.furnace.server.world;
 
 import java.util.LinkedHashMap;
@@ -25,7 +25,8 @@ public final class DimensionState {
                 w.ownClock(c);
             }
             if (saved.contains("SpawnX")) {
-                w.ownSpawn(new SpawnPoint(saved.getInt("SpawnX"), saved.getInt("SpawnY"), saved.getInt("SpawnZ"), saved.getFloat("SpawnAngle")));
+                w.ownSpawn(new SpawnPoint(saved.getInt("SpawnX"), saved.getInt("SpawnY"), saved.getInt("SpawnZ"), saved.getFloat("SpawnAngle"),
+                        saved.getFloat("SpawnPitch"), null));
             }
         }
         w.gameRules(main.derive(rules));
@@ -44,7 +45,7 @@ public final class DimensionState {
         }
         if (w.hasOwnSpawn()) {
             SpawnPoint sp = w.defaultSpawn();
-            putSpawn(out, sp.x(), sp.y(), sp.z(), sp.yaw());
+            putSpawn(out, sp.x(), sp.y(), sp.z(), sp.yaw(), sp.pitch());
         }
         return out.tags().isEmpty() ? null : out;
     }
@@ -62,8 +63,9 @@ public final class DimensionState {
         if (d.gameTime != main.gameTime || d.dayTime != main.dayTime || d.raining || d.thundering || rules.containsKey("doDaylightCycle")) {
             putClock(out, d.gameTime, d.dayTime, d.clearWeatherTime, d.rainTime, d.thunderTime, d.raining, d.thundering);
         }
-        if (data.contains("SpawnX") && (d.spawnX != main.spawnX || d.spawnY != main.spawnY || d.spawnZ != main.spawnZ || d.spawnAngle != main.spawnAngle)) {
-            putSpawn(out, d.spawnX, d.spawnY, d.spawnZ, d.spawnAngle);
+        if (d.hadSpawn() && (d.spawnX != main.spawnX || d.spawnY != main.spawnY || d.spawnZ != main.spawnZ || d.spawnAngle != main.spawnAngle
+                || d.spawnPitch != main.spawnPitch)) {
+            putSpawn(out, d.spawnX, d.spawnY, d.spawnZ, d.spawnAngle, d.spawnPitch);
         }
         return out.tags().isEmpty() ? null : out;
     }
@@ -85,10 +87,11 @@ public final class DimensionState {
         out.putBoolean("thundering", thundering);
     }
 
-    private static void putSpawn(NbtCompound out, int x, int y, int z, float angle) {
+    private static void putSpawn(NbtCompound out, int x, int y, int z, float angle, float pitch) {
         out.putInt("SpawnX", x);
         out.putInt("SpawnY", y);
         out.putInt("SpawnZ", z);
         out.putFloat("SpawnAngle", angle);
+        out.putFloat("SpawnPitch", pitch);
     }
 }

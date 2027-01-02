@@ -78,9 +78,15 @@ public class Compare {
         player.putList("Inventory", inv);
         player.putList("EnderItems", ender);
         if (attributes != null) player.putList("attributes", attributes);
+        if (FROM >= 4424) {   // 1.21.5~1.21.8 의 부활 지점 꼴(1.21.9 에서 yaw·pitch 로 나뉜다)
+            NbtCompound respawn = new NbtCompound();
+            respawn.put("pos", new int[] {3, 100, 5}); respawn.putFloat("angle", 90f); respawn.putByte("forced", (byte) 1);
+            respawn.putString("dimension", "minecraft:the_nether");
+            player.putCompound("respawn", respawn);
+        }
         compare(Kind.PLAYER, "PLAYER", player, "synthetic with " + items.size() + " items");
-        json(Kind.STATS, "STATS", "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":3},\"minecraft:used\":{\"minecraft:boat\":1,\"minecraft:oak_boat\":2},\"minecraft:killed\":{\"minecraft:boat\":1}}}");
-        json(Kind.ADVANCEMENTS, "ADVANCEMENTS", "{\"minecraft:recipes/transportation/oak_boat\":{\"criteria\":{\"in_water\":\"2025-01-01 00:00:00 +0000\"},\"done\":true},\"minecraft:adventure/adventuring_time\":{\"criteria\":{\"minecraft:plains\":\"2025-01-01 00:00:00 +0000\"},\"done\":false}}");
+        json(Kind.STATS, "STATS", "{\"stats\":{\"minecraft:custom\":{\"minecraft:jump\":3},\"minecraft:used\":{\"minecraft:boat\":1,\"minecraft:oak_boat\":2},\"minecraft:killed\":{\"minecraft:boat\":1},\"minecraft:mined\":{\"minecraft:chain\":2},\"minecraft:picked_up\":{\"minecraft:chain\":2}}}");
+        json(Kind.ADVANCEMENTS, "ADVANCEMENTS", "{\"minecraft:recipes/transportation/oak_boat\":{\"criteria\":{\"in_water\":\"2025-01-01 00:00:00 +0000\"},\"done\":true},\"minecraft:recipes/decorations/chain\":{\"criteria\":{\"has_iron_ingot\":\"2025-01-01 00:00:00 +0000\"},\"done\":true},\"minecraft:adventure/adventuring_time\":{\"criteria\":{\"minecraft:plains\":\"2025-01-01 00:00:00 +0000\"},\"done\":false}}");
         for (var e : counts.entrySet()) System.out.println(e.getKey() + ": " + e.getValue()[0] + " compared, " + e.getValue()[1] + " differ");
         for (var e : diffs.entrySet()) { System.out.println("== " + e.getKey()); e.getValue().stream().limit(15).forEach(x -> System.out.println("  " + x)); }
         System.out.println("items sampled: " + items.size());

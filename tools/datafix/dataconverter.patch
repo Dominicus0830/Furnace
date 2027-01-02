@@ -106,7 +106,7 @@ diff -urN a/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperBloc
 diff -urN a/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
 --- a/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
 +++ b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
-@@ -66,7 +66,7 @@
+@@ -67,7 +67,7 @@
          try {
              registerAll();
          } catch (final Throwable thr) {
@@ -386,3 +386,16 @@ diff -urN a/ca/spottedleaf/dataconverter/minecraft/versions/V99.java b/ca/spotte
  
              return MCTypeRegistry.LIGHTWEIGHT_LEVEL.convert(data, fromVersion, toVersion);
          });
+diff -urN a/ca/spottedleaf/dataconverter/types/json/JsonMapType.java b/ca/spottedleaf/dataconverter/types/json/JsonMapType.java
+--- a/ca/spottedleaf/dataconverter/types/json/JsonMapType.java
++++ b/ca/spottedleaf/dataconverter/types/json/JsonMapType.java
+@@ -161,7 +161,8 @@
+             // primitive
+             final JsonPrimitive primitive = (JsonPrimitive)element;
+             if (primitive.isNumber()) {
+-                return primitive.getAsNumber();
++                // Furnace: gson 이 글에서 읽은 수(LazilyParsedNumber)를 그대로 주면 setGeneric 이 거절한다(통계의 이름 바꾸기가 통째로 실패)
++                return Types.JSON.baseToGeneric(primitive);
+             } else if (primitive.isString()) {
+                 return primitive.getAsString();
+             } else if (primitive.isBoolean()) {

@@ -129,14 +129,14 @@ public final class Processors {
             Map.entry("minecraft:mossy_cobblestone_wall", "minecraft:blackstone_wall"),
             Map.entry("minecraft:chiseled_stone_bricks", "minecraft:chiseled_polished_blackstone"),
             Map.entry("minecraft:cracked_stone_bricks", "minecraft:cracked_polished_blackstone_bricks"),
-            Map.entry("minecraft:iron_bars", "minecraft:iron_bars"));
+            Map.entry("minecraft:iron_bars", "minecraft:iron_chain"));
         @Override
         public BlockInfo processBlock(Ctx ctx, int ox, int oy, int oz, int px, int py, int pz, BlockInfo original, BlockInfo current, PlaceSettings s) {
             String to = MAP.get(ctx.table.name(current.state()));
             if (to == null) return current;
             int st = ctx.table.registry().defaultStateId(to);
             BlockStateTable t = ctx.table;
-            for (String p : new String[]{"facing", "half", "shape"}) {
+            for (String p : new String[]{"facing", "half"}) {
                 String v = t.prop(current.state(), p);
                 if (v != null && t.prop(st, p) != null) st = t.with(st, p, v);
             }
@@ -165,9 +165,9 @@ public final class Processors {
             } else if (BlockTags.get().blocksOf("minecraft:stairs").contains(name)) {
                 out = stairs(ctx, r, st);
             } else if (BlockTags.get().blocksOf("minecraft:slabs").contains(name)) {
-                out = r.nextFloat() < mossiness ? t.registry().defaultStateId("minecraft:mossy_stone_brick_slab") : -1;
+                out = r.nextFloat() < mossiness ? t.withPropertiesOf(t.registry().defaultStateId("minecraft:mossy_stone_brick_slab"), st) : -1;
             } else if (BlockTags.get().blocksOf("minecraft:walls").contains(name)) {
-                out = r.nextFloat() < mossiness ? t.registry().defaultStateId("minecraft:mossy_stone_brick_wall") : -1;
+                out = r.nextFloat() < mossiness ? t.withPropertiesOf(t.registry().defaultStateId("minecraft:mossy_stone_brick_wall"), st) : -1;
             } else if (name.equals("minecraft:obsidian")) {
                 out = r.nextFloat() < 0.15F ? t.registry().defaultStateId("minecraft:crying_obsidian") : -1;
             }
@@ -188,11 +188,10 @@ public final class Processors {
         }
         private int stairs(Ctx ctx, LegacyRandom r, int state) {
             BlockStateTable t = ctx.table;
-            String facing = t.prop(state, "facing"), half = t.prop(state, "half");
             if (r.nextFloat() >= 0.5F) return -1;
-            // 바닐라: 일반 배열은 정적 {stone_slab, stone_brick_slab}, 이끼 배열은 {mossy_stone_brick_stairs(facing,half), mossy_stone_brick_slab}
+            // 바닐라: 일반 배열은 정적 {stone_slab, stone_brick_slab}, 이끼 배열은 {mossy_stone_brick_stairs(속성 그대로), mossy_stone_brick_slab}
             int[] normal = {t.registry().defaultStateId("minecraft:stone_slab"), t.registry().defaultStateId("minecraft:stone_brick_slab")};
-            int mossyStairs = t.with(t.with(t.registry().defaultStateId("minecraft:mossy_stone_brick_stairs"), "facing", facing), "half", half);
+            int mossyStairs = t.withPropertiesOf(t.registry().defaultStateId("minecraft:mossy_stone_brick_stairs"), state);
             int[] mossy = {mossyStairs, t.registry().defaultStateId("minecraft:mossy_stone_brick_slab")};
             return randomBlock(r, normal, mossy);
         }

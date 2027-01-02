@@ -161,7 +161,8 @@ public final class JsonMapType implements MapType {
             // primitive
             final JsonPrimitive primitive = (JsonPrimitive)element;
             if (primitive.isNumber()) {
-                return primitive.getAsNumber();
+                // Furnace: gson 이 글에서 읽은 수(LazilyParsedNumber)를 그대로 주면 setGeneric 이 거절한다(통계의 이름 바꾸기가 통째로 실패)
+                return Types.JSON.baseToGeneric(primitive);
             } else if (primitive.isString()) {
                 return primitive.getAsString();
             } else if (primitive.isBoolean()) {

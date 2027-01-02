@@ -36,11 +36,13 @@ public class LiquidBlock extends BlockBehavior {
     public static final Shape STABLE_SHAPE = Shape.box(0.0, 0.0, 0.0, 1.0, 0.5, 1.0);
 
     /**
-     * getCollisionShape: isAbove(STABLE_SHAPE, pos, true) && level == 0 && canStandOnFluid(위 칸 유체, 이 칸 유체) → STABLE_SHAPE, 아니면 빈 모양.
+     * getCollisionShape: alwaysCollideWithFluid 면 꽉 찬 칸. 아니면 isAbove(STABLE_SHAPE, pos, true) && level == 0
+     * && canStandOnFluid(위 칸 유체, 이 칸 유체) → STABLE_SHAPE, 아니면 빈 모양.
      * 조건은 부수 효과가 없어 순서를 바꿔도 결과가 같다 — 거의 언제나 거짓인 "설 수 있는 유체인가"를 먼저 본다(위 칸 읽기를 아낀다).
      */
     @Override
     public Shape getCollisionShape(int state, BlockLevel level, Pos pos, CollisionContext ctx) {
+        if (ctx.collidesWithFluids()) return Shape.BLOCK;
         if (!ctx.standsOnAnyFluid() || LEVEL.intValue(state) != 0 || !ctx.isAbove(0.5, pos, true)) return Shape.EMPTY;
         return ctx.canStandOnFluid(level.getFluidState(pos.above()), getFluidState(state)) ? STABLE_SHAPE : Shape.EMPTY;
     }

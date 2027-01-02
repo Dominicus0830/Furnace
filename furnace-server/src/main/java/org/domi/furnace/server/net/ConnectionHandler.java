@@ -1665,12 +1665,12 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
 
     /** 처음 들어오는 가짜 플레이어의 자리: 월드 스폰(청크가 이 스레드에 있으면 spawnRadius 흩뿌림까지, 아니면 스폰 지점 그대로). */
     private org.domi.furnace.server.world.RespawnFinder.Spot drivenSpawn() {
-        SpawnPoint ws = world.defaultSpawn();
-        var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), 0.0F);
+        SpawnPoint ws = org.domi.furnace.server.world.RespawnFinder.globalSpawn(world);
+        var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), ws.yaw(), ws.pitch(),
+                org.domi.furnace.server.world.RespawnFinder.KIND_FORCED);
         if (login.core == null) return plain;
         var spot = new org.domi.furnace.server.world.RespawnFinder.Spot[1];
-        org.domi.furnace.server.world.RespawnFinder.worldSpawn(world, world.levelServices().gameRuleInt("spawnRadius"), world.levelServices().worldAdventure(),
-                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, true, s -> spot[0] = s);
+        org.domi.furnace.server.world.RespawnFinder.worldSpawn(world, false, true, s -> spot[0] = s);
         return spot[0] != null ? spot[0] : plain;
     }
 
@@ -1970,13 +1970,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                     final var s = saved;
                     final Throwable f = fail;
                     if (s == null && f == null && login.core != null && !driven) {
-                        // 처음 들어오는 플레이어: ServerPlayer 생성자의 adjustSpawnLocation(오버월드 공유 스폰) — 오버월드 region 에서 계산
+                        // 처음 들어오는 플레이어: PrepareSpawnTask 의 PlayerSpawnFinder(월드 스폰 차원, 적힌 스폰) — 그 차원 region 에서 계산
                         // 계산이 늦으면(청크 생성 대기) FIRST_SPAWN_TIMEOUT_MS 뒤 흩뿌리지 않은 월드 스폰으로 들어간다 — 클라이언트 읽기 시간 초과(30초) 방지
                         World over = login.core.world();
                         java.util.concurrent.atomic.AtomicBoolean once = new java.util.concurrent.atomic.AtomicBoolean();
-                        SpawnPoint ws = over.defaultSpawn();
+                        SpawnPoint ws = org.domi.furnace.server.world.RespawnFinder.globalSpawn(over);
                         var spawnTimer = new io.netty.util.concurrent.ScheduledFuture<?>[1];
-                        var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), 0.0F);
+                        var plain = new org.domi.furnace.server.world.RespawnFinder.Spot(ws.playerX(), ws.playerY(), ws.playerZ(), ws.yaw(), ws.pitch(),
+                                org.domi.furnace.server.world.RespawnFinder.KIND_FORCED);
                         try {
                             spawnTimer[0] = ctx.executor().schedule(() -> {
                                 if (!once.compareAndSet(false, true)) return;
@@ -1990,10 +1991,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                             releasePendingFrames(q);
                             return;
                         }
-                        org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"),
-                                over.levelServices().worldAdventure(),
-                                // Player 생성자가 이미 공유 스폰 (x+0.5, y+1, z+0.5) 에 놓았다 — 그 자리의 갓 만든 플레이어 문맥·보더 판정
-                                org.domi.furnace.server.block.CollisionContext.newPlayer(ws.y() + 1), ws.x() + 0.5, ws.z() + 0.5, spot -> {
+                        org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, false, false, spot -> {
                                     try {
                                         onLoop(ctx, () -> {
                                             if (!once.compareAndSet(false, true)) return;
@@ -2234,10 +2232,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         org.domi.furnace.server.ServerCore coreJ = login.core;
         // 저장 데이터는 beginEnterPlay 가 먼저 읽었다 — 게임 모드·체력 등이 LoginPlay 부터 들어간다(바닐라 placeNewPlayer: load → loadGameTypes).
         // 바닐라 placeNewPlayer: 저장된 Dimension 의 레벨(없는 차원이면 경고 후 오버월드 — 위치는 저장된 그대로)
-        if (saved != null && coreJ != null && saved.root() != null && saved.root().tags().get("Dimension") instanceof String savedDim) {
-            World w = coreJ.world(savedDim);
-            if (w != null) world = w;
-            else log.warn("Unknown respawn dimension {}, defaulting to overworld", savedDim);
+        // 1.21.9: 저장된 차원이 없거나(처음) 없는 차원이면 월드 스폰의 차원(PrepareSpawnTask)
+        if (coreJ != null) {
+            World w = null;
+            if (saved != null && saved.root() != null && saved.root().tags().get("Dimension") instanceof String savedDim) {
+                w = coreJ.world(savedDim);
+                if (w == null) log.warn("Unknown respawn dimension {}, defaulting to overworld", savedDim);
+            }
+            world = w != null ? w : org.domi.furnace.server.world.RespawnFinder.respawnWorld(coreJ.world());
         }
         dimIndex = Math.max(0, registries().indexOf("minecraft:dimension_type", world.dimensionType().typeKey()));
         Player p = early != null ? early : new Player(eid, playerUuid, playerName, ctx.channel());
@@ -2540,7 +2542,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             var created = coreJ.events().call(new org.domi.furnace.api.event.player.PlayerCreateEvent(coreJ.plugins().player(p), info, driven));
             if (!created.isAllowed()) { refuseEntry(ctx, p, created.kickMessage()); return; }
         }
-        // 첫 위치: 저장된 자리, 없으면 흩뿌린 월드 스폰(새 플레이어 — 회전 0, ServerPlayer 생성자), 그것도 없으면 월드 기본 스폰.
+        // 첫 위치: 저장된 자리, 없으면 흩뿌린 월드 스폰(회전은 월드 스폰의 것), 그것도 없으면 월드 기본 스폰.
         SpawnPoint fallbackSpawn = world.defaultSpawn();
         var first = firstSpawn;
         firstSpawn = null;
@@ -2549,8 +2551,8 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         double sx = saved != null ? saved.x() : first != null ? first.x() : fallbackSpawn.playerX();
         double sy = saved != null ? saved.y() : first != null ? first.y() : fallbackSpawn.playerY();
         double sz = saved != null ? saved.z() : first != null ? first.z() : fallbackSpawn.playerZ();
-        float syaw = saved != null ? saved.yaw() : first != null ? first.yaw() : 0.0F;
-        float spitch = saved != null ? saved.pitch() : 0f;
+        float syaw = saved != null ? saved.yaw() : first != null ? first.yaw() : fallbackSpawn.yaw();
+        float spitch = saved != null ? saved.pitch() : first != null ? first.pitch() : fallbackSpawn.pitch();
         // 플러그인 PlayerSpawnLocationEvent: 차원을 알리기(LoginPlay) 전에 첫 위치·차원을 바꿀 수 있다. 없는 차원이면 무시.
         if (coreJ != null && coreJ.events().hasSubscribers(org.domi.furnace.api.event.player.PlayerSpawnLocationEvent.class)) {
             var ev = coreJ.events().call(new org.domi.furnace.api.event.player.PlayerSpawnLocationEvent(coreJ.plugins().player(p),
@@ -5881,22 +5883,22 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             if (gone()) return;
             if (o.transition() != null) {
                 var t = o.transition();
-                ask(o, o.world(), t.x(), t.y(), t.z(), t.yRot());
+                ask(o, o.world(), t.x(), t.y(), t.z(), t.yRot(), t.xRot());
                 return;
             }
-            // 리스폰 블록 없음: 오버월드 월드 스폰에서 흩뿌린 자리(adjustSpawnLocation — 블록을 읽으므로 오버월드 region 에서)
-            World over = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
-            org.domi.furnace.server.world.RespawnFinder.worldSpawn(over, over.levelServices().gameRuleInt("spawnRadius"), over.levelServices().worldAdventure(),
-                    org.domi.furnace.server.block.CollisionContext.of(p).snapshot(), p.x(), p.z(), here, s -> loop(() -> {
-                        // TeleportTransition.missingRespawnBlock·createDefault: 월드 스폰의 각도를 본다
-                        if (!gone()) ask(o, over, s.x(), s.y(), s.z(), over.defaultSpawn().yaw());
-                    }));
+            // 리스폰 블록 없음: 월드 스폰 차원에서 흩뿌린 자리(ServerPlayer.adjustSpawnLocation — 블록을 읽으므로 그 region 에서)
+            World any = login.core != null ? login.core.world() : org.domi.furnace.server.world.RespawnFinder.overworld(world);
+            World over = org.domi.furnace.server.world.RespawnFinder.respawnWorld(any);
+            org.domi.furnace.server.world.RespawnFinder.worldSpawn(any, true, here, s -> loop(() -> {
+                // TeleportTransition.missingRespawnBlock·createDefault: 월드 스폰의 각도를 본다
+                if (!gone()) ask(o, over, s.x(), s.y(), s.z(), s.yaw(), s.pitch());
+            }));
         }
 
         /** 자리가 정해졌다: PlayerRespawnEvent 를 떠나온 자리에서 부르고(플레이어는 아직 옛 월드·옛 자리로 보인다) 그 결과로 간다. */
-        private void ask(org.domi.furnace.server.world.RespawnFinder.Outcome o, World target, double x, double y, double z, float yaw) {
+        private void ask(org.domi.furnace.server.world.RespawnFinder.Outcome o, World target, double x, double y, double z, float yaw, float pitch) {
             if (!here && deathSettled != null) {   // 죽음 이벤트 안에서 부른 되살리기 — 시작할 때는 뒷일이 아직 없었다
-                afterDeath(ctx, () -> { if (!gone()) ask(o, target, x, y, z, yaw); });
+                afterDeath(ctx, () -> { if (!gone()) ask(o, target, x, y, z, yaw, pitch); });
                 return;
             }
             if (wasDead && !keepAll && !p.vitals().isDeadOrDying()) {   // 찾는 사이 플러그인이 살렸다
@@ -5904,7 +5906,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 return;
             }
             hand(from, p.x(), p.z(), () -> {
-                Landing at = respawnEvent(p, new Landing(target, x, y, z, yaw, 0f, o.missing(), o.depleteSoundSeed(), o.transition() == null, o.kind()), reason);
+                Landing at = respawnEvent(p, new Landing(target, x, y, z, yaw, pitch, o.missing(), o.depleteSoundSeed(), o.transition() == null, o.kind()), reason);
                 if (p.isDisconnected() || !ctx.channel().isActive()) {   // 처리기가 끊었다 — 퇴장이 곧 뒤따른다
                     respawnPending = false;
                     return;
@@ -6419,11 +6421,11 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
     }
 
     /** Paper PlayerList.respawn: 그 월드에서 이 플레이어의 시야와 시뮬레이션 거리({@link #enterDistances} 가 잡은 값). */
-    /** 월드의 기본 스폰 패킷. 자기 스폰이 없는 네더·엔드는 오버월드 스폰을 오버월드 이름으로 보낸다(RespawnData 의 GlobalPos). */
+    /** 월드의 기본 스폰 패킷(RespawnData: 차원·자리·yaw·pitch). 차원이 없는 스폰(추가 월드·자기 스폰)은 그 월드의 것. */
     public static SetDefaultSpawnPosition defaultSpawnPacket(World w) {
         SpawnPoint s = w.defaultSpawn();
-        String dimension = w.isExtraWorld() || w.hasOwnSpawn() ? w.dimension() : "minecraft:overworld";
-        return new SetDefaultSpawnPosition(dimension, s.x(), s.y(), s.z(), s.yaw(), 0.0F);
+        String dimension = s.dimension() != null ? s.dimension() : w.dimension();
+        return new SetDefaultSpawnPosition(dimension, s.x(), s.y(), s.z(), s.yaw(), s.pitch());
     }
 
     private void sendViewDistances(ChannelHandlerContext ctx, Player p) {

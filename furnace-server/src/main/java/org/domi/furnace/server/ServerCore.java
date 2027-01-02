@@ -90,8 +90,8 @@ public final class ServerCore {
         this.clock.hooks(clockHooks);
         // 바닐라 createLevels: 저장된 보더 설정을 적용한 뒤에 리스너를 붙인다(적용 중 변경은 접속자에게 알리지 않는다).
         this.border.setAbsoluteMaxSize(settings.get().maxWorldSize);   // server.properties max-world-size (ServerLevel: setAbsoluteMaxSize)
-        this.border.applySettings(levelData.worldBorder);
-        this.border.addListener(new BorderBroadcaster(w -> !w.hasOwnBorder()));
+        world.loadBorder(levelData.legacyWorldBorder, true);
+        this.border.addListener(new BorderBroadcaster(w -> w == world));   // 1.21.9: 보더 변경은 그 차원 사람에게만
         this.customBossEvents = new org.domi.furnace.server.bossbar.CustomBossEvents(this::playerByUuid);
         this.customBossEvents.load(levelData.customBossEventsData());
         this.scheduledEvents.load(levelData.scheduledEventsData());
@@ -1272,8 +1272,8 @@ public final class ServerCore {
         return b.bounds();
     }
 
-    /** 그 월드에서 명령이 바꾸고 접속자에게 보내는 보더: 추가 월드는 자기 것, 기본 세 차원은 오버월드 것(바닐라 overworld().getWorldBorder()). */
-    public org.domi.furnace.server.world.WorldBorder commandBorder(World w) { return w != null && w.hasOwnBorder() ? w.border() : border; }
+    /** 그 월드에서 명령이 바꾸고 접속자에게 보내는 보더(바닐라 level.getWorldBorder()). 월드가 없으면 오버월드 것. */
+    public org.domi.furnace.server.world.WorldBorder commandBorder(World w) { return w != null ? w.border() : border; }
 
     /** 그 차원의 보더(바닐라 level.getWorldBorder()). 띄우지 않은 차원이면 오버월드 것. */
     public org.domi.furnace.server.world.WorldBorder borderOf(String dimension) {
@@ -1466,7 +1466,7 @@ public final class ServerCore {
                 if (ts.globalStepsLeft() == 0) broadcastTickStep(0);
             } else {
                 beginServerTick();   // 바닐라는 정지 중에도 서버 틱 번호가 간다
-                for (int i = 0; i < n; i++) tickEmptyTimes();   // 레벨 tick 은 정지 중에도 /tick rate 대로 불려 emptyTime 이 는다
+                for (int i = 0; i < n; i++) tickEmptyTimes(false);   // 정지 중에도 티켓이 있으면 0 으로, 늘지는 않는다
             }
             return;
         }
@@ -1619,7 +1619,7 @@ public final class ServerCore {
                 log.error(Lang.t("core.raid-spawner-failed"), e);
             }
         }
-        tickEmptyTimes();
+        tickEmptyTimes(true);
     }
 
     /** 그 월드 시계의 날씨 한 틱과 알림. 세기 변화는 그 월드 접속자에게만, 비 시작·끝은 그 시계를 쓰는 월드의 접속자 모두에게. */
@@ -1637,14 +1637,14 @@ public final class ServerCore {
     }
 
     /** 바닐라 ServerLevel.tick 의 emptyTime(차원마다, 정지 중에도 센다). region 틱보다 먼저 정해 둔다 — 이번 틱 엔티티·블록 엔티티를 돌릴지. */
-    private void tickEmptyTimes() {
+    private void tickEmptyTimes(boolean runsNormally) {
         String mode = org.domi.furnace.server.config.OperatorOptions.current().tickWhenEmpty();
         boolean always = switch (mode) {
             case org.domi.furnace.server.config.OperatorOptions.TICK_WHEN_EMPTY_ALWAYS -> true;
             case org.domi.furnace.server.config.OperatorOptions.TICK_WHEN_EMPTY_VANILLA -> false;
             default -> pluginHost != null && pluginHost.pluginsImpl().foreignPluginsLoaded();   // auto: Bukkit 플러그인이 있으면 Paper 처럼
         };
-        for (World w : worlds()) w.tickEmptyTime(always);
+        for (World w : worlds()) w.tickEmptyTime(always, runsNormally);
     }
 
     /**
@@ -1676,7 +1676,7 @@ public final class ServerCore {
     /** level.dat 저장 전에 런타임 상태를 LevelData 에 반영한다. */
     public void writeLevelData() {
         clock.saveTo(levelData);
-        levelData.worldBorder = border.createSettings();
+        for (World w : worlds()) saveBorder(w);   // data/world_border.dat(바뀐 것만)
         levelData.customBossEvents = customBossEvents.save();
         levelData.scheduledEvents = scheduledEvents.save();
         scoreboard.saveIfDirty();   // 바닐라는 overworld 데이터 저장소(data/scoreboard.dat)와 함께 저장
@@ -1736,9 +1736,6 @@ public final class ServerCore {
                     org.domi.furnace.server.net.protocol.play.GameEvent.LIMITED_CRAFTING, value != 0 ? 1f : 0f)));
             case "doImmediateRespawn" -> forPlayers(where, p -> p.send(new org.domi.furnace.server.net.protocol.play.GameEvent(
                     org.domi.furnace.server.net.protocol.play.GameEvent.IMMEDIATE_RESPAWN, value != 0 ? 1f : 0f)));
-            case "spawnChunkRadius" -> {   // 바닐라 규칙 콜백: 그 레벨의 setDefaultSpawnPos(지금 스폰) — 티켓을 새 반경으로
-                for (World w : worlds()) if (where.test(w)) w.refreshSpawnTicket();
-            }
             default -> { }
         }
     }
@@ -1861,19 +1858,20 @@ public final class ServerCore {
     }
 
     /**
-     * 바닐라 DedicatedServer.isUnderSpawnProtection(오버월드): OP 가 한 명이라도 있고, 이 플레이어가 OP 가 아니며,
+     * 바닐라 DedicatedServer.isUnderSpawnProtection(월드 스폰 차원): OP 가 한 명이라도 있고, 이 플레이어가 OP 가 아니며,
      * spawn-protection > 0 이고 월드 스폰과의 체비셰프 거리가 그 이하인가.
      */
     public boolean isUnderSpawnProtection(int x, int z, Player p) { return isUnderSpawnProtection(p.dimension(), x, z, p); }
 
     /** 위와 같되 칸의 차원을 따로 준다(Paper CraftEventFactory.canBuild 는 놓는 레벨의 차원을 본다). */
     public boolean isUnderSpawnProtection(String dimension, int x, int z, Player p) {
-        if (!"minecraft:overworld".equals(dimension)) return false;   // 바닐라 DedicatedServer.isUnderSpawnProtection: 오버월드만
+        var spawn = world.defaultSpawn();
+        String spawnDimension = spawn.dimension() != null ? spawn.dimension() : "minecraft:overworld";
+        if (!spawnDimension.equals(dimension)) return false;   // 바닐라: 월드 스폰의 차원만
         if (lists.getOps().isEmpty()) return false;
         if (lists.isOp(profileOf(p))) return false;
         int radius = settings.get().spawnProtection;
         if (radius <= 0) return false;
-        var spawn = world.defaultSpawn();
         if (Math.max(Math.abs(x - spawn.x()), Math.abs(z - spawn.z())) > radius) return false;
         // 권한 플러그인이 이 권한을 주면 지나간다. 준 적 없으면 바닐라처럼 OP 만(Paper 에는 이 권한이 없다)
         return pluginHost == null || !pluginHost.player(p).hasPermission(SPAWN_PROTECTION_BYPASS);
@@ -1896,19 +1894,25 @@ public final class ServerCore {
                 new org.domi.furnace.api.world.Location(dimension, previous.x(), previous.y(), previous.z(), previous.yaw(), 0f)));
     }
 
-    /** 바닐라 ServerLevel.setDefaultSpawnPos: 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
+    /** 오버월드를 월드 스폰으로(Paper ServerLevel.setDefaultSpawnPos — 오버월드). */
     public void setWorldSpawn(int x, int y, int z, float angle) {
+        setRespawnData(new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle, 0.0f, "minecraft:overworld"));
+    }
+
+    /** 바닐라 MinecraftServer.setRespawnData: 월드 스폰(차원·자리·yaw·pitch)이 바뀌었으면 level.dat 에 남기고 모두에게 알린다. */
+    public void setRespawnData(org.domi.furnace.server.world.SpawnPoint spawn) {
         var old = world.defaultSpawn();
-        if (old.x() == x && old.y() == y && old.z() == z && old.yaw() == angle) return;
-        var spawn = new org.domi.furnace.server.world.SpawnPoint(x, y, z, angle);
-        synchronized (levelData) {   // level.dat 옮기기·쓰기(synchronized(level))와 엇갈려 네 칸이 찢어지지 않게 — 플러그인은 아무 스레드에서 부른다
-            levelData.spawnX = x;
-            levelData.spawnY = y;
-            levelData.spawnZ = z;
-            levelData.spawnAngle = angle;
+        if (old.equals(spawn)) return;
+        synchronized (levelData) {   // level.dat 옮기기·쓰기(synchronized(level))와 엇갈려 칸이 찢어지지 않게 — 플러그인은 아무 스레드에서 부른다
+            levelData.spawnDimension = spawn.dimension();
+            levelData.spawnX = spawn.x();
+            levelData.spawnY = spawn.y();
+            levelData.spawnZ = spawn.z();
+            levelData.spawnAngle = spawn.yaw();
+            levelData.spawnPitch = spawn.pitch();
         }
         world.defaultSpawn(spawn);
-        // 네더·엔드는 공유 스폰(DerivedLevelData — 오버월드 것)이라 따라간다. 추가 월드와 자기 스폰을 받은 네더·엔드는 그대로다.
+        // 월드 스폰은 서버에 하나(DerivedLevelData)라 다른 차원도 따라간다. 추가 월드와 자기 스폰을 받은 네더·엔드는 그대로다.
         for (World w : worlds()) if (w != world && !w.isExtraWorld() && !w.hasOwnSpawn()) w.defaultSpawn(spawn);
         spawnChanged(world, old);
     }
@@ -2139,6 +2143,8 @@ public final class ServerCore {
         public org.domi.furnace.server.map.ExplorerMaps.Backend explorerMaps() { return explorerMapBackend(); }
         public long seed() { return levelData.seed; }
         public int[] sharedSpawnPos() { return new int[] {levelData.spawnX, levelData.spawnY, levelData.spawnZ}; }
+        public org.domi.furnace.server.world.SpawnPoint respawnPoint() { return levelData.spawnPoint(); }
+        public String endExitDimension() { return levelData.spawnDimension; }
         public int[] sharedSpawnPosOf(String dimension) {
             World w = world(dimension);
             if (w == null || w == world) return sharedSpawnPos();
@@ -2166,6 +2172,21 @@ public final class ServerCore {
 
     private volatile org.domi.furnace.server.world.Dimensions dimensions;
 
+    private void saveBorder(World w) {
+        try {
+            w.saveBorder();
+        } catch (java.io.IOException e) {
+            log.error(Lang.t("border.write-failed", w.dimension()), e);
+        }
+    }
+
+    /** 옛 Paper 배치의 차원별 level.dat 에 있던 보더(차원 키 → 값). {@link #dimensions} 앞에 둔다. */
+    public void legacyBorders(java.util.Map<String, org.domi.furnace.server.world.WorldBorder.Settings> byDimension) {
+        this.legacyBorders = java.util.Map.copyOf(byDimension);
+    }
+
+    private volatile java.util.Map<String, org.domi.furnace.server.world.WorldBorder.Settings> legacyBorders = java.util.Map.of();
+
     /** 서버가 띄운 차원들(오버월드만 띄웠거나 테스트면 null). */
     public org.domi.furnace.server.world.Dimensions dimensions() { return dimensions; }
 
@@ -2173,6 +2194,9 @@ public final class ServerCore {
     public void dimensions(org.domi.furnace.server.world.Dimensions d) {
         this.dimensions = d;
         for (World w : d.all()) attachWorld(w);
+        // 바닐라 createLevels: 모든 차원이 옛 보더를 받았으면 level.dat 에서는 지운다 — 먼저 차원마다 파일에 남기고
+        for (World w : d.all()) saveBorder(w);
+        levelData.legacyWorldBorder = null;
     }
 
     /** Bukkit 식 월드 이름: 추가 월드는 폴더 이름, 기본 차원은 level-name·_nether·_the_end, 이름 없이 만든 월드는 차원 키. */
@@ -2189,10 +2213,10 @@ public final class ServerCore {
         difficultyOf(w);   // 난이도 칸: 오버월드·추가 월드(WorldManager 가 단 것)는 자기 level.dat, 주 월드의 다른 차원은 주 level.dat 의 차원 표
         if (w == world) return;
         attachState(w);
-        // 바닐라 ServerLevel 생성자 setAbsoluteMaxSize + createLevels 의 DelegateBorderChangeListener(오버월드 보더 변경을 따라간다)
+        // 바닐라 ServerLevel 생성자 setAbsoluteMaxSize. 추가 월드의 보더는 WorldManager 가 붙이기 전에 읽는다.
         w.border().setAbsoluteMaxSize(settings.get().maxWorldSize);
-        if (w.hasOwnBorder()) w.border().addListener(new BorderBroadcaster(o -> o == w));   // Paper: 추가 월드의 보더는 그 월드 사람에게만
-        else if (w.borderFollow() == null) w.borderFollow(border.attachFollower(w.border()));
+        if (!w.isExtraWorld()) w.loadBorder(legacyBorders.getOrDefault(w.dimension(), levelData.legacyWorldBorder), true);
+        w.border().addListener(new BorderBroadcaster(o -> o == w));
         w.levelServices(new DimensionServices(w));
         w.tickState(world.tickState());   // /tick 상태는 차원 공용
         if (w.isExtraWorld()) configuredDistances(w);   // 기본 차원은 worldSettings 가 단다
@@ -2240,11 +2264,6 @@ public final class ServerCore {
             @Override public void loaded(World w) { pluginHost.worldLoaded(w); }
             @Override public boolean beforeUnload(World w, boolean save) { return pluginHost.worldUnloading(w, save); }
             @Override public void detached(World w) {
-                var follow = w.borderFollow();
-                if (follow != null) {   // 내린 월드의 보더는 더 따라가지 않는다
-                    border.removeListener(follow);
-                    w.borderFollow(null);
-                }
                 pluginHost.worldDetached(w);
                 explorerBackends.remove(w);   // 내린 월드의 생성기를 붙잡지 않는다
             }
@@ -2472,6 +2491,11 @@ public final class ServerCore {
             var sp = w.defaultSpawn();
             return new int[] {sp.x(), sp.y(), sp.z()};
         }
+        @Override public org.domi.furnace.server.world.SpawnPoint respawnPoint() {
+            var sp = w.defaultSpawn();
+            return sp.dimension() != null ? sp : new org.domi.furnace.server.world.SpawnPoint(sp.x(), sp.y(), sp.z(), sp.yaw(), sp.pitch(), w.dimension());
+        }
+        @Override public String endExitDimension() { return w.isExtraWorld() ? "minecraft:overworld" : levelData.spawnDimension; }
         @Override public org.domi.furnace.server.world.DimensionType dimensionType() { return w.dimensionType(); }
         @Override public boolean isRaining() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isRaining(); }
         @Override public boolean isThundering() { return sky() && !w.dimensionType().hasCeiling() && w.clock().isThundering(); }

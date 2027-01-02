@@ -97,7 +97,7 @@ class ConsoleCommandsTest {
         assertEquals(List.of("Gamerule doDaylightCycle is now set to: false"), run("gamerule doDaylightCycle false"));
         assertFalse(core.gameRules().getBoolean("doDaylightCycle"));
         assertEquals(List.of("Gamerule randomTickSpeed is now set to: 10"), run("gamerule randomTickSpeed 10"));
-        assertEquals(List.of("Integer must not be more than 32: found 40\n...unkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));
+        assertEquals(List.of("Incorrect argument for command\ngamerule spawnChunkRadius 40<--[HERE]"), run("gamerule spawnChunkRadius 40"));   // 1.21.9: 스폰 청크 게임룰이 없다
         // 시간 정지면 SetTime 의 tickDayTime 이 거짓(1.21.3)
         assertFalse(core.clock().timePacket(core.gameRules()).tickDayTime());
     }

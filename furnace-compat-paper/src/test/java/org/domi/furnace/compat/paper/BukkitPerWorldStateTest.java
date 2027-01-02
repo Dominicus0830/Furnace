@@ -60,9 +60,7 @@ class BukkitPerWorldStateTest {
 
         assertTrue(main.setGameRule(GameRule.RANDOM_TICK_SPEED, 9));
         assertEquals(3, extra.getGameRuleValue(GameRule.RANDOM_TICK_SPEED));
-        extra.setKeepSpawnInMemory(false);
-        assertFalse(extra.getKeepSpawnInMemory());
-        assertTrue(main.getKeepSpawnInMemory());
+        assertFalse(main.getKeepSpawnInMemory());
         main.setGameRule(GameRule.RANDOM_TICK_SPEED, 3);
     }
 
@@ -145,12 +143,12 @@ class BukkitPerWorldStateTest {
         assertEquals(300, extra.getWorldBorder().getSize());
     }
 
-    /** Paper: keepSpawnLoaded(FALSE) 로 만든 월드는 spawnChunkRadius 0 으로 시작한다. */
+    /** 1.21.9: 스폰 청크가 없어 keepSpawnLoaded 는 아무것도 바꾸지 않는다. */
     @Test
-    void creatorKeepSpawnLoadedFalse() {
+    void creatorKeepSpawnLoadedIsIgnored() {
         World w = new WorldCreator("Loose").seed(1L).type(org.bukkit.WorldType.FLAT)
                 .keepSpawnLoaded(net.kyori.adventure.util.TriState.FALSE).createWorld();
-        assertEquals(0, w.getGameRuleValue(GameRule.SPAWN_CHUNK_RADIUS));
-        assertTrue(main.getKeepSpawnInMemory());
+        assertFalse(w.getKeepSpawnInMemory());
+        assertFalse(main.getKeepSpawnInMemory());
     }
 }

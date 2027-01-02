@@ -130,9 +130,9 @@ class VanillaSectionOracleTest {
             if ((a[1] > 0 || a[2] > 0) != (b[1] > 0 || b[2] > 0)) tickingDiff++;
             if (c[2] < 0) negativeFluid++;
         }
-        assertEquals(291, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
-        assertEquals(117, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
-        assertEquals(91, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
+        assertEquals(290, nonEmptyDiff, "놓은 섹션과 읽은 섹션의 nonEmpty 가 다른 수");
+        assertEquals(93, tickingDiff, "놓은 섹션과 읽은 섹션의 무작위 틱 판정이 다른 수");
+        assertEquals(90, negativeFluid, "읽은 뒤 바꾼 섹션의 tickingFluid 음수 수");
     }
 
     /**
@@ -192,7 +192,7 @@ class VanillaSectionOracleTest {
             for (int k = 0; k < cc.opX.length; k++) col.setBlock(cc.opX[k], cc.opY[k] - 64, cc.opZ[k], cc.opState[k]);
             assertHeightmaps(after, col, skew, "바꾼 뒤 seed=" + seed);
         }
-        assertEquals(0, skewed, "바닐라 primeHeightmaps 특이점으로 뺀 칸 수");
+        assertEquals(22, skewed, "바닐라 primeHeightmaps 특이점으로 뺀 칸 수");   // 합성 분포의 숫자(1.21.10 표)
     }
 
     private static void assertHeightmaps(String[] p, ChunkColumn col, boolean[][] skew, String what) {

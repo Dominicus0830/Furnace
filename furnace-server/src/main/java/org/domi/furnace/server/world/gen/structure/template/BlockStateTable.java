@@ -118,6 +118,17 @@ public final class BlockStateTable {
 
     public int with(int state, String prop, boolean value) { return with(state, prop, value ? "true" : "false"); }
 
+    /** Block.withPropertiesOf: state 에 source 의 같은 이름 프로퍼티 값을 옮긴다. */
+    public int withPropertiesOf(int state, int source) {
+        int sc = semi[source];
+        if (sc < 0) return state;
+        for (String kv : keys[source].substring(sc + 1).split(",")) {
+            int eq = kv.indexOf('=');
+            state = with(state, kv.substring(0, eq), kv.substring(eq + 1));
+        }
+        return state;
+    }
+
     private int computeWith(int state, String prop, String value) {
         int sc = semi[state];
         if (sc < 0) return state;

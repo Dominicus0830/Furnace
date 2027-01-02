@@ -6,6 +6,7 @@ bb29db218001	601a71acd160	옮김	사람	ServerCore
 be261ff21fed	41cf48b6b916	옮김	사람	ServerCore
 e612298e1956	3fbbf3f535e9	옮김	사람	ServerCore
 4b3797401697	9a31ebb2a15c	옮김	주석	ServerCore#mayInteract
+5a9c761c0924	9a31ebb2a15c	옮김	사람	ServerCore#mayInteract
 bc41762f61ae	cbf6d8b9c826	옮김	주석	block.BlockActor#respawnPointIs
 d4089d0a6b16	a2690e4796f5	옮김	사람	block.BlockBehavior#onRemove
 6881795ec686	03c06ffc2160	옮김	이름	block.BlockBreaking#<init>
@@ -21,7 +22,6 @@ b1bf277a05f6	d53cdcbf204e	옮김	이름	block.BlockLevel#blockUpdated
 70fb690360ea	5a8f91e36527	옮김	사람	block.BlockLevel#scheduleTick
 7e6f5f6707fc	170846caca03	옮김	사람	block.BlockLevel#scheduleTick
 b509b1859536	b221d9824aff	옮김	사람	block.BlockLevel#scheduleTick
-9f361e15a861	d53cdcbf204e	옮김	이름	block.BlockLevel#updateNeighborsAt
 b02e53913130	3c53e245a789	옮김	사람	block.BlockPlacement#useItemOn
 060dafb46c63	54860c19d893	옮김	사람	block.BlockTicks#<init>
 f4c03906d0c0	59c4a61732b0	옮김	사람	block.BlockTicks#schedule
@@ -33,40 +33,48 @@ e8bcbc500e0e	ec6dc49fdea1	옮김	사람	block.BlockTicks,world.anvil.AnvilChunkC
 f3b58bf82589	e08523c5db60	옮김	사람	block.BlockTicks,world.anvil.AnvilChunkCodec
 0144270c3af2	db00f9db04ef	옮김	사람	block.ChunkLevel
 07337ba0fe94	e21da3fa8931	옮김	사람	block.ChunkLevel
+494f4825ca13	9aab54d0ef56	옮김	사람	block.ChunkLevel
 4b7728f18ae7	b1c94fa284b9	옮김	사람	block.ChunkLevel
 605489259273	c9aee7866ab4	옮김	사람	block.ChunkLevel
 a8e01ce3addf	d565e1cb117a	옮김	사람	block.ChunkLevel
-eeb0898ac0b8	101cfb5251ae	옮김	사람	block.ChunkLevel
+c8b79032d49e	d53cdcbf204e	옮김	사람	block.ChunkLevel
+eeb0898ac0b8	ae76a4c38253	옮김	사람	block.ChunkLevel
 ffa2e19c430a	effd0d5996cd	옮김	사람	block.ChunkLevel
-f6842580c1ef	3fcc3af5d8dd	옮김	사람	block.ChunkLevel#<init>
+f6842580c1ef	90d3f3d43f3e	옮김	사람	block.ChunkLevel#<init>
 03a4ba6251cb	3f94eb1ac878	옮김	사람	block.ChunkLevel#canSeeSkyFromBelowWater
 466e2ba66227	0e57daefd9a2	옮김	사람	block.ChunkLevel#destroyType
-2cfbc1087c3e	891e07dd567f	옮김	사람	block.ChunkLevel#explode
-3d6e980ab345	7a9dfab4f526	옮김	사람	block.ChunkLevel#explode
-49c84f6bdfcf	5cd3fa043758	옮김	사람	block.ChunkLevel#explode
-6a447aebaaeb	80022db44264	옮김	사람	block.ChunkLevel#explode
+527d949ea3ff	e5731ba006b0	옮김	사람	block.ChunkLevel#entityByUuid
+b44aeac25539	6886a83ab5d6	옮김	사람	block.ChunkLevel#entityByUuid
+145ad4c45b53	efe3a3e36e31	옮김	사람	block.ChunkLevel#explode
+2cfbc1087c3e	3e3653d1c0fe	옮김	사람	block.ChunkLevel#explode
+3d6e980ab345	61baf59f8dad	옮김	사람	block.ChunkLevel#explode
+49c84f6bdfcf	1586100640ab	옮김	사람	block.ChunkLevel#explode
+6a447aebaaeb	81e60a98f06a	옮김	사람	block.ChunkLevel#explode
 b8d11362a2e3	15d7ba00f37a	옮김	사람	block.ChunkLevel#explode
 c10d4b725d87	da4a933da0ae	옮김	사람	block.ChunkLevel#getEntities
 f3c954bd348e	e473787cde79	옮김	이름	block.ChunkLevel#getEntities
 a54289f0a512	048be45265af	옮김	사람	block.ChunkLevel#getNearestPlayer
-3eddf862e041	af10b994c912	옮김	이름	block.ChunkLevel#isNight
+37bf24ae1ec5	347da056a7c0	옮김	사람	block.ChunkLevel#isNight
 79607428b044	89e4f4256d77	옮김	사람	block.ChunkLevel#isRaining
-f782d04d259f	94c6f071f53f	옮김	사람	block.ChunkLevel#isRainingAt
+f782d04d259f	6f8f2045c030	옮김	사람	block.ChunkLevel#isRainingAt
 9aff28fd8380	ac54aa97e0ad	옮김	사람	block.ChunkLevel#isThundering
 c17682d1337d	d53cdcbf204e	옮김	사람	block.ChunkLevel#neighborChanged
 e44f1905d9c0	d53cdcbf204e	옮김	사람	block.ChunkLevel#neighborChanged
-4ea2b1fb335b	7333da02a441	옮김	사람	block.ChunkLevel#neighborShapeChanged
+4ea2b1fb335b	37fcf68ea58e	옮김	사람	block.ChunkLevel#neighborShapeChanged
 2ab03db46d6c	844238db1d3f	옮김	이름	block.ChunkLevel#playSound
+2d6e4886bdc0	844238db1d3f	옮김	사람	block.ChunkLevel#playSound
 4e7c3b8f8a56	927721f14156	옮김	이름	block.ChunkLevel#playSound
-6e6680188db4	d238a7214cc8	옮김	이름	block.ChunkLevel#playSound
-7b37040af7e0	eb47734dc594	옮김	이름	block.ChunkLevel#playSound
+55b55a4b0599	eb47734dc594	옮김	사람	block.ChunkLevel#playSound
+6e6680188db4	d30221eabe96	옮김	사람	block.ChunkLevel#playSound
 a4f8d3f5b486	d30221eabe96	옮김	이름	block.ChunkLevel#playSound
-7211bcd44c1d	58f361f9bc09	옮김	이름	block.ChunkLevel#setBlock
+c3719af34d5d	927721f14156	옮김	사람	block.ChunkLevel#playSound
+7211bcd44c1d	ea7c055a930c	옮김	사람	block.ChunkLevel#setBlock
 8c61cb24f784	faec84f440a7	옮김	사람	block.ChunkLevel#setBlockStateInChunk
-824b793f1dc0	7c89fe458d31	옮김	이름	block.ChunkLevel#tickBlockEntities
+ddded7056928	841291f2f650	옮김	사람	block.ChunkLevel#setBlockStateInChunk
+824b793f1dc0	425f68d80cea	옮김	사람	block.ChunkLevel#tickBlockEntities
 6dc68226c5a1	88fff26ca032	옮김	사람	block.ChunkLevel#updateNeighborsAt
 92bec1775287	d53cdcbf204e	옮김	사람	block.ChunkLevel#updateNeighborsAt
-d0b9853ee7a9	a785ed34278e	옮김	사람	block.ChunkLevel#updateNeighborsAt
+d0b9853ee7a9	74b87dc9449a	옮김	사람	block.ChunkLevel#updateNeighborsAt
 dd5af7f503e2	d53cdcbf204e	옮김	사람	block.ChunkLevel#updateNeighborsAtExceptFromFacing
 998bd937ebcf	e961016b3225	옮김	사람	block.ChunkLevel#updateNeighbourForOutputSignal
 3f7b71be05e4	ad5006ecf297	옮김	사람	block.ChunkLevel,block.BlockLevel#worldSurfaceHeight
@@ -138,7 +146,17 @@ f49a5fc71b21	9a31ebb2a15c	옮김	사람	block.InteractionResult
 caac9ddc030a	52ad375673e3	옮김	사람	block.ItemUse#openWrittenBook
 b222e6d60a8d	1d4115c790ce	옮김	사람	block.ItemUse#useItem
 700ae79fcf5b	08aa388c0988	옮김	사람	block.Shape
+449ec73026cd	33c72c961826	옮김	사람	block.SpawnLocation
+5196240f3d49	49500b3503e8	옮김	사람	block.SpawnLocation
+60892e599fcb	36901781bdd8	옮김	사람	block.SpawnLocation
+836c77b95132	4d294fef3e82	옮김	사람	block.SpawnLocation
+8585fa3b5adc	237869aa0097	옮김	사람	block.SpawnLocation
+88b9ee271bad	5a47594ab9c1	옮김	사람	block.SpawnLocation
+8a82a3180df4	b3bce35d4013	옮김	사람	block.SpawnLocation
+acda45cff834	5064afb808bf	옮김	사람	block.SpawnLocation
+bc5451f48c32	989c9fb64b0a	옮김	사람	block.SpawnLocation
 c2db43ba3425	d93daedb376b	옮김	사람	block.SpawnLocation
+e652de51c6b8	ef3f5109568a	옮김	사람	block.SpawnLocation
 95082b68410a	08ca0b9d3c3b	옮김	이름	block.SpawnLocation#<clinit>
 dadb4b600ac0	99ebcb04c11c	옮김	사람	block.SpawnLocation,world.RespawnFinder#worldSpawn
 c66099f4c1b0	a5f3baf0e011	옮김	사람	block.entity.BaseCommandBlock
@@ -157,6 +175,7 @@ be9a927f5146	d53cdcbf204e	옮김	사람	block.entity.OpenersBlockEntity#stopOpen
 a7d1b7de7803	7569b4d00b14	옮김	사람	block.entity.StructureBlockEntity
 4094275985ba	927b22132827	옮김	주석	block.entity.StructureBlockEntity#fillFromWorld
 a8cdaedc482f	4d43b8c35a26	옮김	사람	block.entity.StructureBlockEntity#fillFromWorld
+60ca32ae5212	de04b66f18de	옮김	사람	block.types.CreakingHeartBlock#isNaturalNight
 e9cd96d60651	2426e92cbb6d	옮김	사람	block.types.PortalForcer#createPortal
 15427eacb047	c52a23b09545	옮김	사람	block.types.PortalShape
 d80cac548d33	8ba2356b1250	옮김	사람	block.types.PortalShape
@@ -176,6 +195,7 @@ b32cf14dbc68	243131e5ab29	옮김	사람	block.types.PortalShape#isValid
 874b9c29572d	f3deea020017	옮김	사람	command.CommandSource
 c371ed0b3437	9a31ebb2a15c	옮김	사람	command.CommandSource
 0733cf714020	94f7da725555	옮김	사람	data.FeatureFlags
+a59359d50620	2db6fcb96c49	옮김	사람	datafix.DataUpgrade
 346abbfb6e5a	94aa448eee48	옮김	사람	entity.BoxTraversal
 e9dc1ed7bbb3	74b8998e2f4b	옮김	사람	entity.BoxTraversal
 05607c7df2f3	51bea1a2d73b	옮김	사람	entity.EndDragonFight
@@ -194,15 +214,21 @@ ada7d48d03cd	0bd7499601e9	옮김	사람	entity.EntityStore
 c165ed929c81	e308b349bf27	옮김	사람	entity.EntityStore
 054997bac761	d352fe5a6a44	옮김	사람	entity.EntityTracker
 06ef15c1e490	ccf8cdc3209d	옮김	사람	entity.EntityTracker
+10981af9a7d1	9a579dfed5c2	옮김	사람	entity.EntityTracker
 37ee58b5566f	c5b1459d081b	옮김	사람	entity.EntityTracker
+4641e8977600	461600721aae	옮김	사람	entity.EntityTracker
+72b449a3675b	6d6039fa65d1	옮김	사람	entity.EntityTracker
 787d8cd481bc	723060a8ed66	옮김	사람	entity.EntityTracker
+a6c02ea1689b	60e9d8c47e17	옮김	사람	entity.EntityTracker
 b1551cb8e77f	8a29f21119f8	옮김	사람	entity.EntityTracker
+b35ac6dbc5a4	8bf42506b058	옮김	사람	entity.EntityTracker
 b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
 e35b16b5fd38	1cb40bc04ca8	옮김	사람	entity.EntityTracker
 abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
 b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
+027a8003b5a0	409ee98666cf	옮김	사람	entity.LivingEntity#pushEntities
 b4d28dcc16f5	f8f194c2dce6	옮김	사람	entity.MobInventory#countItem
 4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
@@ -223,6 +249,10 @@ be2d64afdab1	d8b9b500468e	옮김	사람	entity.Player#teleport
 90e18273fe05	f9f381fed404	옮김	사람	entity.Player#teleportRelative
 51dcbe735e54	e612306f80ca	옮김	사람	entity.Player#teleportTo
 f7357617d339	9f9e01aede7c	옮김	사람	entity.Player#teleportTo
+0fabb00ab1a6	dc7a3f990f49	옮김	사람	entity.PlayerData
+2126131af9e9	1816a2b7d7e2	옮김	사람	entity.PlayerData
+35f59198165c	dae6a0124b05	옮김	사람	entity.PlayerData
+6077b2e7c470	b11ff80e98ee	옮김	사람	entity.PlayerData
 ac6d5e7e1045	7839f7831aa3	옮김	사람	entity.PlayerData
 93ffe627ae5c	668ecc54aa7f	옮김	사람	entity.PlayerData#load
 f9942b2cd772	a472d913039f	옮김	사람	entity.PlayerMotion#jumpFromGround
@@ -245,7 +275,7 @@ c6d37460f1c2	2b4253dcd42a	옮김	주석	entity.PlayerVitals#setRespawnPosition
 a013c2a92a21	c006670ea29a	옮김	사람	entity.PlayerVitals#tick
 82d9b36fd635	e9ec2d9f2baf	옮김	사람	entity.PlayerVitals#tick,map.MapItems#tick
 05ff7b75d2f5	814abca6dd21	옮김	사람	entity.Projectile#clipIncludingBorder
-1fa665611976	949ab202dd04	옮김	사람	entity.TeleportTransition
+1fa665611976	0a70682c955b	옮김	사람	entity.TeleportTransition
 32526eeef9ce	b13b27b8f814	옮김	사람	entity.TeleportTransition
 35b8549c19cb	fa81fa193c9a	옮김	사람	entity.TeleportTransition
 4293afd01971	6c71057402c1	옮김	사람	entity.TeleportTransition
@@ -307,6 +337,8 @@ b9fb2b6b50a9	505a8196c565	옮김	사람	entity.spawn.NaturalSpawner#spawnForChun
 4e22192aaab8	3183fbe7db36	옮김	사람	entity.spawn.NaturalSpawner$SpawnState#localCanSpawn
 607740f71360	e087f5e290e2	옮김	이름	entity.spawn.PatrolSpawner#spawnPatrolMember
 3fc4e7e5a6be	0a7a550fcc62	옮김	이름	entity.spawn.PatrolSpawner#tick
+bb8edc4ac36a	fbb075b94f4a	옮김	사람	entity.spawn.PatrolSpawner#tick
+2d39cf092c20	515bbeec0f29	옮김	사람	entity.spawn.PhantomSpawner#tick
 d72dbf87f85a	00f604f0392f	옮김	이름	entity.spawn.PhantomSpawner#tick
 4bc3829602c0	70e09221ce4e	옮김	사람	entity.spawn.StructureSpawnOverrides
 f6ddce47b705	3f5ec17a252f	옮김	사람	entity.spawn.StructureSpawnOverrides
@@ -535,6 +567,7 @@ d9458cdcaf25	2a66038b2194	옮김	사람	net.ConnectionHandler,entity.Player#setM
 d3cf929f692d	ca3aa0e7703f	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
 573f00095414	e58b5ec95c13	옮김	사람	net.protocol.play.ChunkSerializer
 a043a4dadd48	91290982f629	옮김	사람	net.protocol.play.ChunkSerializer
+604c3b40db5b	c705baba45ea	옮김	사람	net.protocol.play.ExplodePacket
 dd1ed1032957	41cf48b6b916	옮김	사람	net.protocol.play.PlayerInfoUpdate
 5411f5431f9b	a279334da42d	옮김	사람	net.protocol.play.PlayerRotation
 c514451b01d0	c87bba330a91	옮김	사람	net.protocol.play.Respawn
@@ -551,6 +584,7 @@ bb060d5e0739	75d7dbc1d13c	옮김	사람	plugin.GameRegistryCodec
 bc4119285298	81af7ec480c4	옮김	사람	plugin.GameRegistryCodec
 bf6b5d194a86	f85f74e48c1b	옮김	사람	plugin.GameRegistryCodec
 e9a1632c5e92	39ab112fb92a	옮김	사람	plugin.GameRegistryCodec
+77ba1a7fde80	17e7be2aea72	옮김	사람	world.BiomeWeather#precipitationAt
 0046239a11c1	3ecbb3db64bc	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 4c1ef4cc184b	c064a8fd6352	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 5e1cf1ca4b31	9fe699774a00	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
@@ -559,7 +593,7 @@ e9a1632c5e92	39ab112fb92a	옮김	사람	plugin.GameRegistryCodec
 6e445a316a74	8cafae4f8568	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 991816673bbd	3b7225cf09c1	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 abb2b85acdbc	a2863523a9b8	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
-b0d9c30c6066	0eeedfb0d1f7	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
+b0d9c30c6066	1c7596982685	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 b13cd34d9f9f	70fd0095fda7	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 d0fa4b6762eb	2751c91fb5ca	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
 e5e8900eeb42	4764c7ee5bba	옮김	사람	world.BiomeWeather,world.gen.BiomeClimate
@@ -575,6 +609,7 @@ e39a142fd5a3	68a3506dff25	옮김	사람	world.ChunkColumn#promotePendingBlockEnt
 4cb99c27bc9e	4a3c148b02b5	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
 5a6325020faf	eaf156a96a71	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
 765ae4367377	33d52caa69ac	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
+7b2783b0465c	fd254adc13f4	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
 83ae4a790ada	fe9ba17f6653	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
 8b05452aaba7	45ace6c910ff	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
 9b345d9eaca4	4004e339122f	옮김	사람	world.ChunkColumn,world.gen.pipeline.ProtoColumn
@@ -587,6 +622,7 @@ ff7c6c739693	e142a7ae4156	옮김	사람	world.ChunkColumn,world.gen.pipeline.Pro
 93d9f778e47d	40dff1abec23	옮김	사람	world.ChunkPos
 cd954f6b0754	10c76faeeea9	옮김	사람	world.ChunkPos
 e64042d1ac32	f134707a6864	옮김	이름	world.ChunkSection#<init>
+f2ce04a54179	d5e15b68d8d7	옮김	사람	world.ChunkSection#<init>
 5e218905d433	2e917ad4d669	옮김	사람	world.ChunkTrackingView
 009e3555fec6	5abbf68a0d93	옮김	사람	world.CommandStorage
 32aa32b57bfd	9928a696ea7c	옮김	사람	world.CommandStorage
@@ -679,14 +715,99 @@ b170f6a8ce8d	7eb630c0d6ae	옮김	사람	world.LiveStructures
 785377161664	c87c6fb6d20a	옮김	사람	world.PackDimensions
 79c13848d7c6	00a2683f6d47	옮김	사람	world.PackDimensions
 e66f54fe13cf	4116e17a2dd0	옮김	사람	world.PackDimensions
+00443f2a5e04	bcfe84bd95cd	옮김	사람	world.PaletteStorage
+02cc0b841190	6d3b162ff8d4	옮김	사람	world.PaletteStorage
+05b6c634402d	b81508d25765	옮김	사람	world.PaletteStorage
+08c4882e207b	dfc1b37401ac	옮김	사람	world.PaletteStorage
+0a765c5caef7	18038853b2f0	옮김	사람	world.PaletteStorage
+0b1e9abc50bf	834589e3da66	옮김	사람	world.PaletteStorage
+0fb039abdfe0	b11e1bc5e446	옮김	사람	world.PaletteStorage
+1074f7f5753e	86030935c60c	옮김	사람	world.PaletteStorage
+12609c974f44	8d3e3078cc5f	옮김	사람	world.PaletteStorage
+189225f7cd69	06e3fd03d0e1	옮김	사람	world.PaletteStorage
+1942b2b57863	006d23e462ec	옮김	사람	world.PaletteStorage
+1d6b737de195	d834fca04bb7	옮김	사람	world.PaletteStorage
+1e72f956850d	2efc70137d46	옮김	사람	world.PaletteStorage
+244373ecb202	85b1ed7fabaa	옮김	사람	world.PaletteStorage
 26d4d39a9967	5b256531db09	옮김	사람	world.PaletteStorage
+27c5dedcafa4	c4288c58ed49	옮김	사람	world.PaletteStorage
+286aaaa4ba95	4fc8ea832976	옮김	사람	world.PaletteStorage
+2b039d0a14c7	a8304897b704	옮김	사람	world.PaletteStorage
+2b1affa694e9	b3025e13da5f	옮김	사람	world.PaletteStorage
+2fbf7920baf6	40fd60950e25	옮김	사람	world.PaletteStorage
+3173efdd7de5	6fe7bfc69564	옮김	사람	world.PaletteStorage
+326fd87685ea	8489562ae04b	옮김	사람	world.PaletteStorage
+32cb79672beb	1884e9a3798b	옮김	사람	world.PaletteStorage
+33f9191a50cb	9c9a6c6f0e1e	옮김	사람	world.PaletteStorage
+36e76162a10c	65735351f984	옮김	사람	world.PaletteStorage
+37c9444b98aa	41c959866ac4	옮김	사람	world.PaletteStorage
+3b65c2bbd284	81ddf8eb6f5b	옮김	사람	world.PaletteStorage
+3bc5b6136536	568b4eb1b92e	옮김	사람	world.PaletteStorage
+4141de42c8e6	41cf48b6b916	옮김	사람	world.PaletteStorage
+4176d21ad67f	9816ec5e13d0	옮김	사람	world.PaletteStorage
+42a3e573cbaf	13ffc866b009	옮김	사람	world.PaletteStorage
+434fe66da3ae	97f50081e354	옮김	사람	world.PaletteStorage
+451cd1ae57b6	36d84baa4c2c	옮김	사람	world.PaletteStorage
+45a66995057b	fed6247bbefa	옮김	사람	world.PaletteStorage
 4997f5138846	928d45578563	옮김	사람	world.PaletteStorage
+4bbb23717573	278e1228bdd3	옮김	사람	world.PaletteStorage
+514ad4f68186	a3306847e78e	옮김	사람	world.PaletteStorage
+55727c022db8	50b90d535a61	옮김	사람	world.PaletteStorage
+576c2b988577	cb0a61a7dd27	옮김	사람	world.PaletteStorage
+5895c63985fd	80bd32059bfe	옮김	사람	world.PaletteStorage
+5920d8946197	8e19df2bd166	옮김	사람	world.PaletteStorage
+5fcd11ca8863	5d59c6728fec	옮김	사람	world.PaletteStorage
+60dde80450b4	c47c77e8927d	옮김	사람	world.PaletteStorage
+610ef736c5ba	064a22519f59	옮김	사람	world.PaletteStorage
+63549f250673	9838ff085ccc	옮김	사람	world.PaletteStorage
+63e9f1c9b040	c7207d19ea42	옮김	사람	world.PaletteStorage
+67d3475ebe8b	71c5b1f1ffc7	옮김	사람	world.PaletteStorage
+681ea20dc3f0	82733494094c	옮김	사람	world.PaletteStorage
+73baeda05c6d	5e857ddbcf85	옮김	사람	world.PaletteStorage
+75f7f2f9f48d	d53cdcbf204e	옮김	사람	world.PaletteStorage
+7777b24d7a6a	4b698dd3f13c	옮김	사람	world.PaletteStorage
+79daab0c3513	36586c5d3df7	옮김	사람	world.PaletteStorage
+79faa3d5b964	227c54e88bfe	옮김	사람	world.PaletteStorage
+7ce1dba1991b	41cf48b6b916	옮김	사람	world.PaletteStorage
+7f3dd6205783	65273ef38de9	옮김	사람	world.PaletteStorage
+85c3f338b9b4	770b344fb531	옮김	사람	world.PaletteStorage
+8a5863ce799d	01a25eab3f0e	옮김	사람	world.PaletteStorage
+8ba20b20639e	879f31c7ccf7	옮김	사람	world.PaletteStorage
+92111ca7013c	d0bd70556e6e	옮김	사람	world.PaletteStorage
+94e1dffcfc8c	a343f233e17e	옮김	사람	world.PaletteStorage
 9a15c311846a	6175bfcd8ad0	옮김	사람	world.PaletteStorage
+9b996aae5af3	e770f7090659	옮김	사람	world.PaletteStorage
+9f8b50882f81	7ffced7071bd	옮김	사람	world.PaletteStorage
+a0e582114cb4	34a37e668433	옮김	사람	world.PaletteStorage
+a6ff094b25d4	f874beade1be	옮김	사람	world.PaletteStorage
+a74f606a5092	7dd3bd9ff0a9	옮김	사람	world.PaletteStorage
+ad89664c7c81	6dec658a2068	옮김	사람	world.PaletteStorage
+ae831c9edec2	9a31ebb2a15c	옮김	사람	world.PaletteStorage
+b96803b59020	b11e1bc5e446	옮김	사람	world.PaletteStorage
+badafb5bf598	44940f696ed5	옮김	사람	world.PaletteStorage
+bb1c5c3362dc	3e40fee4b28f	옮김	사람	world.PaletteStorage
+bb3582c80f24	a91b9cde7a02	옮김	사람	world.PaletteStorage
+bbfaf8eb8a9a	b5025cdf702a	옮김	사람	world.PaletteStorage
+bcfb662e1753	9babc265b502	옮김	사람	world.PaletteStorage
+be0c06776cfa	0512128ffae7	옮김	사람	world.PaletteStorage
+bfea07b1d352	5f7793c40fa7	옮김	사람	world.PaletteStorage
+c00e3049f00a	cdbed90202d2	옮김	사람	world.PaletteStorage
+c5862f06c59a	3d55b93133e1	옮김	사람	world.PaletteStorage
 c5b9c1e1d215	79ffb42cdb5a	옮김	사람	world.PaletteStorage
+c717bd1bd719	e8880f43f6e8	옮김	사람	world.PaletteStorage
+ca2307e287b5	efb3caaec4f1	옮김	사람	world.PaletteStorage
+cc47d98c83e7	4d4b3d92c1cd	옮김	사람	world.PaletteStorage
 da750398212f	94f4df1da3b2	옮김	사람	world.PaletteStorage
+dcb214ecc678	1b36912aafbb	옮김	사람	world.PaletteStorage
 df6842ccff55	0512128ffae7	옮김	사람	world.PaletteStorage
+e722c676d7ae	5c685744e4af	옮김	사람	world.PaletteStorage
+ed8b7d42ab33	d53cdcbf204e	옮김	사람	world.PaletteStorage
+f2fa8a665108	f3dc76a8178a	옮김	사람	world.PaletteStorage
+f5eb91e7df72	3ce8be2aec17	옮김	사람	world.PaletteStorage
+f8438c0fb6bd	8ff5b6652f94	옮김	사람	world.PaletteStorage
 3d9ddb5f6e12	154803fd5425	옮김	사람	world.PaletteStorage#copy
 9d7d3e92e2f4	1f7e8045e743	옮김	사람	world.PaletteStorage#copy
+baa46e88c0cc	9025dd58bc02	옮김	사람	world.PaletteStorage#copy
 4e793eb8db98	399379dc0b9e	옮김	사람	world.Region
 631b7747f5f8	f925f0b15507	옮김	사람	world.Region
 7ae1af7814ed	8a7f5f37b7df	옮김	사람	world.Region
@@ -701,69 +822,121 @@ fb5ad85876a1	7b3c19e1c83f	옮김	사람	world.Region#setCamera
 b7f1689863f7	e776de745e58	옮김	주석	world.Region#showEndCredits
 415af5a75391	cd32780adfdd	옮김	사람	world.Region#throwItem
 04159b66841c	fab8c9ac37a4	옮김	사람	world.Region,block.ChunkLevel
-155977de93ab	9d83b8198b60	옮김	사람	world.Region,block.ChunkLevel
+0646f9a436e5	28818af6f713	옮김	사람	world.Region,block.ChunkLevel
+076ff5e91ebf	f4056f9bc3c8	옮김	사람	world.Region,block.ChunkLevel
+09d712a46f57	87c2e21f8b91	옮김	사람	world.Region,block.ChunkLevel
+131500e0aac7	2667a506cd32	옮김	사람	world.Region,block.ChunkLevel
+155977de93ab	31c7f3d41e9e	옮김	사람	world.Region,block.ChunkLevel
 1934c4f4f423	515babccad7b	옮김	사람	world.Region,block.ChunkLevel
 1e149330f662	fb93593f0585	옮김	사람	world.Region,block.ChunkLevel
+2da534783f71	88137f39711d	옮김	사람	world.Region,block.ChunkLevel
 2df43a3c14ad	393a23f94be7	옮김	사람	world.Region,block.ChunkLevel
-41a414b44b0d	02dce939dc0d	옮김	사람	world.Region,block.ChunkLevel
+2fb7b7543bb6	817616a3b3cb	옮김	사람	world.Region,block.ChunkLevel
+3c83109af4a9	226e00405f46	옮김	사람	world.Region,block.ChunkLevel
+4038a959b75e	97611e4c2057	옮김	사람	world.Region,block.ChunkLevel
+41748883e4f3	25d712f54768	옮김	사람	world.Region,block.ChunkLevel
+41a414b44b0d	8fd3f4cd8669	옮김	사람	world.Region,block.ChunkLevel
+478996ec5a75	1f51e90d5380	옮김	사람	world.Region,block.ChunkLevel
+485a8f1ca991	b122c508d308	옮김	사람	world.Region,block.ChunkLevel
 4ec5658999c3	80ea49658d36	옮김	사람	world.Region,block.ChunkLevel
 53e6edaaa668	cdc4e45081e2	옮김	사람	world.Region,block.ChunkLevel
+5d21dc304689	afae93d23514	옮김	사람	world.Region,block.ChunkLevel
 73ae7e8cf404	b46081e33bb9	옮김	사람	world.Region,block.ChunkLevel
 7e72d9550fcc	5386b355244c	옮김	사람	world.Region,block.ChunkLevel
+801d22219cca	e9a3018495ba	옮김	사람	world.Region,block.ChunkLevel
 8237dde8dcd3	f392e6bedc36	옮김	사람	world.Region,block.ChunkLevel
 8280a58cd433	091af165fbe2	옮김	사람	world.Region,block.ChunkLevel
+8b13a2cc69e1	21ce14610ebe	옮김	사람	world.Region,block.ChunkLevel
+8d89133a291e	688719e3a9f6	옮김	사람	world.Region,block.ChunkLevel
+8dd43868e0de	4f6bd655ec29	옮김	사람	world.Region,block.ChunkLevel
+938bb5550076	89ca2663334e	옮김	사람	world.Region,block.ChunkLevel
 97562414afab	1f7a79930264	옮김	사람	world.Region,block.ChunkLevel
+9f09ee279497	8c6f25bbdd91	옮김	사람	world.Region,block.ChunkLevel
 a048045e8283	3e251cc4a47f	옮김	사람	world.Region,block.ChunkLevel
+a134826dd70d	16834ddc7b18	옮김	사람	world.Region,block.ChunkLevel
+a1fe4516f2b4	4ec8bd49e855	옮김	사람	world.Region,block.ChunkLevel
 a4c25413ebe0	8058ee51e0b5	옮김	사람	world.Region,block.ChunkLevel
 ae6d8ce2b2f8	8c19a4ab9ffe	옮김	사람	world.Region,block.ChunkLevel
 af96bf617d14	91211e1e053f	옮김	사람	world.Region,block.ChunkLevel
+b18a0baf3894	3b04f9e89e88	옮김	사람	world.Region,block.ChunkLevel
 b56db3e0ef8c	7b33edefca31	옮김	사람	world.Region,block.ChunkLevel
-c926d4dbe1a7	a6ab65020330	옮김	사람	world.Region,block.ChunkLevel
+c326acca5f78	3bb5ecd71763	옮김	사람	world.Region,block.ChunkLevel
+c926d4dbe1a7	95c2dbbb5fa5	옮김	사람	world.Region,block.ChunkLevel
 c992a1728624	8857eb0087e4	옮김	사람	world.Region,block.ChunkLevel
 cd69964c7314	5181c36076a7	옮김	사람	world.Region,block.ChunkLevel
+d2a4f73dcb82	cb3720756911	옮김	사람	world.Region,block.ChunkLevel
+dc96d2002e50	86e7be6a2987	옮김	사람	world.Region,block.ChunkLevel
 dd57d824fe6b	20acfd943daf	옮김	사람	world.Region,block.ChunkLevel
+e1a84dee69b2	6810f4744ce5	옮김	사람	world.Region,block.ChunkLevel
+e298dca31423	ac599668991d	옮김	사람	world.Region,block.ChunkLevel
 e6c0cac56800	4637eb2df659	옮김	사람	world.Region,block.ChunkLevel
+ef27443eb4f9	d39453903c93	옮김	사람	world.Region,block.ChunkLevel
+f3faca24fb48	4d08d0736a82	옮김	사람	world.Region,block.ChunkLevel
+f7ecd1337456	8cb77c6d7768	옮김	사람	world.Region,block.ChunkLevel
+f8344fe80261	8756d56c9dd4	옮김	사람	world.Region,block.ChunkLevel
+f9ee77f9d397	1ac335acc67e	옮김	사람	world.Region,block.ChunkLevel
 fcd7cdf9d415	052e7dac6142	옮김	사람	world.Region,block.ChunkLevel
 56eaf78adf3a	c4bf49bd6739	옮김	사람	world.RegionLevel
 b8bbfeeb004f	4d820f9122b1	옮김	사람	world.RegionLevel
 cb092b14923f	3b27c8a451fe	옮김	사람	world.RegionLevel#countContainerOpeners
+19f5ca9aa9a8	f82cd38896eb	옮김	사람	world.RespawnFinder
 40e7aaede491	33c72c961826	옮김	사람	world.RespawnFinder
 8656da1a26b5	9b54e5aa7f2a	옮김	사람	world.RespawnFinder
+b4a3649deba3	5ed9c2a336f5	옮김	사람	world.RespawnFinder
+db3237249454	63aee02bf517	옮김	사람	world.RespawnFinder
 76d56c9ba28d	6274f408b6d1	옮김	사람	world.RespawnFinder#find
 084ddd802971	7c91c4c3613a	옮김	사람	world.RespawnFinder#findRespawnAndUseSpawnBlock
 03c79e5f7098	71f5973a92f9	옮김	사람	world.World
 053cef0e49a5	5cd612c67501	옮김	사람	world.World
+09e4dd435e94	4edb2d72f019	옮김	사람	world.World
+10d1f429638f	24581b868d49	옮김	사람	world.World
 1952f4677c80	c7523c8451ff	옮김	사람	world.World
+1cd92e2e5b89	904ee73b0b78	옮김	사람	world.World
 1d76aae2c7f7	adb24c722a2d	옮김	사람	world.World
+1df82d20aab2	dfa1f9f851db	옮김	사람	world.World
 218b51648610	badee1b21573	옮김	사람	world.World
 2342c633f28d	b286ab2aa144	옮김	사람	world.World
+2659dbdffdab	6f37c5e7238d	옮김	사람	world.World
 2ba0db0c61fb	698dc491c990	옮김	사람	world.World
+358697a430fa	54a6edbd0341	옮김	사람	world.World
+3788621ac735	43dcf5f90ea7	옮김	사람	world.World
 3c7488b97a56	1614293e61b1	옮김	사람	world.World
 4019c01f2693	5a1160399ce2	옮김	사람	world.World
 4386b75029f3	a45ad39b3156	옮김	사람	world.World
+44984b49e8aa	417de008b8fa	옮김	사람	world.World
 46d3b1a98454	c826eac100e3	옮김	사람	world.World
+533872a7ecbd	843d007f02e7	옮김	사람	world.World
 5fe8655fa689	0c4bc7e854ae	옮김	사람	world.World
 6cccbc59e814	79d210f2c814	옮김	사람	world.World
+74e55147f21d	a6bca54488b3	옮김	사람	world.World
 7eab650f6962	39a1243882c2	옮김	사람	world.World
+7ed473b7fe8c	3957e7439b40	옮김	사람	world.World
 7fcbd24959e5	d8775f44358f	옮김	사람	world.World
 9084799f6c88	085df34838c7	옮김	사람	world.World
 99679c5de536	dfb0b694741a	옮김	사람	world.World
 9cb63593d930	ff3f3d3a1684	옮김	사람	world.World
 9dce10ab67d9	fb765bd898fe	옮김	사람	world.World
+a85ed1cc18d1	4bf0d9367690	옮김	사람	world.World
+b4eaefdd0993	03629b35e250	옮김	사람	world.World
 b7ecc000c724	3bcb0becc91c	옮김	사람	world.World
 cd67870b61e1	16f3f284d9ff	옮김	사람	world.World
 cee918983cdd	f531533b298f	옮김	사람	world.World
+cf8809cc90cc	931d3df20a6e	옮김	사람	world.World
 dfae86e30ba3	1db0ab1204ab	옮김	사람	world.World
+e5fbbed095a6	91ff6e3cc151	옮김	사람	world.World
+eb404335c258	d7d404599207	옮김	사람	world.World
 f546266cc889	4d6690316b17	옮김	사람	world.World
+fc9dd039524a	ff5f85fe7f8f	옮김	사람	world.World
 ffbc26b66e59	784f578c7c71	옮김	사람	world.World
 4c0797ce03aa	6e6f3bdb6451	옮김	사람	world.World#hasChunksAtPos
 02ca4867fa53	33bf3b9f5318	옮김	사람	world.World,entity.EntityTracker
+07609929ba4d	e114dcab55f5	옮김	사람	world.World,entity.EntityTracker
 0a5161c6ea7a	b41e9fe50d51	옮김	사람	world.World,entity.EntityTracker
 0c21a8f7d55a	364abbe410d8	옮김	사람	world.World,entity.EntityTracker
 32a49f2d2d75	808cb649f21f	옮김	사람	world.World,entity.EntityTracker
-3bedb622a78c	76967cb656c8	옮김	사람	world.World,entity.EntityTracker
+3bedb622a78c	5d75a353d9e7	옮김	사람	world.World,entity.EntityTracker
 3e4cbdb794d4	01a49a2ee8c3	옮김	사람	world.World,entity.EntityTracker
-5535fa5bdab7	35679b04ec49	옮김	사람	world.World,entity.EntityTracker
+5535fa5bdab7	b3cb47d7636b	옮김	사람	world.World,entity.EntityTracker
 57b39b4cdddd	f6a9e861d049	옮김	사람	world.World,entity.EntityTracker
 5b5144965c21	69c95db553f7	옮김	사람	world.World,entity.EntityTracker
 5c5cc4d540cf	25bd3be3925b	옮김	사람	world.World,entity.EntityTracker
@@ -771,42 +944,91 @@ ffbc26b66e59	784f578c7c71	옮김	사람	world.World
 6b5e5e72cfea	5d9e3c70c22a	옮김	사람	world.World,entity.EntityTracker
 71297b68ba5d	0a58928d1b0d	옮김	사람	world.World,entity.EntityTracker
 8145ef5048cb	b4e18b32b557	옮김	사람	world.World,entity.EntityTracker
-9494e5de9924	8235a8c22970	옮김	사람	world.World,entity.EntityTracker
+87c8701a69a7	cd2b11c07087	옮김	사람	world.World,entity.EntityTracker
+8abb6a4ce7f1	5252894ec12e	옮김	사람	world.World,entity.EntityTracker
+9494e5de9924	11b2cabfd1a2	옮김	사람	world.World,entity.EntityTracker
+9615cd60c59a	ed38a17887b2	옮김	사람	world.World,entity.EntityTracker
 97fe777e1b16	6c27fa42a5b2	옮김	사람	world.World,entity.EntityTracker
 993dcc32c53a	7f6fa2705e6c	옮김	사람	world.World,entity.EntityTracker
-9a6861cb69af	3ddceefe5f51	옮김	사람	world.World,entity.EntityTracker
+996ca70d150b	370b99ac5650	옮김	사람	world.World,entity.EntityTracker
+9a6861cb69af	f98e65ade714	옮김	사람	world.World,entity.EntityTracker
 9c692edfe234	6de14af821bd	옮김	사람	world.World,entity.EntityTracker
 a7fc895e164f	5016745d101f	옮김	사람	world.World,entity.EntityTracker
 af10196950a5	bd5379134df2	옮김	사람	world.World,entity.EntityTracker
 b5b7daffd966	29dc59eea774	옮김	사람	world.World,entity.EntityTracker
+bee3d0dd24dc	2beca6a55a08	옮김	사람	world.World,entity.EntityTracker
+c165ab03b4f4	66bcc90416cc	옮김	사람	world.World,entity.EntityTracker
 c32d80c6f155	4ec1116e3575	옮김	사람	world.World,entity.EntityTracker
+e640a886a1ae	b7fcd8fefc5a	옮김	사람	world.World,entity.EntityTracker
 e72d591390ab	89faf4eea3ba	옮김	사람	world.World,entity.EntityTracker
+e9729f41d68c	a4143da1fc58	옮김	사람	world.World,entity.EntityTracker
 f3e052e03b31	64c8365abb29	옮김	사람	world.World,entity.EntityTracker
 f579ac5f79c9	eb09a0bd8be7	옮김	사람	world.World,entity.EntityTracker
 f5dea74b2bae	f5cd07c40f36	옮김	사람	world.World,entity.EntityTracker
-fa05e4f8a4eb	99e56a77af1c	옮김	사람	world.World,entity.EntityTracker
+fa05e4f8a4eb	dee970afe435	옮김	사람	world.World,entity.EntityTracker
+fb318844339c	f52c0c8c36fc	옮김	사람	world.World,entity.EntityTracker
+02c540b1e2c2	3d836552b532	옮김	사람	world.World,world.Region
 05f7d60beaaf	ebc8ca08b278	옮김	사람	world.World,world.Region
+08cf75fb0b42	4910b2f22f70	옮김	사람	world.World,world.Region
 08ff388bf712	5312fc71d021	옮김	사람	world.World,world.Region
+29c7f3304e54	1304406b6517	옮김	사람	world.World,world.Region
 2bd0193725c0	c7331865c4cf	옮김	사람	world.World,world.Region
 2fabb9933882	de31512b0947	옮김	사람	world.World,world.Region
-3125421355ab	90153c67db12	옮김	사람	world.World,world.Region
+3125421355ab	67919541c1da	옮김	사람	world.World,world.Region
 323e20ddde6f	53342ef1ab23	옮김	사람	world.World,world.Region
 343dac0bcccb	d476a58209a7	옮김	사람	world.World,world.Region
-4bba4926f16b	029a2ab865d2	옮김	사람	world.World,world.Region
+5aa50231f577	f83e4d5ca945	옮김	사람	world.World,world.Region
 5c0a3a1798b4	36e42831e505	옮김	사람	world.World,world.Region
+5db2ca4f2128	0dddce694949	옮김	사람	world.World,world.Region
 6305d4189a9c	f8c4c523e51e	옮김	사람	world.World,world.Region
 6f4349c09e3b	585daf79600a	옮김	사람	world.World,world.Region
+73ba3f0301ce	b072294ab0be	옮김	사람	world.World,world.Region
+7b65c1d5360c	c500cf7847e3	옮김	사람	world.World,world.Region
 8519de795e26	73dbe2383ffe	옮김	사람	world.World,world.Region
-9eeaaa72aedb	f09dfe83956a	옮김	사람	world.World,world.Region
-b4d1b7b92fcf	a4083b17f76d	옮김	사람	world.World,world.Region
+8727f6029c59	6a35a484545e	옮김	사람	world.World,world.Region
+9eeaaa72aedb	14649e63c4d1	옮김	사람	world.World,world.Region
+a2e16e6cad62	8229815fefb7	옮김	사람	world.World,world.Region
+a52e88d3f4c2	a9859d34b5b7	옮김	사람	world.World,world.Region
+a56a9de02dfe	ec2f04ca103c	옮김	사람	world.World,world.Region
+b4d1b7b92fcf	d5d788d39d70	옮김	사람	world.World,world.Region
 b5b6899eff76	56e73fc25b57	옮김	사람	world.World,world.Region
-bb9caf03e403	efa27747b915	옮김	사람	world.World,world.Region
+bb9caf03e403	83cc40b31c4f	옮김	사람	world.World,world.Region
 c5f478194775	8547c9b1093d	옮김	사람	world.World,world.Region
 c61e8f5157a2	1b748a201ba3	옮김	사람	world.World,world.Region
+d76ccab64ff3	c3bad27fbea7	옮김	사람	world.World,world.Region
 e2946fdbd5b1	6ef48bf0f624	옮김	사람	world.World,world.Region
+ed0d783e9f86	557f1dc480f0	옮김	사람	world.World,world.Region
+ff6a6023392d	f90280456020	옮김	사람	world.World,world.Region
+05f8c4af8f39	6a42da6a6bc2	옮김	사람	world.WorldBorder
+27ffe43d4ea1	39a72db85fbb	옮김	사람	world.WorldBorder
+371f1664710b	a9215b28d6dd	옮김	사람	world.WorldBorder
+42771d481426	e5042337d25a	옮김	사람	world.WorldBorder
+482900606418	231f6fc93c4b	옮김	사람	world.WorldBorder
+550567eddf4c	32946751a67e	옮김	사람	world.WorldBorder
+56ea983700f9	0cdb028a4505	옮김	사람	world.WorldBorder
+7b410e72ebf5	28755ea9fbaa	옮김	사람	world.WorldBorder
+7ccb1eff3ebe	f42f78362918	옮김	사람	world.WorldBorder
+845f528301f8	dd5332276dfd	옮김	사람	world.WorldBorder
+b8a4836889ce	c18ebc805216	옮김	사람	world.WorldBorder
+d49acc27f930	edffdca691e6	옮김	사람	world.WorldBorder
+ea59ca9d1183	94971b26b589	옮김	사람	world.WorldBorder
+fe7c0af46761	10fd901e7a30	옮김	사람	world.WorldBorder
 8d7dff5ac896	0e627057d22f	옮김	사람	world.WorldBorder#clampToBounds
 a39782991d80	4e0a2bb9f2ec	옮김	사람	world.WorldBorder#clampToBounds
 dc4b9266f679	0db814250a3a	옮김	사람	world.WorldBorder#clampToBounds
+154b582e3c17	53ff845780a6	옮김	사람	world.WorldBorder,world.storage.BorderData
+18fbbfdc5cb8	8d59472ddaa1	옮김	사람	world.WorldBorder,world.storage.BorderData
+1c19cf81e5d0	87a1c7c68189	옮김	사람	world.WorldBorder,world.storage.BorderData
+320569417271	d431bbb61784	옮김	사람	world.WorldBorder,world.storage.BorderData
+4431c9e80633	d2f1db510b1b	옮김	사람	world.WorldBorder,world.storage.BorderData
+4c6c86fc2ada	bdc85653cc39	옮김	사람	world.WorldBorder,world.storage.BorderData
+4d228e4da813	97f5c9690ddc	옮김	사람	world.WorldBorder,world.storage.BorderData
+55704ae0490a	04b2e8227dfe	옮김	사람	world.WorldBorder,world.storage.BorderData
+5bd37321cf60	0cdb028a4505	옮김	사람	world.WorldBorder,world.storage.BorderData
+962140e478f7	200b838ca134	옮김	사람	world.WorldBorder,world.storage.BorderData
+c11ad4ef712e	6525cabe5d9c	옮김	사람	world.WorldBorder,world.storage.BorderData
+ca5a11ede6c2	59064ceb98ff	옮김	사람	world.WorldBorder,world.storage.BorderData
+e3730d8bad5c	71bdfa04361e	옮김	사람	world.WorldBorder,world.storage.BorderData
 061b85c6a9e8	198a28831996	옮김	사람	world.anvil.AnvilChunkCodec
 099698a3bae0	7602e49c39bc	옮김	사람	world.anvil.AnvilChunkCodec
 1131782ae143	d56ef9733c3c	옮김	사람	world.anvil.AnvilChunkCodec
@@ -818,29 +1040,32 @@ dc4b9266f679	0db814250a3a	옮김	사람	world.WorldBorder#clampToBounds
 3f286399dcfd	aed44431d078	옮김	사람	world.anvil.AnvilChunkCodec
 409334122a33	4f1098fb2d63	옮김	사람	world.anvil.AnvilChunkCodec
 426238a595c3	b763d5d64d10	옮김	사람	world.anvil.AnvilChunkCodec
-429bbe026d60	40d6ce33ad22	옮김	사람	world.anvil.AnvilChunkCodec
 5c86944a5768	2db6fcb96c49	옮김	사람	world.anvil.AnvilChunkCodec
 61bbe38623e7	cbec5569e833	옮김	사람	world.anvil.AnvilChunkCodec
 6a9b4baef52e	4f05186e3eb4	옮김	사람	world.anvil.AnvilChunkCodec
 7cc70041d8d9	1f22aed03da9	옮김	사람	world.anvil.AnvilChunkCodec
+81b340abcb00	ad3d304e372b	옮김	사람	world.anvil.AnvilChunkCodec
 8c2c7c1c87bf	c2c2d78eb77c	옮김	사람	world.anvil.AnvilChunkCodec
 8d4d38a0e5ad	0976b4318706	옮김	사람	world.anvil.AnvilChunkCodec
+90f9456af968	3befdbf2dfb4	옮김	사람	world.anvil.AnvilChunkCodec
 912c1d2483c1	068f2a3f99ca	옮김	사람	world.anvil.AnvilChunkCodec
 a3defff38818	113a2645a345	옮김	사람	world.anvil.AnvilChunkCodec
+a5247c2b8e6b	d25b561af1ba	옮김	사람	world.anvil.AnvilChunkCodec
 a7e03b8f2aeb	65c3e7b39d85	옮김	사람	world.anvil.AnvilChunkCodec
-a803e374ebe3	27a1df8b8ee6	옮김	사람	world.anvil.AnvilChunkCodec
+a803e374ebe3	441eafc4213b	옮김	사람	world.anvil.AnvilChunkCodec
 aa57c253b9cb	150d53d4ef70	옮김	사람	world.anvil.AnvilChunkCodec
 ae670485a98d	2983895bb15d	옮김	사람	world.anvil.AnvilChunkCodec
 b332c6b6ba1b	875472049bdf	옮김	사람	world.anvil.AnvilChunkCodec
-b52b7c4a1a36	e3b26dda0e25	옮김	사람	world.anvil.AnvilChunkCodec
 bef3346f30d7	f31f1ae6d799	옮김	사람	world.anvil.AnvilChunkCodec
-bf01a0b2658e	ad5bb8658718	옮김	사람	world.anvil.AnvilChunkCodec
+bf01a0b2658e	10a72fc56670	옮김	사람	world.anvil.AnvilChunkCodec
+c029fcc85705	99488cbefbc2	옮김	사람	world.anvil.AnvilChunkCodec
 c168193453e0	5e87271fbb23	옮김	사람	world.anvil.AnvilChunkCodec
 c1a1e7731b21	85f710a553e5	옮김	사람	world.anvil.AnvilChunkCodec
-c1b2b806cb59	3de7cb90b0bb	옮김	사람	world.anvil.AnvilChunkCodec
+c1b2b806cb59	b39cb2e8d8a3	옮김	사람	world.anvil.AnvilChunkCodec
 c4d122bc8c9b	08e7fe36da3a	옮김	사람	world.anvil.AnvilChunkCodec
 c9e06fb02f83	492b464a8fb9	옮김	사람	world.anvil.AnvilChunkCodec
 cb5db76a54a5	1cfc7d9a1f18	옮김	사람	world.anvil.AnvilChunkCodec
+cb9fbcdc8d7f	2f5e185fb07f	옮김	사람	world.anvil.AnvilChunkCodec
 cc67d4aa017a	319ac057d5c0	옮김	사람	world.anvil.AnvilChunkCodec
 cecf483efa29	0b6d8593b441	옮김	사람	world.anvil.AnvilChunkCodec
 d3b6d0aa1184	3dadf61d27a4	옮김	사람	world.anvil.AnvilChunkCodec
@@ -873,21 +1098,41 @@ f2b476cad5f2	3a694de51940	옮김	사람	world.anvil.RegionFileStore
 96f5720380e8	7cbc1702ff28	옮김	사람	world.gameevent.VibrationSystem
 a1b569ec37ae	5ca8f5ac4be0	옮김	사람	world.gen.BiomeLocator#findClosestBiome3d
 ddd7091c92a6	d53cdcbf204e	옮김	사람	world.gen.DebugWorldSource
-80de452392e9	ff4b5cd58a27	옮김	사람	world.gen.NoiseBasedAquifer#computeSubstance
-aa597940909a	254fbf5275f9	옮김	사람	world.gen.NoiseChunk#<init>
+268c3d9ec2f5	bf4db7bb1055	옮김	사람	world.gen.NoiseBasedAquifer
+3a4eba6aac07	51eec16cb64d	옮김	사람	world.gen.NoiseBasedAquifer
+5d5d9a5f07ff	c5736ff4f90f	옮김	사람	world.gen.NoiseBasedAquifer
+681fec15edcb	e887cf0dbfa6	옮김	사람	world.gen.NoiseBasedAquifer
+812ed40de048	ed2c27bc7c08	옮김	사람	world.gen.NoiseBasedAquifer
+9004c7a1b52d	31e0a82e3268	옮김	사람	world.gen.NoiseBasedAquifer
+98d6ff92eba6	51eec16cb64d	옮김	사람	world.gen.NoiseBasedAquifer
+bc290072a32b	ffae835df1a9	옮김	사람	world.gen.NoiseBasedAquifer
+df62d039e5f3	c169a877709a	옮김	사람	world.gen.NoiseBasedAquifer
+dfc97e14b5da	ffae835df1a9	옮김	사람	world.gen.NoiseBasedAquifer
+e69aeee2d72b	d05e7def8627	옮김	사람	world.gen.NoiseBasedAquifer
+80de452392e9	deacea5297c3	옮김	사람	world.gen.NoiseBasedAquifer#computeSubstance
+27e76fdf3f43	faf60e57d170	옮김	사람	world.gen.NoiseChunk
+3cda8cde522a	f67fe0e4b286	옮김	사람	world.gen.NoiseChunk
+8c202266a917	293e759b4292	옮김	사람	world.gen.NoiseChunk
+f0ed40360c49	e7018adf07ba	옮김	사람	world.gen.NoiseChunk
+f0fde8c8c7cb	db681c1dfef3	옮김	사람	world.gen.NoiseChunk
+aa597940909a	8ca1f3a9a13b	옮김	사람	world.gen.NoiseChunk#<init>
 ec80e1dd31a1	4b06ab30ede8	옮김	사람	world.gen.NoiseChunk#selectCellYZ
 b4350928499d	1cc749eb9156	옮김	사람	world.gen.NoiseChunk#updateForX
 343b8a68b93f	195f9382b48e	옮김	사람	world.gen.NoiseChunk#updateForY
 559fe850e56b	83a2402afea5	옮김	사람	world.gen.NoiseChunk#updateForZ
+6afa5a73cd3d	f798938517bf	옮김	사람	world.gen.NoiseRouter
+a6b5aef80a8f	9c588940f35b	옮김	사람	world.gen.NoiseRouter
+ac63fe8a5c70	c52c3d228599	옮김	사람	world.gen.NoiseRouter
+d431ec4ab789	c719de66f26b	옮김	사람	world.gen.NoiseRouter
 c98a09c0b114	8a1d41dd87c5	옮김	사람	world.gen.NoiseSettings#clampTo
 1ff5b5d5c474	e31ffccc8ce9	옮김	사람	world.gen.NoiseWorldSource
 5299fcebc4fb	ef4518d2c171	옮김	사람	world.gen.NoiseWorldSource
 7c4dcf9ecf19	0e5ae57f9a4a	옮김	사람	world.gen.NoiseWorldSource
 aa5345162a78	bd105d574bf5	옮김	사람	world.gen.NoiseWorldSource
-c9cdd50046fa	2efd7664e700	옮김	사람	world.gen.NoiseWorldSource
+c9cdd50046fa	55fc6e9cdf7e	옮김	사람	world.gen.NoiseWorldSource
 d5c91fceb2be	d9df7ecf58ea	옮김	사람	world.gen.NoiseWorldSource
 f776a086c097	3c3b42904a94	옮김	사람	world.gen.NoiseWorldSource
-5b600c8f673d	778113927406	옮김	사람	world.gen.NoiseWorldSource#applyCarvers
+5b600c8f673d	9a625b9a32dc	옮김	사람	world.gen.NoiseWorldSource#applyCarvers
 f4e7e75fa187	6ac9dc1b0f05	옮김	사람	world.gen.NoiseWorldSource#spawnsOriginalMobs
 2c794915a092	9a5135c4b1fb	옮김	사람	world.gen.OreVeinifier
 bf9e23a87fd8	1adb4304d5a7	옮김	사람	world.gen.OreVeinifier
@@ -900,6 +1145,8 @@ d7934f0cffcf	15ed04b8d124	옮김	사람	world.gen.OreVeinifier
 c1408145ea4c	d53cdcbf204e	옮김	사람	world.gen.SuperflatWorldSource
 c7acbc3f2576	dbdbe70d59d8	옮김	사람	world.gen.SuperflatWorldSource
 e6f15ca0d351	006f48cfe3f3	옮김	사람	world.gen.SuperflatWorldSource
+4fa1ccd42459	14a2491fab2c	옮김	사람	world.gen.WorldLocate
+73fcba516f82	ca5a17982885	옮김	사람	world.gen.carver.CarverConfig
 27fd7a194e56	008bfece9b7e	옮김	사람	world.gen.carver.CaveWorldCarver
 52bc7dc0674a	1a0a39c2dde9	옮김	사람	world.gen.carver.HeightProvider
 84fb8762fe10	6ebf394aa5a6	옮김	사람	world.gen.carver.HeightProvider
@@ -915,8 +1162,28 @@ f159b405a30d	1b87b6f4fc07	옮김	사람	world.gen.carver.OverworldCarvers
 f614ef42dd0c	f6736e6b2c1b	옮김	사람	world.gen.carver.OverworldCarvers
 f99601af17d5	c495307c85e4	옮김	사람	world.gen.carver.OverworldCarvers
 be5c9660735d	b0790c1c111f	옮김	사람	world.gen.carver.WorldCarver#carveBlock
+1db9a5a46086	f50b7fb76781	옮김	사람	world.gen.df.DensityFunctions
+1f78f25cae67	ac31ae8770e7	옮김	사람	world.gen.df.DensityFunctions
+3278ae8c5194	cb6048b78393	옮김	사람	world.gen.df.DensityFunctions
+385914c19849	f73cbd03731b	옮김	사람	world.gen.df.DensityFunctions
+70db1c44befd	4be053acb783	옮김	사람	world.gen.df.DensityFunctions
+827ae4fef399	72e44b4ba9ad	옮김	사람	world.gen.df.DensityFunctions
+8567e4747d99	57016168c249	옮김	사람	world.gen.df.DensityFunctions
+8c124dbf5125	0041867cc86f	옮김	사람	world.gen.df.DensityFunctions
+9e0c3c5d7842	32b3547a4998	옮김	사람	world.gen.df.DensityFunctions
+a67ec0c95414	8f40198f49f4	옮김	사람	world.gen.df.DensityFunctions
+b6378aedd0c2	7b5952b82a9e	옮김	사람	world.gen.df.DensityFunctions
+c62679f6c4a9	fa1c56f69819	옮김	사람	world.gen.df.DensityFunctions
+c9af836bd568	eefda8706950	옮김	사람	world.gen.df.DensityFunctions
+d61792bc1533	7f1a28c3919a	옮김	사람	world.gen.df.DensityFunctions
+e51ad7fb0e53	3e4bc130253c	옮김	사람	world.gen.df.DensityFunctions
+eca432daf43c	9a5548217ac6	옮김	사람	world.gen.df.DensityFunctions
+f6d46eb25d2a	06b13f8c75a5	옮김	사람	world.gen.df.DensityFunctions
+ccced98c1455	515947781d6e	옮김	사람	world.gen.df.DensityFunctions,world.gen.df.DensityFunctionParser
+d1de2edd962c	f99955649abe	옮김	사람	world.gen.df.DensityFunctions,world.gen.df.DensityFunctionParser
 05463122ed67	94d18f3ceaca	옮김	사람	world.gen.feature.BasaltFeatures$Columns#findAir
 673975ec5710	d0cd6667ab5b	옮김	이름	world.gen.feature.BasaltFeatures$Columns#findSurface
+0b49849eea5c	b8c5d9288aa0	옮김	사람	world.gen.feature.BiomeFeatureData
 1893aca302b5	59de7d07cb74	옮김	사람	world.gen.feature.BiomeFeatureData
 53c0f0cef71b	bfff8f77d2be	옮김	사람	world.gen.feature.BiomeFeatureData
 61261374d164	c57edf5fe1b1	옮김	사람	world.gen.feature.BiomeFeatureData
@@ -943,7 +1210,7 @@ e1bd6d945aca	bb4392b1ba9a	옮김	사람	world.gen.feature.FallenTreeFeature
 f5f8c27a6ac3	2eaf48b1ba28	옮김	사람	world.gen.feature.FallenTreeFeature
 f8da6e52313a	962745abdd37	옮김	사람	world.gen.feature.FallenTreeFeature
 fa4ef71e1680	7fbcf545c061	옮김	사람	world.gen.feature.FallenTreeFeature
-2fde032c33a7	d63ea3e6c274	옮김	주석	world.gen.feature.FeaturePlacer#decorate
+2fde032c33a7	f4dcfe53e514	옮김	사람	world.gen.feature.FeaturePlacer#decorate
 161fa66d3bc6	5f04ef7bf748	옮김	사람	world.gen.feature.FeatureWorldView
 a19c3d488c1b	d517aac543b3	옮김	사람	world.gen.feature.FeatureWorldView
 bea5f6f3e8c0	d53cdcbf204e	옮김	사람	world.gen.feature.FeatureWorldView
@@ -1011,7 +1278,9 @@ eb6555a48287	6fbe16773039	옮김	사람	world.gen.feature.decorator.PaleMossDeco
 f486a9e7442e	391e8b3c67a8	옮김	사람	world.gen.feature.trunk.DarkOakTrunkPlacer
 0c9ba9d525bc	f74aaa72f751	옮김	사람	world.gen.pipeline.ChunkPipeline
 1e164eb49e5a	ed28f55a583b	옮김	사람	world.gen.pipeline.ChunkPipeline
+1e44b212803c	124ead97cd4b	옮김	사람	world.gen.pipeline.ChunkPipeline
 1f33faeaa36a	d18c0d9affcf	옮김	사람	world.gen.pipeline.ChunkPipeline
+1fda237dfd4b	5c1d846f60dd	옮김	사람	world.gen.pipeline.ChunkPipeline
 329eac864a95	a3e798e4a78a	옮김	사람	world.gen.pipeline.ChunkPipeline
 3aa2e6cc749b	116db4c43ebb	옮김	사람	world.gen.pipeline.ChunkPipeline
 709f91d5f31c	f15cf936fb18	옮김	사람	world.gen.pipeline.ChunkPipeline
@@ -1038,11 +1307,17 @@ f387bfe7f5a7	7317a9c67a26	옮김	사람	world.gen.pipeline.ChunkPipeline#postPro
 81e6068455c1	53854cb0a48a	옮김	사람	world.gen.pipeline.ProtoColumn
 99cefc1b5ac3	53507f0fe3a2	옮김	사람	world.gen.pipeline.ProtoColumn
 b1a0c9189720	548986f4a13a	옮김	사람	world.gen.pipeline.ProtoColumn
-bea5f5ce4daf	0d3c7a0b0892	옮김	사람	world.gen.pipeline.ProtoColumn
+bea5f5ce4daf	fc13801f00b8	옮김	사람	world.gen.pipeline.ProtoColumn
 c84c2af2a161	492b464a8fb9	옮김	사람	world.gen.pipeline.ProtoColumn
 d789fb17b3e7	80a436081ceb	옮김	사람	world.gen.pipeline.ProtoColumn
 d8123d7cc99b	9e6f735b81e9	옮김	사람	world.gen.pipeline.ProtoColumn
 d95c85c8c98d	306eda4984fc	옮김	사람	world.gen.pipeline.ProtoColumn
+0f47ac5d3405	a0ca9de13d65	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
+72a821f3d687	48b22f31bdf9	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
+ae5e657c6ca5	4798a94e3cdf	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
+b53559a7500d	22904b523687	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
+c8bc2e0e9495	91fd2287f329	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
+cb83770f65b6	75be3b0dac7c	옮김	사람	world.gen.structure.Beardifier,world.gen.NoiseChunk
 e3eccc2d5fcf	223627644357	옮김	이름	world.gen.structure.BuriedTreasureStructure$Piece#postProcess
 d67c168e14a2	eb216a9e8863	옮김	사람	world.gen.structure.ChunkStructures#parseStart
 fc458ec90c80	fa1701ba30a9	옮김	주석	world.gen.structure.ChunkStructures#startNbt
@@ -1071,22 +1346,34 @@ f229ef241968	5738fc09c0ae	옮김	사람	world.gen.structure.JigsawPools
 093a8a1b6bf7	0860be9b408a	옮김	사람	world.gen.structure.JigsawStructure
 0a672f3ba0ea	98d5baf97918	옮김	사람	world.gen.structure.JigsawStructure
 11e0bdee3554	501c00d3fdbf	옮김	사람	world.gen.structure.JigsawStructure
+1c85f0295dc9	e67168b15758	옮김	사람	world.gen.structure.JigsawStructure
 43ea9df74266	99c0e55d682f	옮김	사람	world.gen.structure.JigsawStructure
 4b2bd7aea223	38fbe9cdb2d3	옮김	사람	world.gen.structure.JigsawStructure
+514a7fdc999f	49dcdcb91ea7	옮김	사람	world.gen.structure.JigsawStructure
 55aeb3823547	039c5a52fbfa	옮김	사람	world.gen.structure.JigsawStructure
+5e8ca424f49f	33e2eae79e82	옮김	사람	world.gen.structure.JigsawStructure
+6c7aab0b7259	e2b7eb3a4642	옮김	사람	world.gen.structure.JigsawStructure
+738bcd916b07	bbbf54a970bc	옮김	사람	world.gen.structure.JigsawStructure
 79fbe77545af	0cadc139acd7	옮김	사람	world.gen.structure.JigsawStructure
 7fae893ced5f	4adc3aa1b3b7	옮김	사람	world.gen.structure.JigsawStructure
 8f3d427ec49a	30055aace629	옮김	사람	world.gen.structure.JigsawStructure
 ad6e38f8b312	edb370ad2015	옮김	사람	world.gen.structure.JigsawStructure
 bf6110568026	cce87093f396	옮김	사람	world.gen.structure.JigsawStructure
 c0787d60954d	a57c875c6476	옮김	사람	world.gen.structure.JigsawStructure
+c9070d052c55	34b67d30b0b5	옮김	사람	world.gen.structure.JigsawStructure
 c947a8e13427	ce9d49621a4d	옮김	사람	world.gen.structure.JigsawStructure
 d56d8caecb68	d65bfdfc8b04	옮김	사람	world.gen.structure.JigsawStructure
 df040a754fbe	28784e2238cb	옮김	사람	world.gen.structure.JigsawStructure
+e5942660494e	dd102e2e0afc	옮김	사람	world.gen.structure.JigsawStructure
+e9614aad9812	839bb2f48830	옮김	사람	world.gen.structure.JigsawStructure
 ea43ee115495	2a012cb8c535	옮김	사람	world.gen.structure.JigsawStructure
 eaf11531c3a7	77b0b5202808	옮김	사람	world.gen.structure.JigsawStructure
+eec8cf3b75f7	697815d1584e	옮김	사람	world.gen.structure.JigsawStructure
+fa5dfb4e2b6a	daf15bfe1566	옮김	사람	world.gen.structure.JigsawStructure
+fd03f5735f13	9f38d50b0c90	옮김	사람	world.gen.structure.JigsawStructure
 34049be47ca3	fa28912ef5c5	옮김	사람	world.gen.structure.JigsawStructure#addPieces
 7358b887a8c9	4c7b69cef0c7	옮김	사람	world.gen.structure.JigsawStructure#addPieces
+bded912b155a	da79359dfda1	옮김	사람	world.gen.structure.JigsawStructure#addPieces
 e86187d6ce19	1d291a74c4dc	옮김	사람	world.gen.structure.JigsawStructure#addPieces
 9c8d34f233e0	8c0e5fcc4ca4	옮김	사람	world.gen.structure.JungleTempleStructure
 072c5c1c21ff	2421c51fe53b	옮김	사람	world.gen.structure.MineshaftStructure
@@ -1095,8 +1382,9 @@ e86187d6ce19	1d291a74c4dc	옮김	사람	world.gen.structure.JigsawStructure#addP
 646d883f25b5	06561dd74fe3	옮김	사람	world.gen.structure.MineshaftStructure
 7d03602ce460	d9f77ab61954	옮김	사람	world.gen.structure.MineshaftStructure
 a0478a315b90	ded2e7544855	옮김	사람	world.gen.structure.MineshaftStructure
+e335a3146361	1f9e90b1afc9	옮김	사람	world.gen.structure.MineshaftStructure
 a8d40431747a	b9387662febd	옮김	사람	world.gen.structure.MineshaftStructure$Corridor#createMinecartChest
-05fc033b1aa6	852a5f5c8b09	옮김	사람	world.gen.structure.MineshaftStructure$Corridor#fillPillarDownOrChainUp
+05fc033b1aa6	684acd097fb6	옮김	사람	world.gen.structure.MineshaftStructure$Corridor#fillPillarDownOrChainUp
 e2108526d7d4	02647f02dc80	옮김	사람	world.gen.structure.MineshaftStructure$Corridor#postProcess
 c4f8bdacebe1	69940e43a810	옮김	사람	world.gen.structure.MineshaftStructure$Crossing#saveAdditional
 4c121015d782	bfb9e7ce2571	옮김	사람	world.gen.structure.NetherFortressStructure
@@ -1139,7 +1427,7 @@ eaccb232a3e8	7a265892f382	옮김	사람	world.gen.structure.StrongholdStructure$
 b8d442ee2cfc	f70ecd736bc9	옮김	사람	world.gen.structure.StrongholdStructure$SmallDoorType#<clinit>
 da7e1e4ae297	92a7f4cace95	옮김	사람	world.gen.structure.StrongholdStructure$StairsDown#<init>
 e10e13e3ea3e	3243a7a450f9	옮김	사람	world.gen.structure.StrongholdStructure$Straight#<init>
-341d687aa03f	f806188cf679	옮김	사람	world.gen.structure.StructureEngine
+341d687aa03f	57158008dee0	옮김	사람	world.gen.structure.StructureEngine
 6dec0a90fd4f	093223b29bae	옮김	사람	world.gen.structure.StructureEngine
 fac3086385ba	76bf99b5e69f	옮김	사람	world.gen.structure.StructureEngine
 82c4c1e9c485	5e410d05c4f3	옮김	사람	world.gen.structure.StructureLocator
@@ -1164,6 +1452,11 @@ d0f022b5bf7d	972d396a69dd	옮김	이름	world.gen.structure.WoodlandMansionStruc
 9338cb9c545b	5ef63e172961	옮김	사람	world.gen.structure.WoodlandMansionStructure$Piece#handleDataMarker
 5dce95d1ec48	d0445adb5eb1	옮김	사람	world.gen.structure.template.ProcessorLists
 6b87d6579d6a	a104645f2cdd	옮김	사람	world.gen.structure.template.ProcessorLists
+60ce09389176	a5a92df2463d	옮김	사람	world.gen.structure.template.Processors
+7f1000993244	8fccdab36414	옮김	사람	world.gen.structure.template.Processors
+d6a5c8f6dc96	530548b03ab0	옮김	사람	world.gen.structure.template.Processors
+dba4b4043ba9	56b7c28566c5	옮김	사람	world.gen.structure.template.Processors
+ecaf1607ff4d	a7cd66ecd2a0	옮김	사람	world.gen.structure.template.Processors
 1247dc457e0f	ba53c9834e78	옮김	사람	world.gen.structure.template.StructureTemplate
 274da9401633	f37c7665cab0	옮김	사람	world.gen.structure.template.StructureTemplate
 30df200571da	f67cbe062086	옮김	사람	world.gen.structure.template.StructureTemplate
@@ -1184,6 +1477,8 @@ fb7556d08b2f	e5621514d891	옮김	사람	world.gen.structure.template.StructureTe
 50c887245890	c173445dfaf0	옮김	사람	world.gen.structure.template.StructureTemplate#load
 e554c599a5bc	bd9c8a6c2bfe	옮김	사람	world.gen.structure.template.StructureTemplate#loadPalette
 7d20b6ee2f3b	675e371dcaf6	옮김	주석	world.gen.structure.template.TemplatePlacer#addEntities
+d2d275cb8a2c	584e49723aab	옮김	사람	world.gen.structure.template.TemplatePlacer#addEntities
+7b653b13d211	57b633ab2adc	옮김	사람	world.gen.structure.template.TemplatePlacer,entity.LivingEntity
 4fe0a7906aa3	118abb94af19	옮김	사람	world.gen.surface.SurfaceContext
 14941e18eaeb	f9d4877500aa	옮김	사람	world.gen.surface.SurfaceSystem
 177479c04dd2	81e21e4d9373	옮김	사람	world.gen.surface.SurfaceSystem
@@ -1202,6 +1497,7 @@ cf3313f5bebd	dfe267f95008	옮김	사람	world.gen.surface.SurfaceSystem#frozenOc
 8ff891b162e8	a1467aba5ee6	옮김	사람	world.poi.PoiManager
 91f8e68df6c2	5694130b03cc	옮김	사람	world.poi.PoiManager
 ae8507d1d90a	1d355f70e97e	옮김	사람	world.poi.PoiManager
+b6d30b0f97b6	538fc9bc050e	옮김	사람	world.poi.PoiManager
 d0b56bb03efa	d8bfc46d5414	옮김	사람	world.poi.PoiManager
 d3c7cd030b6a	59ffbb7066ed	옮김	사람	world.poi.PoiManager
 d841831189b9	cb466d85e2fb	옮김	사람	world.poi.PoiManager
@@ -1210,11 +1506,31 @@ e01ad0a1b00d	9abddf5ae3e8	옮김	사람	world.poi.PoiManager
 ee003d245df9	523ca235fd1d	옮김	사람	world.poi.PoiManager
 eebd7ab325d9	75de0f162b2d	옮김	사람	world.poi.PoiManager
 efc80178c0d8	67bdb6816621	옮김	사람	world.poi.PoiManager
+12f6f9328608	12df58539925	옮김	사람	world.storage.LevelData
+160535d59c36	cf0732ab033a	옮김	사람	world.storage.LevelData
+389cfc916ae8	f11120d3385c	옮김	사람	world.storage.LevelData
 518930c13beb	9886c3426de1	옮김	사람	world.storage.LevelData
+5dd381521f2d	e9dd50749a0e	옮김	사람	world.storage.LevelData
+6a8ce08667f5	d53cdcbf204e	옮김	사람	world.storage.LevelData
+6b915f20d65c	ee507fb27ef9	옮김	사람	world.storage.LevelData
+9f31a0098fcd	691006b7170c	옮김	사람	world.storage.LevelData
 a185a15cff46	8ce226822d75	옮김	사람	world.storage.LevelData
 a2759fdfb1e7	6c62ea4c10e7	옮김	사람	world.storage.LevelData
+be2729158e6a	f178d2a42956	옮김	사람	world.storage.LevelData
 c3157137e93b	5501601fe5e3	옮김	사람	world.storage.LevelData
+ce8b759d1aa6	f351007e0698	옮김	사람	world.storage.LevelData
+da963f83d0df	d2c1b2d6cd1e	옮김	사람	world.storage.LevelData
+db986f474d66	518dcaa53bda	옮김	사람	world.storage.LevelData
+e2e0c5819670	36be7f39a208	옮김	사람	world.storage.LevelData
 e3dced6c9aac	ada815414730	옮김	사람	world.storage.LevelData
+0d380e9a909a	cf210362e33b	옮김	사람	world.storage.LevelData,ServerCore
+3d939014e898	97188722a2ed	옮김	사람	world.storage.LevelData,ServerCore
+4cf34155cbcc	3dd7dfc7efad	옮김	사람	world.storage.LevelData,ServerCore
+5866edc929b2	64a01f18498a	옮김	사람	world.storage.LevelData,ServerCore
+5d3acfedd9b7	c1d7f2912cbb	옮김	사람	world.storage.LevelData,ServerCore
+8976acf8f656	e7389e1947b4	옮김	사람	world.storage.LevelData,ServerCore
+8e0e4862c5dd	43646a4df72c	옮김	사람	world.storage.LevelData,ServerCore
+f99bfcbf0476	e2e6edfd252f	옮김	사람	world.storage.LevelData,ServerCore
 b35dde028e76	da905c1bd9d0	옮김	사람	world.storage.LevelStorage
 df6707949406	0d08e316771c	옮김	사람	world.storage.LevelStorage
 0a48fec1a3c2	b55c4eef4643	옮김	사람	world.storage.LevelStorage#upgrade
@@ -1222,15 +1538,22 @@ df6707949406	0d08e316771c	옮김	사람	world.storage.LevelStorage
 83e0e88f8a14	a3bf6f58f517	옮김	사람	world.storage.WorldPreset
 9d8bfa41c211	7082133088cd	옮김	사람	world.storage.WorldPreset
 009c7a3e7405	da742170f15e	표	사람	tables
+1bb848ef1601	a8a5d6855f1f	표	사람	tables
+494912f18970	d6d8e4b18c90	표	사람	tables
 4b9288847356	05bbbfeda232	표	사람	tables
+50fac6dd64c4	e45f7e6cc834	표	사람	tables
 67c83068dbc5	c5ef52c9d4ba	표	사람	tables
 6a466081b6ec	3823f8804d7f	표	사람	tables
 756c071be669	1c4441600643	표	사람	tables
 7a55d5680e21	f816f55e7bc2	표	사람	tables
+9754970e2ca0	d8e7921c1f80	표	사람	tables
 9b787090984c	6cda4fedf512	표	사람	tables
 9b987b367add	bab9afe80391	표	사람	tables
 a9cae3f61145	fa85c17f5d24	표	사람	tables
+c40eb40b4852	a363da111511	표	사람	tables
+c9e2f04291e9	9634f35b6bba	표	사람	tables
 cc6c8174c7ec	5cf20734f250	표	사람	tables
+d857dc237826	3b051f5ddfca	표	사람	tables
 eafe73023a34	b7bbfab78c39	표	사람	tables
 08cc6ee87e7d	c4e64054ee35	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 162ab5d466fa	156ca8c143ec	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
@@ -1253,7 +1576,109 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+0599d86238a9	-	해당없음	사람	1.21.10 에서 사라져 정리함
+06e0eed41114	-	해당없음	사람	1.21.10 에서 사라져 정리함
+07e6af93930b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0a5cc1eab12a	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0d48ec276b70	-	해당없음	사람	1.21.10 에서 사라져 정리함
+0d4d42992944	-	해당없음	사람	1.21.10 에서 사라져 정리함
+12c84fb80869	-	해당없음	사람	1.21.10 에서 사라져 정리함
+14a8e5afa999	-	해당없음	사람	1.21.10 에서 사라져 정리함
+165082ee74dd	-	해당없음	사람	1.21.10 에서 사라져 정리함
+17d5f222d09c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+1bc09cdaf240	-	해당없음	사람	1.21.10 에서 사라져 정리함
+1cb733526fcb	-	해당없음	사람	1.21.10 에서 사라져 정리함
+233f1263f30c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+253fe5619d2f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+27807fee05e4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2b73a476292f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2cac6ac93afb	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2da4fbe63c70	-	해당없음	사람	1.21.10 에서 사라져 정리함
+2e09b37ae059	-	해당없음	사람	1.21.10 에서 사라져 정리함
+31086ab80d25	-	해당없음	사람	1.21.10 에서 사라져 정리함
+33ccfa9896ea	-	해당없음	사람	1.21.10 에서 사라져 정리함
+34b6ffbb6491	-	해당없음	사람	1.21.10 에서 사라져 정리함
+365e935b341d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3824899ef768	-	해당없음	사람	1.21.10 에서 사라져 정리함
+39a12ef6f809	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3abe746e3809	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3c1a58e60e83	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3d0a7d6b09da	-	해당없음	사람	1.21.10 에서 사라져 정리함
+3eddf862e041	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4140d8ce0dd3	-	해당없음	사람	1.21.10 에서 사라져 정리함
+42339c10315b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+429bbe026d60	-	해당없음	사람	1.21.10 에서 사라져 정리함
+45e120b1299a	-	해당없음	사람	1.21.10 에서 사라져 정리함
+46083243a350	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4647f2ccdc55	-	해당없음	사람	1.21.10 에서 사라져 정리함
+46ef290b3e3e	-	해당없음	사람	1.21.10 에서 사라져 정리함
+484cd958c498	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4aba05b8b299	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4b932db62cbe	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4bba4926f16b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4c2d8250bf24	-	해당없음	사람	1.21.10 에서 사라져 정리함
+4ec74bc1d1f5	-	해당없음	사람	1.21.10 에서 사라져 정리함
+54b8c0b8961b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+58f04f304a58	-	해당없음	사람	1.21.10 에서 사라져 정리함
+670d2f94d2b1	-	해당없음	사람	1.21.10 에서 사라져 정리함
+67a181f96008	-	해당없음	사람	1.21.10 에서 사라져 정리함
+68eec243d37b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+69b560d4fc97	-	해당없음	사람	1.21.10 에서 사라져 정리함
+6f1e97701fb5	-	해당없음	사람	1.21.10 에서 사라져 정리함
+6f71006ce23f	-	해당없음	사람	1.21.10 에서 사라져 정리함
+771ea1ae9686	-	해당없음	사람	1.21.10 에서 사라져 정리함
+77dcb24b003d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7996137199cb	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7b37040af7e0	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7dd9f30a596a	-	해당없음	사람	1.21.10 에서 사라져 정리함
+7f0fef79a7a3	-	해당없음	사람	1.21.10 에서 사라져 정리함
+8348d3087bf4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+83c76802256d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+84fabbe334fd	-	해당없음	사람	1.21.10 에서 사라져 정리함
+88105b23ba61	-	해당없음	사람	1.21.10 에서 사라져 정리함
+8a738ac9635b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+91a7b85a272e	-	해당없음	사람	1.21.10 에서 사라져 정리함
+933dbdd04cce	-	해당없음	사람	1.21.10 에서 사라져 정리함
+945c564fd671	-	해당없음	사람	1.21.10 에서 사라져 정리함
+994323ffe61e	-	해당없음	사람	1.21.10 에서 사라져 정리함
+99a47a019352	-	해당없음	사람	1.21.10 에서 사라져 정리함
+9ad2ca6f40ba	-	해당없음	사람	1.21.10 에서 사라져 정리함
+9bf0f91030f0	-	해당없음	사람	1.21.10 에서 사라져 정리함
+9c0c3c21f93b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+9f361e15a861	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a13e69be1a9d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a1b5f8448bc6	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a27271847598	-	해당없음	사람	1.21.10 에서 사라져 정리함
+a3a689cbccea	-	해당없음	사람	1.21.10 에서 사라져 정리함
+ab7e95a61c34	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b4aa51074503	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b52b7c4a1a36	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b655aef7e4fa	-	해당없음	사람	1.21.10 에서 사라져 정리함
+b86330a186e7	-	해당없음	사람	1.21.10 에서 사라져 정리함
+bd145b3cdca7	-	해당없음	사람	1.21.10 에서 사라져 정리함
+bd76a5c009b8	-	해당없음	사람	1.21.10 에서 사라져 정리함
+bdabf63cc277	-	해당없음	사람	1.21.10 에서 사라져 정리함
+c21fcb80a946	-	해당없음	사람	1.21.10 에서 사라져 정리함
+c75894b92284	-	해당없음	사람	1.21.10 에서 사라져 정리함
+cc1a3dc27790	-	해당없음	사람	1.21.10 에서 사라져 정리함
+cca489416a91	-	해당없음	사람	1.21.10 에서 사라져 정리함
+cce81159ce4d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+cea86ff75a0b	-	해당없음	사람	1.21.10 에서 사라져 정리함
+d265a69fb1a1	-	해당없음	사람	1.21.10 에서 사라져 정리함
+d2ea325b47af	-	해당없음	사람	1.21.10 에서 사라져 정리함
+dbba1e3535f6	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e17cb7f8dd4d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e26822cda8a6	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e4f9441d1fc0	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e572e4001f77	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e5a0006f73a4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e69dc92bf8fe	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e6eb2d6c78b4	-	해당없음	사람	1.21.10 에서 사라져 정리함
+e7c0c8ce0709	-	해당없음	사람	1.21.10 에서 사라져 정리함
 f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f3d8861caec5	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f5685a23c22d	-	해당없음	사람	1.21.10 에서 사라져 정리함
+f6983947f3a0	-	해당없음	사람	1.21.10 에서 사라져 정리함
 0801db19b92f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 099cb3b0142f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0b0af78ae638	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1261,11 +1686,13 @@ f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
 0c6f330065f8	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0c838884bdea	-	해당없음	사람	1.21.8 에서 사라져 정리함
 12e3e76ae714	-	해당없음	사람	1.21.8 에서 사라져 정리함
+135288188695	-	해당없음	사람	1.21.8 에서 사라져 정리함
 13d7538a1204	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1605d1d92838	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b4aeb27caf6	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1b52a7c7f8e9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 1c94954937f7	-	해당없음	사람	1.21.8 에서 사라져 정리함
+1f76a9f597ca	-	해당없음	사람	1.21.8 에서 사라져 정리함
 28647ed5fc76	-	해당없음	사람	1.21.8 에서 사라져 정리함
 2ce72546270c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3150dc03685c	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1274,6 +1701,7 @@ f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
 3427f9c3f317	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3469ca3cb11b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 35c374e0eb01	-	해당없음	사람	1.21.8 에서 사라져 정리함
+36f7cf199f61	-	해당없음	사람	1.21.8 에서 사라져 정리함
 377aeb944480	-	해당없음	사람	1.21.8 에서 사라져 정리함
 37853b68a27b	-	해당없음	사람	1.21.8 에서 사라져 정리함
 3bc112d39a2e	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1338,6 +1766,7 @@ d1a2f1445374	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d24fa56c0b15	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d6f41bd684ba	-	해당없음	사람	1.21.8 에서 사라져 정리함
 d7dfd122a4ab	-	해당없음	사람	1.21.8 에서 사라져 정리함
+d9fb1aa29736	-	해당없음	사람	1.21.8 에서 사라져 정리함
 da10c01ca160	-	해당없음	사람	1.21.8 에서 사라져 정리함
 dbc0de29ee6a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 dbf46da26c7f	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1349,13 +1778,16 @@ e5e3d8d8948f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e652fb2c3a9a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e801834d45a2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e9da15cb3599	-	해당없음	사람	1.21.8 에서 사라져 정리함
+e9e9385885a1	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ed8c7b6137b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ede7692486c9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ee2ebf3a940a	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f031b6de2af7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f1c4b1dbf961	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f2ff0c5bbf2c	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f4969a4c6a46	-	해당없음	사람	1.21.8 에서 사라져 정리함
 f7d31718f478	-	해당없음	사람	1.21.8 에서 사라져 정리함
+f9f913b0a8f5	-	해당없음	사람	1.21.8 에서 사라져 정리함
 fc8a0f9f16a7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 fd96109b1eec	-	해당없음	사람	1.21.8 에서 사라져 정리함
 00671d88f7cb	e12ae67e022e	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/ValueOutput). Furnace 는 NbtCompound 를 직접 읽고 쓴다
@@ -1518,7 +1950,8 @@ fe77d7ce31fa	adae4e565d62	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/
 36f33e183a04	2729be3f204c	해당없음	사람	ValueInput/ValueOutput 로 바뀐 인자 — Furnace 는 NBT 를 직접 읽고 쓴다
 efe020191c1e	4d89b9eb0a15	해당없음	사람	ValueInput/ValueOutput 로 바뀐 인자 — Furnace 는 NBT 를 직접 읽고 쓴다
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
-a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
+a476733a3c29	07a0c69abd18	해당없음	사람	개발용 검사
+f17e60f6c4ab	f3c2b69fd88e	해당없음	사람	게임 시험 도우미만 부른다
 5221949dd11a	14debd9d0841	해당없음	사람	게임 시험 전용 템플릿 목록
 6302cdf50ec3	e1505b157f92	해당없음	사람	게임 시험 전용 템플릿 목록
 62998f67f342	51036622eaab	해당없음	사람	게임 시험(gametest)만 부른다
@@ -1571,14 +2004,45 @@ e30643a70de4	b77d416eaf47	해당없음	사람	데이터 검증용
 91aa89890c06	3da35077c535	해당없음	사람	데이터를 만드는 빌더. Furnace 는 JSON 을 읽는다
 c67e2d21dcf7	b9634d27a918	해당없음	사람	데이터를 만드는 빌더. Furnace 는 JSON 을 읽는다
 f71d95e517f5	f68cafa78ae2	해당없음	사람	데이터를 만드는 빌더. Furnace 는 JSON 을 읽는다
+07bda0947764	9b66f8afaf22	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+0f0d0ff8e724	64f268cfe322	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+185608ef02e0	45b5affe7055	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+1b8893389903	5905d237300e	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+5a004fa0865f	ef61bb0a0f00	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+78af311248a3	49c58ff73c3b	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+7edc433ff37d	2149ac064707	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+d3fd306d0424	e946dc2b72e8	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+e03f1d54c76e	4542f473cf2e	해당없음	사람	디버그 구독 알림 — debug 묶음(util/debug)이 옮김
+374aaf71b254	f78af7e1173c	해당없음	사람	디버그 패킷용 코덱과 범위를 넓게 잡는 도우미 — 계산 결과는 같다
+cde70e0b7e7b	8617b0824d8d	해당없음	사람	디버그 패킷용 코덱과 범위를 넓게 잡는 도우미 — 계산 결과는 같다
 5fdc48876a7a	343d26e8c8b4	해당없음	사람	레코드 접근자
 8d9e8ec8b5f6	b939c0e87669	해당없음	사람	레코드 접근자
+02d2066614ef	9282fee5d874	해당없음	사람	레코드로 바뀌었을 뿐 동작은 같다
+2365d1f46a81	a8a92be729c3	해당없음	사람	레코드로 바뀌었을 뿐 동작은 같다
+a1c65db55378	d7e5313dfcbc	해당없음	사람	로그 서식만 바뀜
 155cba81e156	1b5663f9c534	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
 2d84f5dcd8bd	0a788487e391	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
 669deb76267a	dc9e601ad53b	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
-71442e32e331	3e5864e35c03	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
+71442e32e331	9d56b89b8bc3	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
 c2df73cc6a44	2ecb155eda5c	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
 c827685b680d	cc56c5a84410	해당없음	사람	로그·프로파일러(JFR) 인자만 바뀌었다
+00224cd9d6a8	6fedbe55220a	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+23dd43ad9a0d	9a4ba039c026	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+3d462b4c24cd	3fcae2ffeee8	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+69c708f2cd3f	99ac94909b0a	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+72c8246b9009	67192892a658	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+75f089727708	1164781cca39	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+7cdf1822deb2	0fb3e0482246	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+8aa9e351564d	b639d66bfe24	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+970b4f0e5867	0ac653b22ccf	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+970bb518cdc1	727a750c3d9f	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+a5a626414902	527497003191	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+b71341d205e0	5c59cd3a71e4	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+c2f1e2e09dde	60c118f8c4df	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+d6de1de4b2d7	e8752332623a	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+d74005dab50c	f1cb03125902	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+df4f26b8d8e6	dc61430e3618	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
+e2014760db54	f12e2f0872e1	해당없음	사람	바뀐 것은 개발용 SharedConstants 깃발·로그뿐이라 실서버 동작은 같다
 00ac0828379e	519eb8e5feef	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
 31b5d8068a93	9d9c8ab70a2c	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
 3722210648ea	eff4e5e1e869	해당없음	사람	바닐라의 청크 작업 스레드 구조라 Furnace 에는 없다
@@ -1602,14 +2066,45 @@ b4ddd4742a01	de84508cfdb7	해당없음	사람	빛 저장 구조가 달라 칼럼
 656e5c9548c0	348373ad4f1e	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 ac97995b3967	44f2053b1917	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
 c353f242175d	5db8e08d02aa	해당없음	사람	새 광산 수레 실험 기능의 충돌 문맥이며 실험 묶음이 옮긴다
+00c75750ce10	83d05d2bca74	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+0e2d35088c6f	6fee26f3cb34	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+11db19c3c040	1a6f95f686b5	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+1f3c46359f05	848c9056c767	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+384d5bbe31a1	164fad94577f	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+3f5dc7c69126	a551e7bf9cc7	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+42f456f285df	e3250fb1dde4	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+46b05194c928	c065033236f7	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+47832d841f8a	fd1541524c29	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+52c82a913626	3d6d7e82490a	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+54d946a0b95f	e0ef0dc997cc	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+595138c66e67	2569c08721f3	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+611c4a700531	c68d3917b1d9	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+6457442ef466	d53cdcbf204e	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+6dde99bde66f	4031accc5524	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+7e8fb269bc65	3a4fc1d309cd	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+800d256d603d	0664d85374fe	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+87a164d928ae	d6da2b6632f2	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+883f61a0eb28	d53cdcbf204e	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+8ceb0eca2afd	c5764c47aea2	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+8d6ae31fb79e	885b21f5f3ab	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+98f5fbd1c3ad	65cfce2e0700	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+99a9e38ded89	20482c93ecda	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+9f6f7481937c	53fa7c8c3dde	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+a1412fa90616	1684db76ccea	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+a29c672383db	9f994f54ab84	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+cbeccb1695e8	c6af3cc9c327	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+d0a0be7b011b	bc21e428d25c	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+d0f81189ee83	3d2c78586c29	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+d5ac0740fa5a	c250efa63eb4	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+e37dc14a2241	83d5b3c485be	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+ed1b0f0c56c0	fe1ae5b189e7	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+f37448830815	918027d93e47	해당없음	사람	서버 콘솔의 불러오기 진행 표시 — Furnace 는 자기 기동 로그를 쓴다
+9839c414eb86	d53cdcbf204e	해당없음	사람	서버에서는 빈 메서드(클라이언트만 덮는다)
 6530e01e205c	d53cdcbf204e	해당없음	사람	서버에서는 아무것도 하지 않음
-9c0c3c21f93b	35973c4d0eb6	해당없음	사람	시작할 때 진행률 글자만 만든다
-a1b5f8448bc6	d4c1cd792a7b	해당없음	사람	시작할 때 진행률 글자만 만든다
-c75894b92284	0f2fe23c2e42	해당없음	사람	시작할 때 진행률 글자만 만든다
 d026fde4d1e9	583a44d0f26a	해당없음	사람	시작할 때 진행률 글자만 만든다
-e4f9441d1fc0	12b150fd0f00	해당없음	사람	시작할 때 진행률 글자만 만든다
-e69dc92bf8fe	5cbebbdd1fbc	해당없음	사람	시작할 때 진행률 글자만 만든다
 7d8e8def9c5a	0e8c3160158a	해당없음	사람	싱글플레이 월드 고르기 화면에서만 쓴다
+a99f8eb0ca45	f9f145a8ee03	해당없음	사람	예외 문구의 오타만 고침
+58a137b0d48c	c197bd87467e	해당없음	사람	이름을 얻는 방법만 바뀜(getPlainTextName, 같은 글자)
 14bba85802ad	ccf236114d62	해당없음	사람	자료를 읽을 때 경고만 남긴다
 185f93ea6aae	7cd17551f09a	해당없음	사람	자료를 읽을 때 경고만 남긴다
 235cc9ff6324	3262a64ff8eb	해당없음	사람	자료를 읽을 때 경고만 남긴다
@@ -1618,6 +2113,7 @@ e69dc92bf8fe	5cbebbdd1fbc	해당없음	사람	시작할 때 진행률 글자만 
 a3b5456d9abc	0237847ac97d	해당없음	사람	자료를 읽을 때 경고만 남긴다
 b654d367dfdd	f1b9715a3038	해당없음	사람	자료를 읽을 때 경고만 남긴다
 d823af7a9cff	da2e7dbe1629	해당없음	사람	자료를 읽을 때 경고만 남긴다
+ec6c219d6275	f409caa07141	해당없음	사람	자리 판정 도우미 — 부르는 쪽이 같은 계산을 한다
 297b37c57e78	8ddd5c252bd9	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
 5adaa7049e60	8929394d0c74	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
 6453aa996528	65fab05aae45	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
@@ -1671,24 +2167,29 @@ ecf468840a38	1874e62d51b4	해당없음	사람	접근자 이름만 바뀜(getMinB
 619f122bf317	fd89ca6a2def	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 65ecd4c4c394	f16fe8c60fc3	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 7449a2a5dd81	6ccd92192fd8	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
-784ae181e11c	619139bcda46	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
+784ae181e11c	f0458a708547	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 81467de900e5	5596961b7ce5	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 8b49ff0ade92	7601ad077c95	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 8d67ba0c7d64	3ac69653b434	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 8f72269622b3	7fda3c045a75	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
-c11c3f626765	d34e74d5dbf2	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
+c11c3f626765	313c3f76efa7	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 c627cd891e41	a2bc93ea200c	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 f18e7f2e74eb	b069fb8923e2	해당없음	사람	청크 작업 일정은 Furnace 자체 파이프라인이 한다
 757dcd77dd03	96cd16e781c9	해당없음	사람	청크 저장·단계 일정은 Furnace 가 자체로 한다
 983049109316	6ec999a647fa	해당없음	사람	청크 저장·단계 일정은 Furnace 가 자체로 한다
 b1c1a67485b9	01dbfdb0d501	해당없음	사람	청크 저장·단계 일정은 Furnace 가 자체로 한다
+b913f43e20c6	dde721edc26a	해당없음	사람	충돌 보고서 글
 0d867ee266ff	e9b4104ee5b8	해당없음	사람	코덱·청크 좌표 순회 정의
 401877c140c1	8ae42f0f3d39	해당없음	사람	코덱·청크 좌표 순회 정의
 a53e596a6349	ce4d68cf5f01	해당없음	사람	코덱·청크 좌표 순회 정의
 c7ee718eb2a6	e0dfcceea5b3	해당없음	사람	코덱·청크 좌표 순회 정의
 eaa4c4e93773	c9941897bfec	해당없음	사람	코덱·청크 좌표 순회 정의
+9d0db4c40435	1a8437e18896	해당없음	사람	크래시 보고에 적는 글
+6a193c9db694	41cf48b6b916	해당없음	사람	클라이언트 색 계산
 8072a36bc504	6bf9e2adb2e7	해당없음	사람	클라이언트 아이템 설명
+d978b9a7a6b9	d53cdcbf204e	해당없음	사람	클라이언트 전용 소리(사막 소리 재생기만 부른다)
 5477a6790ec4	29f44f1b38ba	해당없음	사람	클라이언트 전용(화면 보간·효과)
+ab4e7ac90462	c2ee5ec1e39f	해당없음	사람	클라이언트 판정을 메서드로 바꿨을 뿐
 386fe21787fa	9305d6215ac9	해당없음	사람	클라이언트 평지 설정 화면에서만 쓴다
 113a385fd76e	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다
 2dc17b321f88	728dbc6b31c6	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -1717,17 +2218,19 @@ e4214896f998	c898a9318359	빠짐	사람	L-05 옛 청크 이어 붙이기
 e5ba7497cdff	8b2a773d0c54	빠짐	사람	L-05 옛 청크 이어 붙이기
 e7482c1e9e4e	2d65be986a3d	빠짐	사람	L-05 옛 청크 이어 붙이기
 03bea9b4bb88	122c43eccc68	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
+0b224d2c4c02	6083691dbc45	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 0b72a5967188	b8ce861b25ee	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 1f87d181a22c	6a77194af63a	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 29da7312531d	f11dbd63dde5	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 2fb6a33c85cd	da88b5b34f31	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 363d6c6061bc	965b070f37ec	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
-3f9cc2d07f19	b924e57eb065	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
+3f9cc2d07f19	b3a835e35991	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 5ae1db3c383b	5a3b93647129	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 61abf28e0901	a9932b19ede8	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 671303a3a95d	3fc95186e0ae	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
+79ee6997d4ea	1ce844c40d73	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 7d653c7790f6	0fe30942c192	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
-9715b22f34a2	8a6de0b3a341	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
+9715b22f34a2	6b5ae183698c	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 aa3081616f50	b527eacd3c60	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 aa69092ad319	f1cc262f91aa	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다
 c4d324e7b86a	7637229b390f	빠짐	사람	L-05 옛 판에서 만든 청크와 새 지형을 잇는 처리가 없다

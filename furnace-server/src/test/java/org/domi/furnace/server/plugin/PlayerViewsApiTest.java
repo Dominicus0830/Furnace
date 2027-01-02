@@ -207,24 +207,19 @@ class PlayerViewsApiTest {
     }
 
     @Test
-    void personalBorderDividesCenterByDimensionScale() {
+    void personalBorderKeepsCenterInEveryDimension() {
         Player vp = online("Viewer");
         var viewer = host.player(vp);
         var border = host.playerViews().border(a, viewer);
         border.center(800, 0);
         border.size(200);
         drain(vp);
-        vp.viewLayers().scaleOf(d -> d.endsWith("nether") ? 8.0 : 1.0);
-        assertEquals(800, border.centerX(), "플러그인이 넣은 값(오버월드 좌표) 그대로");
+        assertEquals(800, border.centerX(), "플러그인이 넣은 값 그대로");
         var nether = vp.viewLayers().borderFor("minecraft:the_nether");
-        assertTrue(nether.isWithinBounds(100, 0), "네더 중심은 1/8 = 100");
-        assertFalse(nether.isWithinBounds(800, 0), "나누지 않은 중심은 밖");
-        assertEquals(200, nether.getSize(), "크기는 나누지 않는다");
-        assertEquals(800.0, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether).centerX(),
-                "패킷에는 나누기 전 값 — 네더에 있는 클라이언트가 스스로 8 로 나눈다(바닐라 Level 생성자, 서버 보더 패킷과 같다)");
-        assertTrue(vp.viewLayers().borderFor("minecraft:overworld").isWithinBounds(800, 0), "오버월드는 그대로, 공유 상태는 안 바뀜");
-        border.enforce(true);
-        assertFalse(vp.viewLayers().enforcedBorder("minecraft:the_nether").isWithinBounds(800, 0));
+        assertTrue(nether.isWithinBounds(800, 0), "1.21.9: 중심을 좌표 비로 나누지 않는다");
+        assertFalse(nether.isWithinBounds(100, 0));
+        assertEquals(200, nether.getSize());
+        assertEquals(800.0, org.domi.furnace.server.net.protocol.play.InitializeBorder.of(nether).centerX());
     }
 
     @Test

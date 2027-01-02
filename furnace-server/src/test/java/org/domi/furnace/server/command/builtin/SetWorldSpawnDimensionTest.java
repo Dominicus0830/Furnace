@@ -61,11 +61,15 @@ class SetWorldSpawnDimensionTest {
     }
 
     @Test
-    void otherDimensionRefusesAndChangesNothing() {
-        var before = core.world().defaultSpawn();
+    void otherDimensionMovesTheWorldSpawnThere() {
         var console = CommandSource.console(core);
-        assertEquals(0, core.commands().performPrefixedCommandAsync(console, "execute in minecraft:the_nether run setworldspawn 40 70 -30").join().result());
-        assertEquals(before, core.world().defaultSpawn());
-        assertEquals(before, nether.defaultSpawn());
+        assertEquals(1, core.commands().performPrefixedCommandAsync(console, "execute in minecraft:the_nether run setworldspawn 40 70 -30 90 10").join().result());
+        var sp = core.world().defaultSpawn();
+        assertEquals("minecraft:the_nether", sp.dimension(), "1.21.9: 월드 스폰의 차원이 명령을 실행한 차원이 된다");
+        assertEquals(40, sp.x());
+        assertEquals(90f, sp.yaw());
+        assertEquals(10f, sp.pitch());
+        assertEquals("minecraft:the_nether", core.levelData().spawnDimension);
+        assertEquals(sp, nether.defaultSpawn());
     }
 }

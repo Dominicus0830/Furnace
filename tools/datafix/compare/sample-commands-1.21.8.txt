@@ -1,0 +1,54 @@
+gamerule doDaylightCycle false
+gamerule doMobSpawning false
+gamerule spawnChunkRadius 4
+gamerule locatorBar false
+forceload add -32 -32 47 47
+execute in minecraft:the_nether run forceload add 0 0 15 15
+execute in minecraft:the_end run forceload add 0 0 15 15
+fill 0 99 0 40 99 20 stone
+setblock 0 100 0 chest{Items:[{Slot:0b,id:"minecraft:chain",count:5},{Slot:1b,id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:chain",count:3}]}},{Slot:2b,id:"minecraft:stick",count:1,components:{"minecraft:can_break":{blocks:"minecraft:chain"},"minecraft:custom_name":{text:"c",hover_event:{action:"show_item",id:"minecraft:chain",count:2}},"minecraft:tool":{rules:[{blocks:["minecraft:chain","minecraft:stone"],speed:2.0f}]}}},{Slot:3b,id:"minecraft:diamond_sword",count:1,components:{"minecraft:enchantments":{"minecraft:sharpness":5},"minecraft:damage":10,"minecraft:attribute_modifiers":[{type:"minecraft:attack_damage",id:"minecraft:x",amount:2.0,operation:"add_value",slot:"mainhand"}]}},{Slot:4b,id:"minecraft:player_head",count:1,components:{"minecraft:profile":"Notch"}},{Slot:5b,id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"x",id:[1,2,3,4],properties:[{name:"textures",value:"abc"}]}}},{Slot:6b,id:"minecraft:salmon_spawn_egg",count:1,components:{"minecraft:entity_data":{id:"minecraft:salmon",type:"large"}}},{Slot:7b,id:"minecraft:bee_nest",count:1,components:{"minecraft:bees":[{entity_data:{id:"minecraft:bee"},ticks_in_hive:5,min_ticks_in_hive:600}]}},{Slot:8b,id:"minecraft:chest",count:1,components:{"minecraft:block_entity_data":{id:"minecraft:chest",Items:[{Slot:0b,id:"minecraft:chain",count:1}]},"minecraft:container":[{slot:0,item:{id:"minecraft:chain",count:1}}]}},{Slot:9b,id:"minecraft:crossbow",count:1,components:{"minecraft:charged_projectiles":[{id:"minecraft:arrow",count:1}],"minecraft:use_remainder":{id:"minecraft:chain",count:1}}}]}
+setblock 2 100 0 spawner{SpawnData:{entity:{id:"minecraft:salmon"}},SpawnPotentials:[{weight:1,data:{entity:{id:"minecraft:creaking",attributes:[{id:"minecraft:max_health",base:40.0}]}}}]}
+setblock 4 100 0 command_block{Command:"give @p minecraft:chain"}
+setblock 6 100 0 jukebox{RecordItem:{id:"minecraft:music_disc_13",count:1}}
+setblock 8 100 0 beehive{bees:[{entity_data:{id:"minecraft:bee"},ticks_in_hive:5,min_ticks_in_hive:600}]}
+fill 10 100 0 12 100 0 chain[axis=x]
+setblock 14 101 0 chain[axis=y,waterlogged=true]
+setblock 16 100 0 oak_sign{front_text:{messages:[{text:"line1"},"line2","",{translate:"block.minecraft.chain",click_event:{action:"run_command",command:"say hi"}}]}}
+setblock 18 100 0 player_head{profile:{name:"x",id:[1,2,3,4]}}
+setblock 20 100 0 lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"t",author:"a",pages:[{text:"one"},"two"]}}}}
+setblock 22 100 0 decorated_pot{item:{id:"minecraft:chain",count:1}}
+setblock 24 100 0 vault
+setblock 26 100 0 trial_spawner
+setblock 28 100 0 campfire{Items:[{Slot:0b,id:"minecraft:beef",count:1}]}
+execute in minecraft:the_end run setblock 2 70 2 chain
+execute in minecraft:the_end run setblock 4 70 2 torch
+execute in minecraft:the_nether run setblock 2 70 2 chain
+execute in minecraft:the_nether run setblock 4 70 2 chest{Items:[{Slot:0b,id:"minecraft:chain",count:1}]}
+summon minecraft:armor_stand 5 100 5 {NoGravity:1b,equipment:{chest:{id:"minecraft:iron_chestplate",count:1},mainhand:{id:"minecraft:chain",count:1}}}
+summon minecraft:item_frame 7 100 5 {Item:{id:"minecraft:chain",count:1},Facing:1b}
+summon minecraft:item 9 101 5 {Item:{id:"minecraft:chain",count:3},Age:-32768s}
+summon minecraft:block_display 11 101 5 {block_state:{Name:"minecraft:chain",Properties:{axis:"z"}}}
+summon minecraft:item_display 13 101 5 {item:{id:"minecraft:chain",count:1}}
+summon minecraft:text_display 15 101 5 {text:{text:"display",color:"red"}}
+summon minecraft:falling_block 17 101 5 {BlockState:{Name:"minecraft:chain"},NoGravity:1b,Time:1}
+summon minecraft:enderman 19 100 5 {NoAI:1b,carriedBlockState:{Name:"minecraft:chain"},locator_bar_icon:{}}
+summon minecraft:villager 21 100 5 {NoAI:1b,Offers:{Recipes:[{buy:{id:"minecraft:chain",count:1},sell:{id:"minecraft:emerald",count:1}}]}}
+summon minecraft:area_effect_cloud 23 101 5 {Duration:100000,potion_contents:{potion:"minecraft:swiftness"}}
+summon minecraft:zombie 25 100 5 {NoAI:1b,PersistenceRequired:1b,equipment:{mainhand:{id:"minecraft:iron_sword",count:1}},drop_chances:{mainhand:2.0f},attributes:[{id:"minecraft:max_health",base:30.0}]}
+summon minecraft:chest_minecart 27 101 5 {Items:[{Slot:0b,id:"minecraft:chain",count:1}]}
+summon minecraft:pig 29 100 5 {NoAI:1b,equipment:{saddle:{id:"minecraft:saddle",count:1}}}
+setblock 30 100 0 copper_block
+data merge storage furnace:test {item:{id:"minecraft:chain",count:1},block:"minecraft:chain",n:1}
+setworldspawn 3 100 5 90
+worldborder center 100 -60
+worldborder set 5000
+worldborder set 4000 100000
+worldborder damage amount 0.5
+worldborder damage buffer 7
+worldborder warning distance 9
+worldborder warning time 21
+scoreboard objectives add obj dummy {"text":"Obj","color":"green"}
+scoreboard objectives add mined minecraft.mined:minecraft.chain
+scoreboard objectives add used minecraft.used:minecraft.chain
+team add reds {"text":"Reds"}
+bossbar add furnace:bar {"text":"bar"}

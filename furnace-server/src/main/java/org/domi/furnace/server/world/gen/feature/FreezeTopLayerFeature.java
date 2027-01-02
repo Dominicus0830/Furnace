@@ -17,13 +17,15 @@ public final class FreezeTopLayerFeature implements ConfiguredFeature {
     private final int snowId;
     private final float[] biomeTemps;     // biome id(registry 순번)로 인덱싱한 base temperature
     private final boolean[] biomeFrozen;  // temperature_modifier == frozen
+    private final boolean[] biomeDry;     // has_precipitation == false
     private final java.util.Set<Integer> cannotSurviveOn;   // #snow_layer_cannot_survive_on
     private final java.util.Set<Integer> canSurviveOn;      // #snow_layer_can_survive_on
     private final java.util.Set<Integer> snowLayerStates;
     private final int seaLevel;
 
-    public FreezeTopLayerFeature(BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, int seaLevel) {
+    public FreezeTopLayerFeature(BlockRegistry registry, float[] biomeTemps, boolean[] biomeFrozen, boolean[] biomeDry, int seaLevel) {
         this.seaLevel = seaLevel;
+        this.biomeDry = biomeDry;
         this.registry = registry;
         this.waterId = registry.defaultStateId("minecraft:water");
         this.iceId = registry.defaultStateId("minecraft:ice");
@@ -52,6 +54,7 @@ public final class FreezeTopLayerFeature implements ConfiguredFeature {
                 int biomeId = view.getBlendedBiomeId(wx, topY, wz);
                 float base = biomeId >= 0 && biomeId < biomeTemps.length ? biomeTemps[biomeId] : 0.5f;
                 boolean frozen = biomeId >= 0 && biomeId < biomeFrozen.length && biomeFrozen[biomeId];
+                boolean dry = biomeId >= 0 && biomeId < biomeDry.length && biomeDry[biomeId];
 
                 // Biome.shouldFreeze(level, below, false): 따뜻하지 않고, 블록광 < 10(worldgen 중 0), 물 source 블록
                 if (inRange(view, belowY) && !warm(base, frozen, wx, belowY, wz)
@@ -60,7 +63,7 @@ public final class FreezeTopLayerFeature implements ConfiguredFeature {
                 }
 
                 // Biome.shouldSnow(level, top)
-                if (inRange(view, topY) && !warm(base, frozen, wx, topY, wz)) {
+                if (inRange(view, topY) && !dry && !warm(base, frozen, wx, topY, wz)) {
                     int state = view.getBlock(wx, topY, wz);
                     if ((attrs.isAir(state) || snowLayerStates.contains(state)) && snowCanSurvive(view, wx, topY, wz)) {
                         view.setBlock(wx, topY, wz, snowId);

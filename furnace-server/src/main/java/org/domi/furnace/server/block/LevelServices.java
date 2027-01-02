@@ -256,6 +256,15 @@ public interface LevelServices {
     /** 그 차원의 월드 스폰 지점(엔드 귀환 포털이 목적 월드의 것을 미리 본다). 모르는 차원이면 이 월드 것. */
     default int[] sharedSpawnPosOf(String dimension) { return sharedSpawnPos(); }
 
+    /** 바닐라 Level.getRespawnData: 이 레벨이 보는 월드 스폰(차원까지). */
+    default org.domi.furnace.server.world.SpawnPoint respawnPoint() {
+        int[] p = sharedSpawnPos();
+        return new org.domi.furnace.server.world.SpawnPoint(p[0], p[1], p[2], 0.0f, 0.0f, "minecraft:overworld");
+    }
+
+    /** 이 레벨의 엔드 귀환 포털이 보내는 차원(월드 스폰 차원). */
+    default String endExitDimension() { return "minecraft:overworld"; }
+
     /** server.properties spawn-monsters. 동물은 설정이 없어졌고(1.21.2) 플러그인만 끌 수 있다(Bukkit setSpawnFlags). */
     default boolean spawnMonsters() { return true; }
 
@@ -442,6 +451,8 @@ public interface LevelServices {
         public long seed() { return d.seed(); }
         public int[] sharedSpawnPos() { return d.sharedSpawnPos(); }
         public int[] sharedSpawnPosOf(String dimension) { return d.sharedSpawnPosOf(dimension); }
+        public org.domi.furnace.server.world.SpawnPoint respawnPoint() { return d.respawnPoint(); }
+        public String endExitDimension() { return d.endExitDimension(); }
         public boolean spawnMonsters() { return d.spawnMonsters(); }
         public boolean spawnAnimals() { return d.spawnAnimals(); }
         public void runSignCommand(Player player, int x, int y, int z, String command) { d.runSignCommand(player, x, y, z, command); }
