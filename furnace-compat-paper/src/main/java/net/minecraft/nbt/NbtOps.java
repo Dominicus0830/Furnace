@@ -274,7 +274,7 @@ public class NbtOps implements DynamicOps<Tag> {
         Tag result();
     }
 
-    static final class GenericListCollector implements ListCollector {
+    static class GenericListCollector implements ListCollector {
         private final ListTag result;
 
         GenericListCollector(ListTag result) { this.result = result; }
