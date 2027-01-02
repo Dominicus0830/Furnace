@@ -1,4 +1,4 @@
-// 다른 플레이어에게 보이는 외형: 든 아이템·방어구(set_equipment)와 스킨 부위·주 손(엔티티 데이터 17·18)의 실제 패킷 바이트.
+// 다른 플레이어에게 보이는 외형: 든 아이템·방어구(set_equipment)와 스킨 부위·주 손(엔티티 데이터 15·16)의 실제 패킷 바이트.
 package org.domi.furnace.server.entity;
 
 import org.domi.furnace.api.GameVersion;
@@ -91,7 +91,7 @@ class PlayerAppearanceSyncTest {
     }
 
     @Test
-    void skinPartsAndMainHandGoToEntityData17And18() {
+    void skinPartsAndMainHandGoToEntityData15And16() {
         var env = new PlayerVitalsTest.TestEnv();
         var ch = new ConcurrentEmbeddedChannel();
         var p = new Player(5, UUID.randomUUID(), "P5", ch);
@@ -102,12 +102,12 @@ class PlayerAppearanceSyncTest {
         p.clientOptions(0x7F, 0);   // 모든 부위, 왼손
         p.syncLivingFlags();
         var d = (SetEntityData) env.trackerPackets.get(env.trackerPackets.size() - 1);
-        // 엔티티 5, [17, byte 직렬화기 0, 0x7F], [18, 0, 0(왼손)], 끝 0xFF
-        byte[] exp = {5, 17, 0, 0x7F, 18, 0, 0, (byte) 0xFF};
+        // 엔티티 5, [15, byte 직렬화기 0, 0(왼손)], [16, 0, 0x7F], 끝 0xFF
+        byte[] exp = {5, 15, 0, 0, 16, 0, 0x7F, (byte) 0xFF};
         assertArrayEquals(exp, bytes(d));
         assertArrayEquals(exp, bytes(p.pairingData()));
 
-        assertSingle(exp, selfEntityData(ch), "본인에게도 17·18 이 간다");
+        assertSingle(exp, selfEntityData(ch), "본인에게도 15·16 이 간다");
 
         int n = env.trackerPackets.size();
         p.syncLivingFlags();
@@ -118,7 +118,7 @@ class PlayerAppearanceSyncTest {
         p.syncLivingFlags();
         assertEquals(n + 1, env.trackerPackets.size());
         assertArrayEquals(exp, bytes(env.trackerPackets.get(n)));
-        assertSingle(exp, selfEntityData(ch), "리스폰 뒤 본인에게 17·18 을 다시 보낸다");
+        assertSingle(exp, selfEntityData(ch), "리스폰 뒤 본인에게 15·16 을 다시 보낸다");
         assertArrayEquals(exp, bytes(p.pairingData()));
     }
 

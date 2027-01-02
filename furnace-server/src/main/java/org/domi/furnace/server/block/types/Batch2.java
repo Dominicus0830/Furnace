@@ -9,6 +9,7 @@ final class Batch2 {
     static void register() {
         Reg.type("minecraft:end_rod", EndRodBlock::new);
         Reg.type("minecraft:lightning_rod", LightningRodBlock::new);
+        Reg.type("minecraft:weathering_lightning_rod", LightningRodBlock::new);   // 1.21.9: 안 바른 피뢰침. 녹스는 일은 구리 묶음이 잇는다
         Reg.type("minecraft:observer", ObserverBlock::new);
         Reg.type("minecraft:piston_base", PistonBaseBlock::new);
         Reg.type("minecraft:piston_head", PistonHeadBlock::new);

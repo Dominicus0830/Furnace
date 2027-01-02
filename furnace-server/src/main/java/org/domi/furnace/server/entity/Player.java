@@ -2565,8 +2565,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         var sp = sleepingPos;
         if (!java.util.Objects.equals(sp, sentSleepingPos)) items.add(sleepingPosItem(sp));
         byte skin = skinParts, arm = mainArm;
-        if (skin != sentSkinParts) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skin));
         if (arm != sentMainArm) items.add(flagItem(DATA_PLAYER_MAIN_HAND, arm));
+        if (skin != sentSkinParts) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skin));
         Integer sl = shoulderParrotLeft, sr = shoulderParrotRight;
         if (!java.util.Objects.equals(sl, sentShoulderLeft)) items.add(shoulderItem(DATA_SHOULDER_LEFT, sl));
         if (!java.util.Objects.equals(sr, sentShoulderRight)) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sr));
@@ -3009,8 +3009,8 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         if (sentArrowCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_ARROW_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentArrowCount));
         if (sentStingerCount != 0) items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, sentStingerCount));
         if (sentSleepingPos != null) items.add(sleepingPosItem(sentSleepingPos));
+        if (sentMainArm != 1) items.add(flagItem(DATA_PLAYER_MAIN_HAND, sentMainArm));   // 번호 순(바닐라는 칸 배열을 앞에서부터 쓴다)
         if (sentSkinParts != 0) items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, sentSkinParts));
-        if (sentMainArm != 1) items.add(flagItem(DATA_PLAYER_MAIN_HAND, sentMainArm));
         if (sentShoulderLeft != null) items.add(shoulderItem(DATA_SHOULDER_LEFT, sentShoulderLeft));
         if (sentShoulderRight != null) items.add(shoulderItem(DATA_SHOULDER_RIGHT, sentShoulderRight));
         return items.isEmpty() ? null : new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));
@@ -3053,11 +3053,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, 0));
         items.add(sleepingPosItem(null));
+        items.add(flagItem(DATA_PLAYER_MAIN_HAND, (byte) 1));
+        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, 0.0f));
         items.add(scoreItem(0));
-        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, (byte) 0));
-        items.add(flagItem(DATA_PLAYER_MAIN_HAND, (byte) 1));
         items.add(shoulderItem(DATA_SHOULDER_LEFT, null));
         items.add(shoulderItem(DATA_SHOULDER_RIGHT, null));
         return items;
@@ -3110,11 +3110,11 @@ public sealed class Player implements Targetable, Rider, org.domi.furnace.server
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(LivingEntity.DATA_STINGER_COUNT,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_INT, stingerCount));
         items.add(sleepingPosItem(sleepingPos));
+        items.add(flagItem(DATA_PLAYER_MAIN_HAND, mainArm));
+        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skinParts));
         items.add(new org.domi.furnace.server.net.protocol.play.SetEntityData.Item(org.domi.furnace.server.net.protocol.play.SetEntityData.PLAYER_ABSORPTION,
                 org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_FLOAT, vitals.absorption()));
         items.add(scoreItem(vitals.score()));
-        items.add(flagItem(DATA_PLAYER_MODE_CUSTOMISATION, skinParts));
-        items.add(flagItem(DATA_PLAYER_MAIN_HAND, mainArm));
         items.add(shoulderItem(DATA_SHOULDER_LEFT, shoulderParrotLeft));
         items.add(shoulderItem(DATA_SHOULDER_RIGHT, shoulderParrotRight));
         return new org.domi.furnace.server.net.protocol.play.SetEntityData(entityId, java.util.List.copyOf(items));

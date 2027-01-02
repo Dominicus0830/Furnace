@@ -179,8 +179,8 @@ class ElytraFlightTest {
         assertEquals(p.y() + 0.4F, p.eyeY(), 1e-9);
         p.syncLivingFlags();
         var d = (SetEntityData) env.trackerPackets.get(before);
-        // 엔티티 11, [0, byte, 0x80], [6, pose(21), 1 FALL_FLYING], 끝
-        assertArrayEquals(new byte[] {11, 0, 0, (byte) 0x80, 6, 21, 1, (byte) 0xFF}, bytes(d));
+        // 엔티티 11, [0, byte, 0x80], [6, pose(20), 1 FALL_FLYING], 끝
+        assertArrayEquals(new byte[] {11, 0, 0, (byte) 0x80, 6, 20, 1, (byte) 0xFF}, bytes(d));
         // 실패한 시작 명령: stopFallFlying 은 같은 값이어도 플래그를 다시 보낸다
         p.applyMove(0.5, -60.0, 0.5, 0, 0, true);
         ElytraFlight.tick(p, null);
