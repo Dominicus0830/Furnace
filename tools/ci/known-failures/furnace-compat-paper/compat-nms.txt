@@ -22,7 +22,6 @@ org.domi.furnace.compat.nms.NmsComponentCodecOpsTest#nonNbtOpsWriteBooleansAndNu
 org.domi.furnace.compat.nms.NmsDetachedPlayerTest#absMoveToMovesTheServerPlayerLikeVanilla
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#detachedSectionCountsMatchVanillaOracle
 org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#paletteContainersMatchVanillaOracle
-org.domi.furnace.compat.nms.NmsDetachedSectionOracleTest#stateFlagsThroughShimMatchVanilla
 org.domi.furnace.compat.nms.NmsEntityBlockTest#everyBlockEntityBlockMakesTheVanillaClassOfItsKind
 org.domi.furnace.compat.nms.NmsEntityBlockTest#freshSaveMatchesServer
 org.domi.furnace.compat.nms.NmsEntityDataConstantsTest#everyDataConstantMatchesTheSlotLayoutOfEveryKindThatHasIt
@@ -57,7 +56,6 @@ org.domi.furnace.compat.nms.NmsLinkerTest#*
 org.domi.furnace.compat.nms.NmsMobGoalsDetachedTest#sandboxAndWorldStructuresMatchForAllMobs
 org.domi.furnace.compat.nms.NmsParticlesTest#convertsBothWays
 org.domi.furnace.compat.nms.NmsParticlesTest#registryFollowsTheServerOrder
-org.domi.furnace.compat.nms.NmsPlacementTest#scheduledTicks
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#configuredFeatureAndStructureKeySetsEqualVanillaData
 org.domi.furnace.compat.nms.NmsRegistryAccessTest#featureKeyClassesResolveToConfiguredFeatures
 org.domi.furnace.compat.nms.NmsVillagersTest#biomesMapLikeTheServerVillager
@@ -71,7 +69,6 @@ org.domi.furnace.compat.nms.PacketShimSchemaTest#helperTypesExistWithEnumConstan
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#handCodecShimsGoOutInTheServerShape
 org.domi.furnace.compat.nms.SchemaPacketBridgeTest#soundAndEffectConstantsAreTheRegistryValues
 org.domi.furnace.compat.nms.VirtualChannelTest#disconnectAsyncKicksOnTheMainThreadAndMarksTheDisconnectProcessed
-org.domi.furnace.compat.nms.port.PortBridgeBlockFourthTest#leavesDecayAndRandomTickFollowDistanceAndPersistence
 org.domi.furnace.compat.nms.port.PortBridgeEntityArgTest#hayFallDamageIsTheServerCauseFallDamageAtTwoTenths
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#anotherEntityKindIsALoudError
 org.domi.furnace.compat.nms.port.PortBridgeEntityTest#tickThreadOfAnotherRegionIsRefused
