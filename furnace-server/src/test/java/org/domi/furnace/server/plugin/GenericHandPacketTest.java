@@ -171,9 +171,9 @@ class GenericHandPacketTest {
                 "states", List.of(BlockData.of("minecraft:stone"), BlockData.AIR, BlockData.of("minecraft:oak_log").with("axis", "z")));
         vanilla("0000000123456789038020ff1fa3c222", blocks);
 
-        vanilla("039003fc19010601000501de0603000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
+        vanilla("039003fc19010601000501820703000000", g(Serverbound.CONTAINER_CLICK, "container_id", 3, "state_id", 400, "slot_num", -999,
                 "button_num", 1, "click_type", "PICKUP_ALL", "changed_slots", List.of(s("slot", 5, "item", hashed(dia))), "carried_item", Optional.empty()));
-        vanilla("0001002400010001de06030000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
+        vanilla("00010024000100018207030000", g(Serverbound.CONTAINER_CLICK, "container_id", 0, "state_id", 1, "slot_num", 36, "button_num", 0,
                 "click_type", "QUICK_MOVE", "changed_slots", List.of(), "carried_item", hashed(dia)));
     }
 

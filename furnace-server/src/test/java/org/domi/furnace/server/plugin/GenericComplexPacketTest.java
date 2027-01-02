@@ -115,14 +115,14 @@ class GenericComplexPacketTest {
     void particlesExplosionAndLightMatchVanillaBytes() {
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", true, "always_show", false, "x", 1.5, "y", -2.25, "z", 1e7, "x_dist", 0.1f, "y_dist", 0.2f, "z_dist", 0.3f,
                 "max_speed", 1f, "count", 12, "particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f)),
-                "01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0dffff7f0040200000");
+                "01003ff8000000000000c002000000000000416312d0000000003dcccccd3e4ccccd3e99999a3f8000000000000c0effff7f0040200000");
         vanilla(raw(Clientbound.LEVEL_PARTICLES, "override_limiter", false, "always_show", true, "x", 0.0, "y", 0.0, "z", 0.0, "x_dist", 0f, "y_dist", 0f, "z_dist", 0f, "max_speed", 0f,
                 "count", 0, "particle", s("type", "minecraft:vibration", "destination", s("type", "minecraft:entity", "entity_id", 42, "y_offset", 1.62f), "arrival_in_ticks", 5)),
-                "000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000002f012a3fcf5c2905");
-        // 1.21.3 폭발: 중심 f64×3, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1)
-        vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
-                "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode"),
-                "c0250000000000004050000000000000400feb851eb851ec013fe00000000000003fd0000000000000bff00000000000000dffff7f0040200000e804");
+                "0001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000030012a3fcf5c2905");
+        // 1.21.9 폭발: 중심 f64×3, 반지름 f32, 부순 수 i32, 밀림 있음(bool + f64×3), 입자(번호 + 옵션), 소리 홀더(번호 + 1), 블록 입자 목록
+        vanilla(raw(Clientbound.EXPLODE, "center", s("x", -10.5, "y", 64.0, "z", 3.99), "radius", 4f, "block_count", 3, "player_knockback", Optional.of(s("x", 0.5, "y", 0.25, "z", -1.0)),
+                "explosion_particle", s("type", "minecraft:dust", "color", 0xFFFF7F00, "scale", 2.5f), "explosion_sound", "minecraft:entity.generic.explode", "block_particles", List.of()),
+                "c0250000000000004050000000000000400feb851eb851ec4080000000000003013fe00000000000003fd0000000000000bff00000000000000effff7f0040200000870500");
         vanilla(raw(Clientbound.LIGHT_UPDATE, "x", -5, "z", 100000, "light_data", NO_LIGHT), "fbffffff0fa08d06000000000000");
         vanilla(g(Clientbound.BUNDLE_DELIMITER), "");
     }
@@ -141,7 +141,7 @@ class GenericComplexPacketTest {
                         s("base_cost_a", new ItemStack("minecraft:emerald", 64), "result", new ItemStack("minecraft:bread", 6), "cost_b", Optional.empty(), "out_of_stock", true,
                                 "uses", 12, "max_uses", 12, "xp", 0, "special_price_diff", 0, "price_multiplier", 0.2f, "demand", 0)),
                         "villager_level", 3, "villager_xp", 120, "show_progress", true, "can_restock", false),
-                "0502df06030002ff0602000508000422486922011001d80702020508000422486922011000000000010000000c00000005fffffffe3d4ccccd00000003df064000069007000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 jar 가 쓴 바이트(아이템 번호는 1.21.4 registries.json)
+                "05028307030002a80702000508000422486922011001850802020508000422486922011000000000010000000c00000005fffffffe3d4ccccd000000038307400006b907000000010000000c0000000c00000000000000003e4ccccd0000000003780100");   // 바닐라 jar 가 쓴 바이트(아이템 번호는 1.21.4 registries.json)
         // 플레이어 채팅 — 바닐라 jar 가 쓴 프레임(서명·마지막 확인 목록·부분 거름 / 서명 없음·채팅 종류 대상 이름)을 읽고 그대로 다시 쓴다.
         UUID u = new UUID(0x1122334455667788L, 0x99AABBCCDDEEFF00L);
         var chat = (org.domi.furnace.api.packet.clientbound.ClientboundPlayerChatPacket) vanillaRoundTrip(Clientbound.PLAYER_CHAT, CHAT_PARTIALLY_FILTERED);

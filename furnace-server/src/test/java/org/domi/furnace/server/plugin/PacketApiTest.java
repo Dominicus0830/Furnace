@@ -109,7 +109,7 @@ class PacketApiTest {
 
     @Test
     void idTableMatchesServerPacketClasses() {
-        assertEquals(135, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.8 서버→클라이언트 play 패킷 135종");
+        assertEquals(140, PacketTypes.all(PacketDirection.CLIENTBOUND).size(), "1.21.10 서버→클라이언트 play 패킷 140종");
         assertEquals(63, PacketTypes.all(PacketDirection.SERVERBOUND).size(), "클라이언트→서버 66종(이동 넷을 하나로)");
         assertEquals(SystemChat.ID, codec.ids(PacketTypes.Clientbound.SYSTEM_CHAT)[0]);
         assertEquals(BlockUpdate.ID, codec.ids(PacketTypes.Clientbound.BLOCK_UPDATE)[0]);
@@ -118,7 +118,7 @@ class PacketApiTest {
         assertEquals(org.domi.furnace.server.net.protocol.play.SoundPacket.ID, codec.ids(PacketTypes.Clientbound.SOUND)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.CustomPayloadPacket.ID_PLAY, codec.ids(PacketTypes.Clientbound.CUSTOM_PAYLOAD)[0]);
         assertEquals(org.domi.furnace.server.net.protocol.play.UpdateTagsPlay.ID, codec.ids(PacketTypes.Clientbound.UPDATE_TAGS)[0]);
-        assertEquals(130, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
+        assertEquals(135, codec.ids(PacketTypes.Clientbound.SERVER_LINKS)[0]);
         assertArrayEquals(new int[]{0x1D, 0x1E, 0x1F, 0x20}, codec.ids(PacketTypes.Serverbound.MOVE_PLAYER));
         assertEquals(0x40, codec.ids(PacketTypes.Serverbound.USE_ITEM)[0]);
         assertEquals(0x19, codec.ids(PacketTypes.Serverbound.INTERACT)[0]);

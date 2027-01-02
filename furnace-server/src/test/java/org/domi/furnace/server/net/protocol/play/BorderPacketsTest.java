@@ -32,12 +32,12 @@ class BorderPacketsTest {
 
     @Test
     void ids() {
-        assertEquals(37, InitializeBorder.ID);
-        assertEquals(81, SetBorderCenter.ID);
-        assertEquals(82, SetBorderLerpSize.ID);
-        assertEquals(83, SetBorderSize.ID);
-        assertEquals(84, SetBorderWarningDelay.ID);
-        assertEquals(85, SetBorderWarningDistance.ID);
+        assertEquals(42, InitializeBorder.ID);
+        assertEquals(86, SetBorderCenter.ID);
+        assertEquals(87, SetBorderLerpSize.ID);
+        assertEquals(88, SetBorderSize.ID);
+        assertEquals(89, SetBorderWarningDelay.ID);
+        assertEquals(90, SetBorderWarningDistance.ID);
     }
 
     @Test
