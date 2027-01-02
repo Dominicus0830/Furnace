@@ -27,6 +27,9 @@ public class PaperPluginManagerImpl implements PluginManager {
 
     private static final PaperPluginManagerImpl INSTANCE = new PaperPluginManagerImpl();
 
+    /** Paper 와 같은 이름의 칸: 플러그인을 내렸다 다시 올리는 관리자 플러그인이 리플렉션으로 {@code plugins}·{@code lookupNames} 에서 뺀다. */
+    private final PaperPluginInstanceManager instanceManager = new PaperPluginInstanceManager();
+
     private PaperPluginManagerImpl() {}
 
     public static PaperPluginManagerImpl getInstance() { return INSTANCE; }
