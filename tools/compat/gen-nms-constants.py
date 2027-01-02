@@ -37,7 +37,7 @@ for reg, pkg, cls, typ, table, desc in TARGETS:
         f'package {pkg};', '',
         f'import org.domi.furnace.compat.nms.{table};', '',
         '/**',
-        f' * {desc} 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 {desc} 레지스트리 순서 그대로({len(names)}개, 바닐라 클래스의 같은 타입 필드 수와 같다),',
+        f' * {desc} 상수(Mojang 이름 shim, N0). 바닐라 1.21.8 {desc} 레지스트리 순서 그대로({len(names)}개, 바닐라 클래스의 같은 타입 필드 수와 같다),',
         ' * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).',
         f' * 값은 {{@link {table}}} 표의 같은 객체라 {{@code ==}} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.',
         ' */',

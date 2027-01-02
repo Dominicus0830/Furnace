@@ -3,7 +3,7 @@ package net.minecraft.world.item;
 import org.domi.furnace.compat.nms.NmsItems;
 
 /**
- * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 아이템 레지스트리 순서 그대로(1385개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 아이템 상수(Mojang 이름 shim, N0). 바닐라 1.21.8 아이템 레지스트리 순서 그대로(1416개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsItems} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -215,9 +215,13 @@ public final class Items {
     public static final Item COBWEB = NmsItems.get("minecraft:cobweb");
     public static final Item SHORT_GRASS = NmsItems.get("minecraft:short_grass");
     public static final Item FERN = NmsItems.get("minecraft:fern");
+    public static final Item BUSH = NmsItems.get("minecraft:bush");
     public static final Item AZALEA = NmsItems.get("minecraft:azalea");
     public static final Item FLOWERING_AZALEA = NmsItems.get("minecraft:flowering_azalea");
     public static final Item DEAD_BUSH = NmsItems.get("minecraft:dead_bush");
+    public static final Item FIREFLY_BUSH = NmsItems.get("minecraft:firefly_bush");
+    public static final Item SHORT_DRY_GRASS = NmsItems.get("minecraft:short_dry_grass");
+    public static final Item TALL_DRY_GRASS = NmsItems.get("minecraft:tall_dry_grass");
     public static final Item SEAGRASS = NmsItems.get("minecraft:seagrass");
     public static final Item SEA_PICKLE = NmsItems.get("minecraft:sea_pickle");
     public static final Item WHITE_WOOL = NmsItems.get("minecraft:white_wool");
@@ -266,6 +270,8 @@ public final class Items {
     public static final Item SUGAR_CANE = NmsItems.get("minecraft:sugar_cane");
     public static final Item KELP = NmsItems.get("minecraft:kelp");
     public static final Item PINK_PETALS = NmsItems.get("minecraft:pink_petals");
+    public static final Item WILDFLOWERS = NmsItems.get("minecraft:wildflowers");
+    public static final Item LEAF_LITTER = NmsItems.get("minecraft:leaf_litter");
     public static final Item MOSS_CARPET = NmsItems.get("minecraft:moss_carpet");
     public static final Item MOSS_BLOCK = NmsItems.get("minecraft:moss_block");
     public static final Item PALE_MOSS_CARPET = NmsItems.get("minecraft:pale_moss_carpet");
@@ -334,6 +340,7 @@ public final class Items {
     public static final Item ICE = NmsItems.get("minecraft:ice");
     public static final Item SNOW_BLOCK = NmsItems.get("minecraft:snow_block");
     public static final Item CACTUS = NmsItems.get("minecraft:cactus");
+    public static final Item CACTUS_FLOWER = NmsItems.get("minecraft:cactus_flower");
     public static final Item CLAY = NmsItems.get("minecraft:clay");
     public static final Item JUKEBOX = NmsItems.get("minecraft:jukebox");
     public static final Item OAK_FENCE = NmsItems.get("minecraft:oak_fence");
@@ -623,6 +630,7 @@ public final class Items {
     public static final Item BLACK_CONCRETE_POWDER = NmsItems.get("minecraft:black_concrete_powder");
     public static final Item TURTLE_EGG = NmsItems.get("minecraft:turtle_egg");
     public static final Item SNIFFER_EGG = NmsItems.get("minecraft:sniffer_egg");
+    public static final Item DRIED_GHAST = NmsItems.get("minecraft:dried_ghast");
     public static final Item DEAD_TUBE_CORAL_BLOCK = NmsItems.get("minecraft:dead_tube_coral_block");
     public static final Item DEAD_BRAIN_CORAL_BLOCK = NmsItems.get("minecraft:dead_brain_coral_block");
     public static final Item DEAD_BUBBLE_CORAL_BLOCK = NmsItems.get("minecraft:dead_bubble_coral_block");
@@ -805,6 +813,22 @@ public final class Items {
     public static final Item RAIL = NmsItems.get("minecraft:rail");
     public static final Item ACTIVATOR_RAIL = NmsItems.get("minecraft:activator_rail");
     public static final Item SADDLE = NmsItems.get("minecraft:saddle");
+    public static final Item WHITE_HARNESS = NmsItems.get("minecraft:white_harness");
+    public static final Item ORANGE_HARNESS = NmsItems.get("minecraft:orange_harness");
+    public static final Item MAGENTA_HARNESS = NmsItems.get("minecraft:magenta_harness");
+    public static final Item LIGHT_BLUE_HARNESS = NmsItems.get("minecraft:light_blue_harness");
+    public static final Item YELLOW_HARNESS = NmsItems.get("minecraft:yellow_harness");
+    public static final Item LIME_HARNESS = NmsItems.get("minecraft:lime_harness");
+    public static final Item PINK_HARNESS = NmsItems.get("minecraft:pink_harness");
+    public static final Item GRAY_HARNESS = NmsItems.get("minecraft:gray_harness");
+    public static final Item LIGHT_GRAY_HARNESS = NmsItems.get("minecraft:light_gray_harness");
+    public static final Item CYAN_HARNESS = NmsItems.get("minecraft:cyan_harness");
+    public static final Item PURPLE_HARNESS = NmsItems.get("minecraft:purple_harness");
+    public static final Item BLUE_HARNESS = NmsItems.get("minecraft:blue_harness");
+    public static final Item BROWN_HARNESS = NmsItems.get("minecraft:brown_harness");
+    public static final Item GREEN_HARNESS = NmsItems.get("minecraft:green_harness");
+    public static final Item RED_HARNESS = NmsItems.get("minecraft:red_harness");
+    public static final Item BLACK_HARNESS = NmsItems.get("minecraft:black_harness");
     public static final Item MINECART = NmsItems.get("minecraft:minecart");
     public static final Item CHEST_MINECART = NmsItems.get("minecraft:chest_minecart");
     public static final Item FURNACE_MINECART = NmsItems.get("minecraft:furnace_minecart");
@@ -836,6 +860,8 @@ public final class Items {
     public static final Item BAMBOO_CHEST_RAFT = NmsItems.get("minecraft:bamboo_chest_raft");
     public static final Item STRUCTURE_BLOCK = NmsItems.get("minecraft:structure_block");
     public static final Item JIGSAW = NmsItems.get("minecraft:jigsaw");
+    public static final Item TEST_BLOCK = NmsItems.get("minecraft:test_block");
+    public static final Item TEST_INSTANCE_BLOCK = NmsItems.get("minecraft:test_instance_block");
     public static final Item TURTLE_HELMET = NmsItems.get("minecraft:turtle_helmet");
     public static final Item TURTLE_SCUTE = NmsItems.get("minecraft:turtle_scute");
     public static final Item ARMADILLO_SCUTE = NmsItems.get("minecraft:armadillo_scute");
@@ -972,6 +998,8 @@ public final class Items {
     public static final Item BOOK = NmsItems.get("minecraft:book");
     public static final Item SLIME_BALL = NmsItems.get("minecraft:slime_ball");
     public static final Item EGG = NmsItems.get("minecraft:egg");
+    public static final Item BLUE_EGG = NmsItems.get("minecraft:blue_egg");
+    public static final Item BROWN_EGG = NmsItems.get("minecraft:brown_egg");
     public static final Item COMPASS = NmsItems.get("minecraft:compass");
     public static final Item RECOVERY_COMPASS = NmsItems.get("minecraft:recovery_compass");
     public static final Item BUNDLE = NmsItems.get("minecraft:bundle");
@@ -1094,6 +1122,7 @@ public final class Items {
     public static final Item FOX_SPAWN_EGG = NmsItems.get("minecraft:fox_spawn_egg");
     public static final Item FROG_SPAWN_EGG = NmsItems.get("minecraft:frog_spawn_egg");
     public static final Item GHAST_SPAWN_EGG = NmsItems.get("minecraft:ghast_spawn_egg");
+    public static final Item HAPPY_GHAST_SPAWN_EGG = NmsItems.get("minecraft:happy_ghast_spawn_egg");
     public static final Item GLOW_SQUID_SPAWN_EGG = NmsItems.get("minecraft:glow_squid_spawn_egg");
     public static final Item GOAT_SPAWN_EGG = NmsItems.get("minecraft:goat_spawn_egg");
     public static final Item GUARDIAN_SPAWN_EGG = NmsItems.get("minecraft:guardian_spawn_egg");
@@ -1238,6 +1267,7 @@ public final class Items {
     public static final Item MUSIC_DISC_CREATOR = NmsItems.get("minecraft:music_disc_creator");
     public static final Item MUSIC_DISC_CREATOR_MUSIC_BOX = NmsItems.get("minecraft:music_disc_creator_music_box");
     public static final Item MUSIC_DISC_FAR = NmsItems.get("minecraft:music_disc_far");
+    public static final Item MUSIC_DISC_LAVA_CHICKEN = NmsItems.get("minecraft:music_disc_lava_chicken");
     public static final Item MUSIC_DISC_MALL = NmsItems.get("minecraft:music_disc_mall");
     public static final Item MUSIC_DISC_MELLOHI = NmsItems.get("minecraft:music_disc_mellohi");
     public static final Item MUSIC_DISC_STAL = NmsItems.get("minecraft:music_disc_stal");
@@ -1250,6 +1280,7 @@ public final class Items {
     public static final Item MUSIC_DISC_5 = NmsItems.get("minecraft:music_disc_5");
     public static final Item MUSIC_DISC_PIGSTEP = NmsItems.get("minecraft:music_disc_pigstep");
     public static final Item MUSIC_DISC_PRECIPICE = NmsItems.get("minecraft:music_disc_precipice");
+    public static final Item MUSIC_DISC_TEARS = NmsItems.get("minecraft:music_disc_tears");
     public static final Item DISC_FRAGMENT_5 = NmsItems.get("minecraft:disc_fragment_5");
     public static final Item TRIDENT = NmsItems.get("minecraft:trident");
     public static final Item NAUTILUS_SHELL = NmsItems.get("minecraft:nautilus_shell");

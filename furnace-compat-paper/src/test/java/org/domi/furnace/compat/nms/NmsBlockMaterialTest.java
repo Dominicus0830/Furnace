@@ -65,7 +65,7 @@ class NmsBlockMaterialTest {
             n++;
             if (n > 30000) break;
         }
-        assertEquals(27866, n);
+        assertEquals(27946, n);
         assertTrue(full > 1000, "꽉 찬 모양 상태 수 " + full);
     }
 

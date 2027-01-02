@@ -3,7 +3,7 @@ package net.minecraft.world.level.block;
 import org.domi.furnace.compat.nms.NmsBlocks;
 
 /**
- * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.4 블록 레지스트리 순서 그대로(1095개, 바닐라 클래스의 같은 타입 필드 수와 같다),
+ * 블록 상수(Mojang 이름 shim, N0). 바닐라 1.21.8 블록 레지스트리 순서 그대로(1105개, 바닐라 클래스의 같은 타입 필드 수와 같다),
  * 필드 이름은 등록 이름 경로의 대문자다(가정: 필드 이름은 난독화 jar 에 없어 매핑 파일로 확인하지 못했다).
  * 값은 {@link NmsBlocks} 표의 같은 객체라 {@code ==} 로 비교된다. 생성: tools/compat/gen-nms-constants.py — 직접 고치지 말 것.
  */
@@ -144,6 +144,9 @@ class Blocks {
     public static final Block SHORT_GRASS = NmsBlocks.get("minecraft:short_grass");
     public static final Block FERN = NmsBlocks.get("minecraft:fern");
     public static final Block DEAD_BUSH = NmsBlocks.get("minecraft:dead_bush");
+    public static final Block BUSH = NmsBlocks.get("minecraft:bush");
+    public static final Block SHORT_DRY_GRASS = NmsBlocks.get("minecraft:short_dry_grass");
+    public static final Block TALL_DRY_GRASS = NmsBlocks.get("minecraft:tall_dry_grass");
     public static final Block SEAGRASS = NmsBlocks.get("minecraft:seagrass");
     public static final Block TALL_SEAGRASS = NmsBlocks.get("minecraft:tall_seagrass");
     public static final Block PISTON = NmsBlocks.get("minecraft:piston");
@@ -275,6 +278,7 @@ class Blocks {
     public static final Block ICE = NmsBlocks.get("minecraft:ice");
     public static final Block SNOW_BLOCK = NmsBlocks.get("minecraft:snow_block");
     public static final Block CACTUS = NmsBlocks.get("minecraft:cactus");
+    public static final Block CACTUS_FLOWER = NmsBlocks.get("minecraft:cactus_flower");
     public static final Block CLAY = NmsBlocks.get("minecraft:clay");
     public static final Block SUGAR_CANE = NmsBlocks.get("minecraft:sugar_cane");
     public static final Block JUKEBOX = NmsBlocks.get("minecraft:jukebox");
@@ -722,6 +726,7 @@ class Blocks {
     public static final Block DRIED_KELP_BLOCK = NmsBlocks.get("minecraft:dried_kelp_block");
     public static final Block TURTLE_EGG = NmsBlocks.get("minecraft:turtle_egg");
     public static final Block SNIFFER_EGG = NmsBlocks.get("minecraft:sniffer_egg");
+    public static final Block DRIED_GHAST = NmsBlocks.get("minecraft:dried_ghast");
     public static final Block DEAD_TUBE_CORAL_BLOCK = NmsBlocks.get("minecraft:dead_tube_coral_block");
     public static final Block DEAD_BRAIN_CORAL_BLOCK = NmsBlocks.get("minecraft:dead_brain_coral_block");
     public static final Block DEAD_BUBBLE_CORAL_BLOCK = NmsBlocks.get("minecraft:dead_bubble_coral_block");
@@ -873,6 +878,8 @@ class Blocks {
     public static final Block WARPED_WALL_SIGN = NmsBlocks.get("minecraft:warped_wall_sign");
     public static final Block STRUCTURE_BLOCK = NmsBlocks.get("minecraft:structure_block");
     public static final Block JIGSAW = NmsBlocks.get("minecraft:jigsaw");
+    public static final Block TEST_BLOCK = NmsBlocks.get("minecraft:test_block");
+    public static final Block TEST_INSTANCE_BLOCK = NmsBlocks.get("minecraft:test_instance_block");
     public static final Block COMPOSTER = NmsBlocks.get("minecraft:composter");
     public static final Block TARGET = NmsBlocks.get("minecraft:target");
     public static final Block BEE_NEST = NmsBlocks.get("minecraft:bee_nest");
@@ -1055,6 +1062,8 @@ class Blocks {
     public static final Block FLOWERING_AZALEA = NmsBlocks.get("minecraft:flowering_azalea");
     public static final Block MOSS_CARPET = NmsBlocks.get("minecraft:moss_carpet");
     public static final Block PINK_PETALS = NmsBlocks.get("minecraft:pink_petals");
+    public static final Block WILDFLOWERS = NmsBlocks.get("minecraft:wildflowers");
+    public static final Block LEAF_LITTER = NmsBlocks.get("minecraft:leaf_litter");
     public static final Block MOSS_BLOCK = NmsBlocks.get("minecraft:moss_block");
     public static final Block BIG_DRIPLEAF = NmsBlocks.get("minecraft:big_dripleaf");
     public static final Block BIG_DRIPLEAF_STEM = NmsBlocks.get("minecraft:big_dripleaf_stem");
@@ -1106,4 +1115,5 @@ class Blocks {
     public static final Block CLOSED_EYEBLOSSOM = NmsBlocks.get("minecraft:closed_eyeblossom");
     public static final Block POTTED_OPEN_EYEBLOSSOM = NmsBlocks.get("minecraft:potted_open_eyeblossom");
     public static final Block POTTED_CLOSED_EYEBLOSSOM = NmsBlocks.get("minecraft:potted_closed_eyeblossom");
+    public static final Block FIREFLY_BUSH = NmsBlocks.get("minecraft:firefly_bush");
 }
