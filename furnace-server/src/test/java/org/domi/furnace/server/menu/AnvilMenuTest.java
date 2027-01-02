@@ -59,7 +59,7 @@ class AnvilMenuTest {
     void renameCostsOneLevelAndSetsCustomName() {
         menu.getSlot(0).set(it("iron_sword", 1));
         menu.setItemName("Foo");
-        assertEquals("\"Foo\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("Foo", ItemTools.component(result(), "minecraft:custom_name"));
         assertEquals(1, menu.cost());
         assertEquals(0, ItemTools.component(result(), "minecraft:repair_cost") instanceof Number n ? n.intValue() - 0 : -1, "이름만 바꾸면 수리 비용은 오르지 않는다");
         menu.clicked(AnvilMenu.RESULT_SLOT, 0, ClickType.PICKUP, player);
@@ -94,7 +94,7 @@ class AnvilMenuTest {
         menu.setItemName("Stone");
         assertTrue(result().isEmpty());
         menu.setItemName("Stone2");
-        assertEquals("\"Stone2\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("Stone2", ItemTools.component(result(), "minecraft:custom_name"));
     }
 
     @Test
@@ -177,6 +177,6 @@ class AnvilMenuTest {
         menu.getSlot(0).set(it("iron_sword", 1));
         assertFalse(menu.setItemName("x".repeat(51)));
         assertTrue(menu.setItemName("§aBar"));
-        assertEquals("\"aBar\"", ItemTools.component(result(), "minecraft:custom_name"));
+        assertEquals("aBar", ItemTools.component(result(), "minecraft:custom_name"));
     }
 }

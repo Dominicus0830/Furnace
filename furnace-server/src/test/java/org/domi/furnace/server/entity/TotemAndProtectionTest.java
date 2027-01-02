@@ -55,7 +55,7 @@ class TotemAndProtectionTest {
     static ItemStack item(String name, int count) { return new ItemStack(ItemContext.id("minecraft:item", name), count); }
 
     static ItemStack enchanted(String name, String ench, int level) {
-        return ItemTools.with(item(name, 1), "minecraft:enchantments", Map.of("levels", Map.of(ench, level)));
+        return ItemTools.with(item(name, 1), "minecraft:enchantments", Map.of(ench, level));
     }
 
     private boolean sawEvent(int event) {
@@ -156,7 +156,7 @@ class TotemAndProtectionTest {
     void protectionCapsAtTwenty() {
         PlayerInventory inv = player.inventory();
         for (int ws = 5; ws <= 8; ws++) inv.set(ws, ItemTools.with(item(new String[] {"minecraft:leather_helmet", "minecraft:leather_chestplate",
-                "minecraft:leather_leggings", "minecraft:leather_boots"}[ws - 5], 1), "minecraft:enchantments", Map.of("levels", Map.of("minecraft:protection", 10))));
+                "minecraft:leather_leggings", "minecraft:leather_boots"}[ws - 5], 1), "minecraft:enchantments", Map.of("minecraft:protection", 10)));
         v.hurt(DamageType.GENERIC, 10f);
         assertEquals(20f - 2.0f, v.health(), 1.0e-4f, "40 → 20 으로 잘려 80% 경감");
     }

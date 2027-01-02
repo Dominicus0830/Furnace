@@ -35,8 +35,8 @@ class ItemFormReuseTest {
         ItemSupport.install(ItemSupportImpl.INSTANCE);
     }
 
-    private static final Map<String, String> SWORD = Map.of("minecraft:custom_name", "'{\"text\":\"검\",\"color\":\"gold\",\"italic\":false}'",
-            "minecraft:enchantments", "{levels:{\"minecraft:sharpness\":5}}", "minecraft:damage", "3", "minecraft:custom_data", "{a:1b,b:[1.5d,-0.0d]}");
+    private static final Map<String, String> SWORD = Map.of("minecraft:custom_name", "{text:\"검\",color:\"gold\",italic:false}",
+            "minecraft:enchantments", "{\"minecraft:sharpness\":5}", "minecraft:damage", "3", "minecraft:custom_data", "{a:1b,b:[1.5d,-0.0d]}");
 
     /** 붙여 두지 않는 길(평범한 맵)과 견준다. */
     private static ComponentPatch fresh(ItemStack s) { return ComponentPatch.fromApi(new TreeMap<>(s.components()), s.removedComponents()); }
