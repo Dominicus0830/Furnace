@@ -124,7 +124,7 @@ public final class ItemCommands {
     public static void giveTo(Player p, ItemArgument.ItemInput item, int count, GiveEffects fx) throws CommandSyntaxException {
         ItemStack proto = item.createItemStack(1, false);
         int max = ItemArgument.maxStackSize(proto);
-        boolean creative = p.vitals().isCreative();
+        boolean creative = p.vitals().instabuild();
         try (var menuHeld = p.menuLock().hold()) {
             int left = count;
             while (left > 0) {
