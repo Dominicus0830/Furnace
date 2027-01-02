@@ -10,7 +10,7 @@ import org.domi.furnace.server.net.protocol.play.SetEntityData;
 import org.domi.furnace.server.recipe.StewEffects;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.MushroomCow")
-public class Mooshroom extends Cow {
+public class Mooshroom extends AbstractCow implements ImplicitComponents {
     /** 마지막으로 바꾼 번개(같은 번개로 여러 번 바뀌지 않게). 저장하지 않는다(바닐라와 같음). */
     private java.util.UUID lastLightningBoltUUID;
 
@@ -33,12 +33,17 @@ public class Mooshroom extends Cow {
     @Override
     protected void defineSynchedData() {
         super.defineSynchedData();
-        entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_STRING, "red");
+        entityData.define(DATA_TYPE, SetEntityData.SERIALIZER_INT, 0);   // MushroomCow.Variant 번호(red 0, brown 1)
     }
 
-    public String mushroomType() { return (String) entityData.get(DATA_TYPE); }
+    public String mushroomType() { return (Integer) entityData.get(DATA_TYPE) == 1 ? "brown" : "red"; }
 
-    public void setMushroomType(String t) { entityData.set(DATA_TYPE, t); }
+    public void setMushroomType(String t) { entityData.set(DATA_TYPE, t.equals("brown") ? 1 : 0); }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        if (components.apply("minecraft:mooshroom/variant") instanceof String s) setMushroomType(s);
+    }
 
     @Override
     public float getWalkTargetValue(org.domi.furnace.server.block.Pos pos, ChunkLevel level) {

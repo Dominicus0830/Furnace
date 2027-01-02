@@ -1,63 +1,58 @@
-// 바닐라 Cow: 밀을 좋아하고, 빈 양동이로 우유를 짠다.
+// 바닐라 Cow: 기후 변종(cow_variant)을 가진 소.
 package org.domi.furnace.server.entity;
 
-import org.domi.furnace.server.attribute.Attribute;
-import org.domi.furnace.server.attribute.AttributeMap;
 import org.domi.furnace.server.block.ChunkLevel;
-import org.domi.furnace.server.entity.ai.goal.*;
-import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Cow")
-public class Cow extends Animal {
+public class Cow extends AbstractCow implements ImplicitComponents {
+    public static final int DATA_VARIANT_ID = EntityDataIds.Cow_DATA_VARIANT_ID;
 
-    public Cow(ChunkLevel level, int id) { this(EntityType.COW, level, id); }
-
-    protected Cow(EntityType type, ChunkLevel level, int id) { super(type, level, id); }
+    public Cow(ChunkLevel level, int id) { super(EntityType.COW, level, id); }
 
     @Override
-    protected void createAttributes(AttributeMap map) {
-        super.createAttributes(map);
-        map.add(Attribute.MAX_HEALTH, 10.0).add(Attribute.MOVEMENT_SPEED, 0.2F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_VARIANT_ID, SetEntityData.SERIALIZER_COW_VARIANT, SpawnVariants.defaultIndex(SpawnVariants.COW, "minecraft:temperate"));
+    }
+
+    public int variant() { return (Integer) entityData.get(DATA_VARIANT_ID); }
+
+    public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
+
+    @Override
+    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
+        int v = SpawnVariants.select(level, SpawnVariants.COW, blockPosition(), r);
+        if (v >= 0) setVariant(v);
+        return super.finalizeSpawn(r, difficulty, data);
     }
 
     @Override
-    protected void registerGoals() {
-        goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(1, new PanicGoal(this, 2.0));
-        goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        goalSelector.addGoal(3, new TemptGoal(this, 1.25, s -> ItemTags.is(s, "minecraft:cow_food"), false));
-        goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
-        goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        goalSelector.addGoal(6, new LookAtPlayerGoal(this, 6.0F));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
+        Cow child = new Cow(level, level.nextEntityId());
+        if (partner instanceof Cow p) child.setVariant(random.nextBoolean() ? variant() : p.variant());
+        return child;
     }
 
     @Override
-    public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:cow_food"); }
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(SpawnVariants.COW, components.apply("minecraft:cow/variant"));
+        if (v >= 0) setVariant(v);
+    }
 
     @Override
-    public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
-        if (!held.isEmpty() && org.domi.furnace.server.item.ItemTools.itemName(held).equals("minecraft:bucket") && !isBaby()) {
-            level.playSound(null, p.x(), p.y(), p.z(), "entity.cow.milk", "players", 1.0F, 1.0F);
-            fillResult(p, hand, held, "minecraft:milk_bucket", region);
-            return true;
+    protected void addAdditionalSaveData(NbtCompound tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("variant", SpawnVariants.idAt(SpawnVariants.COW, variant(), "minecraft:temperate"));
+    }
+
+    @Override
+    protected void readAdditionalSaveData(NbtCompound tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.tags().get("variant") instanceof String s) {
+            int i = SpawnVariants.indexOf(SpawnVariants.COW, s);
+            if (i >= 0) setVariant(i);
         }
-        return super.interact(p, hand, held, region);
     }
-
-    @Override
-    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Cow(level, level.nextEntityId()); }
-
-    @Override public String getAmbientSound() { return "entity.cow.ambient"; }
-
-    @Override protected float getSoundVolume() { return 0.4F; }
-
-    @Override protected String getHurtSound(Damage source) { return "entity.cow.hurt"; }
-
-    @Override protected String getDeathSound() { return "entity.cow.death"; }
-
-    /** Cow.playStepSound: cow.step 크기 0.15(블록 소리를 쓰지 않는다). */
-    @Override
-    protected void playStepSound(org.domi.furnace.server.block.Pos pos, int state) { playSound("minecraft:entity.cow.step", 0.15F, 1.0F); }
 }

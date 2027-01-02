@@ -10,7 +10,8 @@ import org.domi.furnace.server.item.ItemTags;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.animal.Chicken")
-public class Chicken extends Animal {
+public class Chicken extends Animal implements ImplicitComponents {
+    public static final int DATA_VARIANT_ID = EntityDataIds.Chicken_DATA_VARIANT_ID;
     private boolean chickenJockey;
     private int eggTime = random.nextInt(6000) + 6000;
 
@@ -23,6 +24,30 @@ public class Chicken extends Animal {
     protected void createAttributes(AttributeMap map) {
         super.createAttributes(map);
         map.add(Attribute.MAX_HEALTH, 4.0).add(Attribute.MOVEMENT_SPEED, 0.25);
+    }
+
+    @Override
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        entityData.define(DATA_VARIANT_ID, org.domi.furnace.server.net.protocol.play.SetEntityData.SERIALIZER_CHICKEN_VARIANT,
+                SpawnVariants.defaultIndex(SpawnVariants.CHICKEN, "minecraft:temperate"));
+    }
+
+    public int variant() { return (Integer) entityData.get(DATA_VARIANT_ID); }
+
+    public void setVariant(int v) { entityData.set(DATA_VARIANT_ID, v); }
+
+    @Override
+    public GroupData finalizeSpawn(org.domi.furnace.server.block.RandomSource r, DifficultyInstance difficulty, GroupData data) {
+        int v = SpawnVariants.select(level, SpawnVariants.CHICKEN, blockPosition(), r);
+        if (v >= 0) setVariant(v);
+        return super.finalizeSpawn(r, difficulty, data);
+    }
+
+    @Override
+    public void applyImplicitComponents(java.util.function.Function<String, Object> components) {
+        int v = SpawnVariants.componentIndex(SpawnVariants.CHICKEN, components.apply("minecraft:chicken/variant"));
+        if (v >= 0) setVariant(v);
     }
 
     @Override
@@ -90,7 +115,11 @@ public class Chicken extends Animal {
     public boolean isFood(ItemStack s) { return ItemTags.is(s, "minecraft:chicken_food"); }
 
     @Override
-    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) { return new Chicken(level, level.nextEntityId()); }
+    public AgeableMob getBreedOffspring(ChunkLevel level, AgeableMob partner) {
+        Chicken child = new Chicken(level, level.nextEntityId());
+        if (partner instanceof Chicken p) child.setVariant(random.nextBoolean() ? variant() : p.variant());
+        return child;
+    }
 
     @Override
     protected int getExperienceReward() { return chickenJockey ? 10 : super.getExperienceReward(); }
@@ -106,6 +135,7 @@ public class Chicken extends Animal {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("IsChickenJockey", chickenJockey);
         tag.putInt("EggLayTime", eggTime);
+        tag.putString("variant", SpawnVariants.idAt(SpawnVariants.CHICKEN, variant(), "minecraft:temperate"));
     }
 
     @Override
@@ -113,6 +143,10 @@ public class Chicken extends Animal {
         super.readAdditionalSaveData(tag);
         chickenJockey = tag.getBoolean("IsChickenJockey");
         if (tag.contains("EggLayTime")) eggTime = tag.getInt("EggLayTime");
+        if (tag.tags().get("variant") instanceof String s) {
+            int i = SpawnVariants.indexOf(SpawnVariants.CHICKEN, s);
+            if (i >= 0) setVariant(i);
+        }
     }
 
     /** Chicken.playStepSound: chicken.step 크기 0.15(블록 소리를 쓰지 않는다). */
