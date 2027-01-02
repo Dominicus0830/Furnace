@@ -18,15 +18,11 @@ org.domi.furnace.compat.shimgen.o3.CloudNativeBrigadierTest#commandArgumentTypeR
 org.domi.furnace.compat.shimgen.o3.ConnectionStateShellTest#connectionClosingAndUseLimitWorkLikePaper
 org.domi.furnace.compat.shimgen.o3.CraftBlockDataKindsShellTest#kindClassesAnswerLikeTheServerData
 org.domi.furnace.compat.shimgen.o3.DetachedListenerShellTest#tickAndChatFieldsAreItsOwn
-org.domi.furnace.compat.shimgen.o3.DimensionShellTest#entitiesMoveBetweenLevelsAndStandsBreak
-org.domi.furnace.compat.shimgen.o3.DispenserRegistryShellTest#pluginBehaviorRunsOnServerDispenser
-org.domi.furnace.compat.shimgen.o3.DragonWitherShellTest#fightAndBossBarsAreTheServerOnes
 org.domi.furnace.compat.shimgen.o3.EnchantmentOracleTest#enchantmentDefinitionsMatchTheVanillaBuiltInPack
 org.domi.furnace.compat.shimgen.o3.EnchantmentTableShellTest#serverWindowListsTheSameEnchantmentsAsThePaperBody
 org.domi.furnace.compat.shimgen.o3.EntityCommonShellTest#valuesAreTheServerOnes
 org.domi.furnace.compat.shimgen.o3.EntityCtorShimTest#paperConstructorsThroughTheEntityRootMakeDetachedEntities
 org.domi.furnace.compat.shimgen.o3.EntityKindFieldsShellTest#kindFieldsReadAndWriteTheServerValues
-org.domi.furnace.compat.shimgen.o3.EntityLevelValuesShellTest#smallValuesMatchTheServer
 org.domi.furnace.compat.shimgen.o3.EntityOracleTest#linkedEntityMembersMatchVanilla
 org.domi.furnace.compat.shimgen.o3.EntityRestShellTest#remainingEntityMethodsWork
 org.domi.furnace.compat.shimgen.o3.EntityVirtualsShellTest#entityVirtualsRunOnTheServerEntity
