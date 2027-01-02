@@ -73,7 +73,8 @@ final class EntityDataBridge {
     static Object toApi(String name, Object v, String at) {
         SchemaPacketReverse.need(v, at);   // 바닐라 직렬화도 null 값은 쓰다 실패한다(Optional 종류는 Optional.empty())
         return switch (name) {
-            case "byte", "int", "long", "float", "string", "boolean", "optional_living_entity_reference", "optional_unsigned_int" -> v;
+            case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(r -> ((net.minecraft.world.entity.EntityReference<?>) r).getUUID());
             case "component" -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) v);
             case "optional_component" -> ((Optional<?>) v).map(c -> net.minecraft.network.chat.Component.furnace((net.minecraft.network.chat.Component) c));
             case "item_stack" -> ((net.minecraft.world.item.ItemStack) v).furnaceValue();
@@ -127,7 +128,8 @@ final class EntityDataBridge {
 
     static Object toShim(String name, Object v, String at) {
         return switch (name) {
-            case "byte", "int", "long", "float", "string", "boolean", "optional_living_entity_reference", "optional_unsigned_int" -> v;
+            case "byte", "int", "long", "float", "string", "boolean", "optional_unsigned_int" -> v;
+            case "optional_living_entity_reference" -> ((Optional<?>) v).map(u -> new net.minecraft.world.entity.EntityReference<net.minecraft.world.entity.LivingEntity>((java.util.UUID) u));
             case "component" -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) v);
             case "optional_component" -> ((Optional<?>) v).map(t -> net.minecraft.network.chat.Component.fromFurnace((org.domi.furnace.api.text.Text) t));
             case "item_stack" -> SchemaPacketReverse.itemStack(v, at);

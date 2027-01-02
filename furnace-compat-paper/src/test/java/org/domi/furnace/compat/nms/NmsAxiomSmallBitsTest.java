@@ -74,7 +74,7 @@ class NmsAxiomSmallBitsTest {
         ListTag list = new ListTag();
         list.add(IntTag.valueOf(1));
         list.add(IntTag.valueOf(2));
-        assertEquals(37 + 4 * 2 + 12 * 2, list.sizeInBytes());
+        assertEquals(36 + 4 * 2 + 12 * 2, list.sizeInBytes());
         CompoundTag c = new CompoundTag();
         c.putInt("a", 1);
         assertEquals(48 + 28 + 2 + 36 + 12, c.sizeInBytes());

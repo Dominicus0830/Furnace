@@ -139,7 +139,7 @@ public final class PortalCooldownsProbe {
 
             // ---- 몹(플레이어 아닌 엔티티): Paper 몸통 setAsInsidePortal 이 처리기를 만들어 필드에 쓴다
             Mob pig = (Mob) EntityType.PIG.create(level, EntitySpawnReason.COMMAND);
-            pig.moveTo(at.x() + 2.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+            pig.snapTo(at.x() + 2.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             if (!on(() -> level.addFreshEntity(pig, SpawnReason.CUSTOM))) throw new IllegalStateException("pig not added");
             onRun(() -> insidePortal(pig, end, p1));
             var pigServer = (Supplier<org.domi.furnace.server.entity.Entity>) () -> Internals.get().entityNow(((CraftEntity) pig.getBukkitEntity()).furnaceHandle(), org.domi.furnace.server.entity.Entity.class);

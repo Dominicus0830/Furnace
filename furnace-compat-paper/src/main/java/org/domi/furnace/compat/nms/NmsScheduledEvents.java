@@ -31,11 +31,11 @@ public final class NmsScheduledEvents extends TimerQueue<MinecraftServer> {
     public void schedule(String name, long time, TimerCallback<MinecraftServer> callback) {
         if (!main) throw new UnsupportedNmsCall("TimerQueue#schedule", "scheduled events run only in the main overworld");
         CompoundTag saved = (CompoundTag) TimerCallbacks.SERVER_CALLBACKS.codec().encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, callback).getOrThrow();
-        String type = saved.getString("Type");
+        String type = saved.getStringOr("Type", "");
         if (!type.equals(FUNCTION) && !type.equals(FUNCTION_TAG)) {
             throw new UnsupportedNmsCall("TimerQueue#schedule", "the server only runs scheduled functions and function tags, not " + type);
         }
-        NmsLevels.bridge().scheduleCall(new ScheduledCall(name, time, type.equals(FUNCTION_TAG), saved.getString("Name")));
+        NmsLevels.bridge().scheduleCall(new ScheduledCall(name, time, type.equals(FUNCTION_TAG), saved.getStringOr("Name", "")));
     }
 
     @Override

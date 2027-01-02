@@ -105,7 +105,7 @@ public final class NmsStructures {
         var context = new net.minecraft.world.level.levelgen.structure.pieces.StructurePieceSerializationContext(new NmsCurrentResources(),
                 server.registryAccess(), server.getStructureManager());
         return net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer.load(
-                net.minecraft.nbt.CompoundTag.fromFurnace(nbt).getList("Children", net.minecraft.nbt.Tag.TAG_COMPOUND), context);
+                net.minecraft.nbt.CompoundTag.fromFurnace(nbt).getListOrEmpty("Children"), context);
     }
 
     /** {@code ChunkGenerator#findNearestMapStructure} — 서버의 구조물 찾기({@code /locate structure}·탐험 지도와 같은 것). */

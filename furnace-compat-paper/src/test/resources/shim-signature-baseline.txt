@@ -10,7 +10,6 @@ class-access	net/minecraft/core/registries/Registries	-	shim 만 final	미분류
 class-access	net/minecraft/nbt/NbtOps$ByteListCollector	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/nbt/NbtOps$IntListCollector	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/nbt/NbtOps$LongListCollector	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-class-access	net/minecraft/nbt/TagParser	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/network/protocol/game/ClientboundBossEventPacket$Operation	-	shim 이 덜 열려 있다(0 < 1)	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/network/protocol/game/ClientboundCommandsPacket$Entry	-	shim 이 덜 열려 있다(0 < 1)	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	net/minecraft/network/protocol/game/ClientboundCommandsPacket$NodeStub	-	shim 이 덜 열려 있다(0 < 1)	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
@@ -53,15 +52,6 @@ class-access	org/bukkit/craftbukkit/metadata/EntityMetadataStore	-	shim 만 fina
 class-access	org/bukkit/craftbukkit/metadata/PlayerMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-access	org/bukkit/craftbukkit/metadata/WorldMetadataStore	-	shim 만 final	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 class-kind	net/minecraft/core/Rotations	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/ByteTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/CollectionTag	-	shim=class ref=interface	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/DoubleTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/FloatTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/IntTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/LongTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/NumericTag	-	shim=class ref=interface	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/ShortTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-class-kind	net/minecraft/nbt/StringTag	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 class-kind	net/minecraft/network/SkipPacketException	-	shim=class ref=interface	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 class-kind	net/minecraft/network/protocol/game/ClientboundCommandsPacket$Entry	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 class-kind	net/minecraft/sounds/Music	-	shim=class ref=record	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -75,28 +65,6 @@ descriptor	net/minecraft/commands/Commands	performCommand(Lcom/mojang/brigadier/
 descriptor	net/minecraft/commands/Commands	performCommand(Lcom/mojang/brigadier/ParseResults;Ljava/lang/String;Ljava/lang/String;Z)V	기준=#0dfef6acf9d6	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/commands/arguments/StyleArgument	parse(Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/network/chat/Style;	기준=#de05311cff98	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/commands/arguments/item/ItemPredicateArgument	parse(Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/commands/arguments/item/ItemPredicateArgument$Result;	기준=#de05311cff98	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getBoolean(Ljava/lang/String;)Z	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getByte(Ljava/lang/String;)B	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getByteArray(Ljava/lang/String;)[B	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getCompound(Ljava/lang/String;)Lnet/minecraft/nbt/CompoundTag;	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getDouble(Ljava/lang/String;)D	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getFloat(Ljava/lang/String;)F	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getInt(Ljava/lang/String;)I	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getIntArray(Ljava/lang/String;)[I	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getList(Ljava/lang/String;I)Lnet/minecraft/nbt/ListTag;	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getLong(Ljava/lang/String;)J	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getLongArray(Ljava/lang/String;)[J	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getShort(Ljava/lang/String;)S	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/CompoundTag	getString(Ljava/lang/String;)Ljava/lang/String;	기준=#a451e5f8f9b1	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getCompound(I)Lnet/minecraft/nbt/CompoundTag;	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getDouble(I)D	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getFloat(I)F	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getInt(I)I	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getIntArray(I)[I	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getList(I)Lnet/minecraft/nbt/ListTag;	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getLongArray(I)[J	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getShort(I)S	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/nbt/ListTag	getString(I)Ljava/lang/String;	기준=#bc6c1af19e88	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/network/syncher/EntityDataSerializers$1	copy(Ljava/lang/Object;)Ljava/lang/Object;	기준=#b3dae12e65c2	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/MinecraftServer	<init>()V	기준=#a1afecae589a	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/PlayerAdvancements	flushDirty(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#ffc4ec94b374	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -104,9 +72,7 @@ descriptor	net/minecraft/server/level/ChunkMap$DistanceManager	<init>(Lnet/minec
 descriptor	net/minecraft/server/level/DistanceManager	<init>(Ljava/util/concurrent/Executor;Ljava/util/concurrent/Executor;)V	기준=#7b80e0a7d0b0	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/level/DistanceManager	hasPlayersNearby(J)Z	기준=#3297ab86bce2	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/level/ServerLevel	<init>(Lorg/bukkit/craftbukkit/CraftWorld;)V	기준=#dc662cdd2622	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-descriptor	net/minecraft/server/level/ServerPlayer	addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#f529be11f426	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/level/ServerPlayer	loadGameTypes(Lnet/minecraft/nbt/CompoundTag;)V	기준=#1d9133555f86	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/server/level/ServerPlayer	readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#1d9133555f86	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/level/WorldGenRegion	<init>()V	기준=#5de543eae622	손 참조 틀(@NmsShellRef, 12-16) — 서명 형식 자리만 둔다(Furnace 는 생성 구역 레벨을 만들지 않는다), 실행 때는 껍데기 jar 의 진짜 클래스(Paper)가 이긴다
 descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/network/Connection;Lnet/minecraft/server/network/CommonListenerCookie;Lnet/minecraft/server/level/ServerPlayer;)V	기준=#ba07e7326961	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/server/network/ServerCommonPacketListenerImpl	<init>(Lnet/minecraft/server/level/ServerPlayer;)V	기준=#ba07e7326961	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -123,32 +89,12 @@ descriptor	net/minecraft/server/network/ServerConfigurationPacketListenerImpl	di
 descriptor	net/minecraft/server/network/ServerConnectionListener	<init>()V	기준=#da5dd4413f4c	미분류 — 같은 이름 멤버의 서술자(인자·반환형)가 다르다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 descriptor	net/minecraft/server/players/PlayerList	<init>()V	기준=#55f9078556d4	의도 — 접속자에서 그때그때 만드는 상태 없는 보기라 바닐라 생성자(서버·레지스트리·플레이어 저장소)를 두지 않는다. 플러그인은 MinecraftServer#getPlayerList 로 얻는다(NMS shim 2번 묶음)
 descriptor	net/minecraft/server/players/PlayerList	canPlayerLogin(Lnet/minecraft/server/network/ServerLoginPacketListenerImpl;Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/server/level/ServerPlayer;	기준=#4470ac421928	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	CAMEL_SADDLE : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	HORSE_SADDLE : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	ITEM_BREAK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	LLAMA_SWAG : Lnet/minecraft/core/Holder;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	PIG_SADDLE : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	SHIELD_BLOCK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	SHIELD_BREAK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	STRIDER_SADDLE : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/sounds/SoundEvents	WOLF_ARMOR_BREAK : Lnet/minecraft/sounds/SoundEvent;	기준=#d71394ae8f1d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/util/GsonHelper	fromNullableJson(Lcom/google/gson/Gson;Ljava/io/Reader;Lcom/google/gson/reflect/TypeToken;Z)Ljava/lang/Object;	기준=#2af5ebffbcdd	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/util/GsonHelper	fromNullableJson(Lcom/google/gson/Gson;Ljava/io/Reader;Ljava/lang/Class;Z)Ljava/lang/Object;	기준=#2af5ebffbcdd	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/util/GsonHelper	fromNullableJson(Lcom/google/gson/Gson;Ljava/lang/String;Ljava/lang/Class;Z)Ljava/lang/Object;	기준=#2af5ebffbcdd	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	load(Lnet/minecraft/nbt/CompoundTag;)V	기준=#1d9133555f86	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	save(Lnet/minecraft/nbt/CompoundTag;)Z	기준=#01dc6370696f	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;)Z	기준=#169675ba818b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	saveAsPassenger(Lnet/minecraft/nbt/CompoundTag;ZZZ)Z	기준=#169675ba818b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	saveWithoutId(Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/nbt/CompoundTag;	기준=#4edd4080ad6c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Entity	saveWithoutId(Lnet/minecraft/nbt/CompoundTag;ZZZ)Lnet/minecraft/nbt/CompoundTag;	기준=#4edd4080ad6c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	by(Lnet/minecraft/nbt/CompoundTag;)Ljava/util/Optional;	기준=#0bd66ac02164	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/EntityType	create(Lnet/minecraft/nbt/CompoundTag;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/EntitySpawnReason;)Ljava/util/Optional;	기준=#d4297d4426aa	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/Mob	setTarget(Lnet/minecraft/world/entity/LivingEntity;Lorg/bukkit/event/entity/EntityTargetEvent$TargetReason;Z)Z	기준=#f46d4a71dc9d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/OwnableEntity	level()Lnet/minecraft/world/level/EntityGetter;	기준=#1e3006a2f9f4	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/player/Player	<init>(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;FLcom/mojang/authlib/GameProfile;)V	기준=#233e6072ce1c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/player/Player	addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#f529be11f426	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/player/Player	drop(Lnet/minecraft/world/item/ItemStack;ZZZ)Lnet/minecraft/world/entity/item/ItemEntity;	기준=#9317a92122ec	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-descriptor	net/minecraft/world/entity/player/Player	readAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#1d9133555f86	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/raid/Raid	<init>(ILnet/minecraft/server/level/ServerLevel;Lnet/minecraft/core/BlockPos;)V	기준=#a5db05e4a4c3	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/raid/Raid	<init>(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/nbt/CompoundTag;)V	기준=#a5db05e4a4c3	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 descriptor	net/minecraft/world/entity/raid/Raid	<init>(Lorg/domi/furnace/compat/paper/RaidRef;Lnet/minecraft/server/level/ServerLevel;)V	기준=#a5db05e4a4c3	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -280,9 +226,7 @@ descriptor	org/bukkit/craftbukkit/entity/CraftMinecartRideable	<init>(Lorg/domi/
 descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	addChannel(Ljava/lang/String;)V	기준=#e73c1049d26b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	closeInventory()V	기준=#32de5e693660	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	getRespawnLocation()Lorg/bukkit/Location;	기준=#a486898490d8	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	readExtraData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#1d9133555f86	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	removeChannel(Ljava/lang/String;)V	기준=#e73c1049d26b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
-descriptor	org/bukkit/craftbukkit/entity/CraftPlayer	setExtraData(Lnet/minecraft/nbt/CompoundTag;)V	기준=#7ee2a04a2cb5	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftVillager$CraftProfession	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/entity/npc/VillagerProfession;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftVillager$CraftProfession	compareTo(Lorg/bukkit/entity/Villager$Profession;)I	기준=#58832d1a2ae4	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 descriptor	org/bukkit/craftbukkit/entity/CraftVillager$CraftType	<init>(Lorg/bukkit/NamespacedKey;Lnet/minecraft/world/entity/npc/VillagerType;)V	기준=#c1cb8dbf901b	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
@@ -360,18 +304,6 @@ member-access	net/minecraft/world/item/context/UseOnContext	<init>(Lnet/minecraf
 member-access	net/minecraft/world/level/block/entity/SignBlockEntity	<init>(Lnet/minecraft/world/level/block/entity/BlockEntityType;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;)V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 member-access	net/minecraft/world/level/chunk/ChunkSource	<init>()V	shim 이 덜 열려 있다	미분류 — 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 super	net/minecraft/core/Rotations	-	shim=java/lang/Object ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/ByteArrayTag	-	shim=net/minecraft/nbt/CollectionTag ref=#c1307bf3492c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/ByteTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/CollectionTag	-	shim=java/util/AbstractList ref=#c1307bf3492c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/DoubleTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/FloatTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/IntArrayTag	-	shim=net/minecraft/nbt/CollectionTag ref=#c1307bf3492c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/IntTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/ListTag	-	shim=net/minecraft/nbt/CollectionTag ref=#c12de8cfc385	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/LongArrayTag	-	shim=net/minecraft/nbt/CollectionTag ref=#c1307bf3492c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/LongTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/ShortTag	-	shim=net/minecraft/nbt/NumericTag ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-super	net/minecraft/nbt/StringTag	-	shim=java/lang/Object ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 super	net/minecraft/network/SkipPacketException	-	shim=io/netty/handler/codec/EncoderException ref=#c1307bf3492c	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 super	net/minecraft/network/protocol/game/ClientboundCommandsPacket$Entry	-	shim=java/lang/Object ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 super	net/minecraft/sounds/Music	-	shim=java/lang/Object ref=#e7f93413726d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -405,19 +337,6 @@ type-missing	net/minecraft/core/DefaultedRegistry	-	#679487917646	미분류 — 
 type-missing	net/minecraft/core/MappedRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/Registry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/core/WritableRegistry	-	#679487917646	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/ByteArrayTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/ByteTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/CompoundTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/DoubleTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/FloatTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/IntArrayTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/IntTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/ListTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/LongArrayTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/LongTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/NumericTag	-	#176bd20d9ada	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
-type-missing	net/minecraft/nbt/ShortTag$1	-	#d0be24782902	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/nbt/StringTag$1	-	#29aad60c6818	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/network/PacketDecoder	-	#a2fd9d2832b8	의도한 차이 — ProtocolSwapHandler 는 껍데기뿐인 인터페이스라 손 shim 이 이름으로 구현할 틀이 없다(단계 교체 신호를 쓰지 않는 자리표시 디코더)
 type-missing	net/minecraft/network/syncher/EntityDataSerializers$1	-	#03a65e1c8449	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 type-missing	net/minecraft/network/syncher/EntityDataSerializers$1	-	#baf0353db021	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
@@ -431,7 +350,6 @@ type-missing	net/minecraft/world/item/ItemStack	-	#77104a472748	미분류 — �
 type-missing	net/minecraft/world/item/ItemStack	-	#8ce70993227d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 type-missing	net/minecraft/world/item/component/ItemLore	-	#df582c8d1b8c	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
 type-missing	net/minecraft/world/item/enchantment/ItemEnchantments	-	#df582c8d1b8c	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다
-type-missing	net/minecraft/world/level/block/state/properties/TestBlockMode	-	#683140e2fc3f	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 type-missing	net/minecraft/world/waypoints/TrackedWaypoint	-	#1e34d6d38c6d	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 내부 클래스(compat-nms) 묶음이 고치면 지운다
 type-missing	org/bukkit/craftbukkit/CraftGameEvent	-	#5b9c9b1dd8f2	1.21.8 에서 바닐라·Paper 모양이 바뀜 — 플러그인 API(compat-api) 묶음이 고치면 지운다
 type-missing	org/bukkit/craftbukkit/CraftOfflinePlayer	-	#9315bc151baa	미분류 — 바닐라·Paper 가 구현하는 인터페이스·상위가 shim 에 없다. 손 shim 의 알려진 차이, 생성기(T-229~)가 바로잡으면 이 줄은 지운다

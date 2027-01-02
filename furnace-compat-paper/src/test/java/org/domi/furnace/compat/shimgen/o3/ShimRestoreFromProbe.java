@@ -58,7 +58,7 @@ public final class ShimRestoreFromProbe {
 
     private static Entity make(EntityType<?> type, double dx) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z(), 30.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z(), 30.0F, 0.0F);
         return m;
     }
 
@@ -297,7 +297,7 @@ public final class ShimRestoreFromProbe {
         var fake = net.minecraft.core.SectionPos.of(5, 6, 7);
         on(() -> { p.setLastSectionPos(fake); return null; });
         check(out, "written section", fake, on(p::getLastSectionPos));
-        on(() -> { p.absMoveTo(l.getX() + 0.25, l.getY(), l.getZ(), 0, 0); return null; });
+        on(() -> { p.absSnapTo(l.getX() + 0.25, l.getY(), l.getZ(), 0, 0); return null; });
         check(out, "moving records the real section again", here, on(p::getLastSectionPos));
     }
 }

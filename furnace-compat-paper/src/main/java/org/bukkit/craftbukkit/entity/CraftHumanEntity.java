@@ -474,14 +474,14 @@ public class CraftHumanEntity extends CraftLivingEntity implements HumanEntity {
         org.domi.furnace.api.nbt.NbtCompound nbt = human().shoulderEntity(left);
         if (nbt == null || nbt.isEmpty()) return null;
         var level = ((org.bukkit.craftbukkit.CraftWorld) getWorld()).getHandle();
-        var made = net.minecraft.world.entity.EntityType.create(net.minecraft.nbt.CompoundTag.fromFurnace(nbt), level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+        var made = net.minecraft.world.entity.EntityType.furnaceCreate(net.minecraft.nbt.CompoundTag.fromFurnace(nbt), level, net.minecraft.world.entity.EntitySpawnReason.LOAD);
         return made.isPresent() ? made.get().getBukkitEntity() : null;
     }
 
     /** Paper setShoulderEntityLeft/Right: 엔티티를 NBT 로 저장해 어깨에 두고 그 엔티티는 지운다(null 이면 비운다). */
     private void setShoulder(boolean left, org.bukkit.entity.Entity entity) {
         var tag = new net.minecraft.nbt.CompoundTag();
-        if (entity != null) ((CraftEntity) entity).getHandle().saveAsPassenger(tag);
+        if (entity != null) ((CraftEntity) entity).getHandle().furnaceSaveAsPassenger(tag);
         human().setShoulderEntity(left, tag.furnace());
         if (entity != null) entity.remove();
     }

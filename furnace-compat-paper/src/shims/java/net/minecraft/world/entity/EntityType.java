@@ -206,17 +206,17 @@ class EntityType {
     }
 
     /** 바닐라 {@code EntityType.by(nbt)}: "id" 의 종류(모르면 빈 값). 바닐라처럼 id 를 {@code ResourceLocation.parse} 로 읽어 잘못된 id 는 ResourceLocationException. */
-    public static Optional<EntityType<?>> by(net.minecraft.nbt.CompoundTag nbt) {
-        ResourceLocation k = ResourceLocation.parse(nbt.getString("id"));
+    public static Optional<EntityType<?>> furnaceBy(net.minecraft.nbt.CompoundTag nbt) {
+        ResourceLocation k = ResourceLocation.parse(nbt.getStringOr("id", ""));
         if (!"minecraft".equals(k.getNamespace()) || org.bukkit.entity.EntityType.fromKey(k.getPath()) == null) return Optional.empty();
         return Optional.of(of(k));
     }
 
     /** 바닐라 {@code EntityType.create(nbt, level, reason)}: 종류를 만들어 nbt 를 싣는다. 모르는 종류·만들 수 없는 종류는 경고를 남기고 빈 값. */
-    public static Optional<Entity> create(net.minecraft.nbt.CompoundTag nbt, net.minecraft.world.level.Level level, EntitySpawnReason reason) {
-        Optional<Entity> e = by(nbt).map(t -> t.create(level, reason));
-        if (e.isPresent()) e.get().load(nbt);
-        else org.slf4j.LoggerFactory.getLogger(EntityType.class).warn("Skipping Entity with id {}", nbt.getString("id"));
+    public static Optional<Entity> furnaceCreate(net.minecraft.nbt.CompoundTag nbt, net.minecraft.world.level.Level level, EntitySpawnReason reason) {
+        Optional<Entity> e = furnaceBy(nbt).map(t -> t.create(level, reason));
+        if (e.isPresent()) e.get().furnaceLoad(nbt);
+        else org.slf4j.LoggerFactory.getLogger(EntityType.class).warn("Skipping Entity with id {}", nbt.getStringOr("id", ""));
         return e;
     }
 
@@ -229,21 +229,30 @@ class EntityType {
                                              java.util.function.Function<Entity, Entity> fn) {
         Optional<Entity> made;
         try {
-            made = create(nbt, level, reason);
+            made = furnaceCreate(nbt, level, reason);
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(EntityType.class).warn("Exception loading entity: ", e);
             return null;
         }
         Entity e = made.map(fn).orElse(null);
         if (e == null) return null;
-        if (nbt.contains("Passengers", net.minecraft.nbt.Tag.TAG_LIST)) {
-            net.minecraft.nbt.ListTag list = nbt.getList("Passengers", net.minecraft.nbt.Tag.TAG_COMPOUND);
-            for (int i = 0; i < list.size(); i++) {
-                Entity p = loadEntityRecursive(list.getCompound(i), level, reason, fn);
-                if (p != null) p.furnaceRideDetached(e);
-            }
+        var riders = nbt.getListOrEmpty("Passengers");
+        for (int i = 0; i < riders.size(); i++) {
+            Entity p = loadEntityRecursive(riders.getCompoundOrEmpty(i), level, reason, fn);
+            if (p != null) p.furnaceRideDetached(e);
         }
         return e;
+    }
+
+    public static Optional<EntityType<?>> by(net.minecraft.world.level.storage.ValueInput input) { return furnaceBy(org.domi.furnace.compat.nms.NmsValueIo.tag(input)); }
+
+    public static Optional<Entity> create(net.minecraft.world.level.storage.ValueInput input, net.minecraft.world.level.Level level, EntitySpawnReason reason) {
+        return furnaceCreate(org.domi.furnace.compat.nms.NmsValueIo.tag(input), level, reason);
+    }
+
+    public static Entity loadEntityRecursive(net.minecraft.world.level.storage.ValueInput input, net.minecraft.world.level.Level level, EntitySpawnReason reason,
+                                             java.util.function.Function<Entity, Entity> fn) {
+        return loadEntityRecursive(org.domi.furnace.compat.nms.NmsValueIo.tag(input), level, reason, fn);
     }
 
     /** 바닐라 {@code is(tag)}(내장 등록 손잡이의 태그): 서버 엔티티 종류 태그(데이터 팩 그대로, 다시 불러오면 새 값). */
@@ -286,7 +295,7 @@ class EntityType {
 
     /**
      * 바닐라 {@code EntityType#create(Level, EntitySpawnReason)}(T-212): 아직 월드에 없는 새 엔티티. 플레이어·낚시찌처럼 따로 만들 수 없는 종류는 null(바닐라 공장이 null).
-     * 돌려준 엔티티는 {@code load}·{@code absMoveTo}·{@code setUUID} 를 기록했다가 {@code ServerLevel#addFreshEntity} 때 서버 엔티티로 만든다
+     * 돌려준 엔티티는 {@code load}·{@code absSnapTo}·{@code setUUID} 를 기록했다가 {@code ServerLevel#addFreshEntity} 때 서버 엔티티로 만든다
      * (Furnace 엔티티는 넣을 region 의 레벨에 묶여 만들어지기 때문). 객체는 그 종류의 바닐라 클래스다(좀비는 Zombie — 그 Bukkit 객체의 getHandle 과 같은 클래스, T-232).
      */
     public Entity create(net.minecraft.world.level.Level level, EntitySpawnReason reason) {

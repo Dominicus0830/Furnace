@@ -117,7 +117,7 @@ public final class NmsLinkedEquipment extends EntityEquipment {
     }
 
     /** 바닐라 {@code LivingEntity.drop(stack, true, false)}: 플레이어는 제 던지기, 나머지는 눈 높이에서 떨어뜨린다. */
-    private static void drop(LivingEntity entity, ItemStack stack) {
+    public static void drop(LivingEntity entity, ItemStack stack) {
         if (stack.isEmpty()) return;
         if (entity instanceof net.minecraft.world.entity.player.Player p) p.drop(stack, true, false);
         else {

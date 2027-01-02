@@ -1,15 +1,12 @@
 package net.minecraft.nbt;
 
 /**
- * NBT 태그 종류(Mojang 이름 shim). 바닐라 1.21.1 과 같은 이름·표시 이름·{@code isValue} 와 이진 읽기({@code load}, NMS shim 5e-3)·
+ * NBT 태그 종류(Mojang 이름 shim). 바닐라와 같은 이름·표시 이름 와 이진 읽기({@code load}, NMS shim 5e-3)·
  * 건너뛰기({@code skip})를 둔다 — 방문자({@code parse})는 껍데기 멤버다. 각 태그 클래스의 {@code TYPE} 이 그 클래스 안의
  * 익명 클래스라는 점도 바닐라와 같다: ProtocolLib {@code NbtFactory} 가 {@code TagTypes.getType(번호).getClass().getEnclosingClass()} 로
  * 태그 클래스를 찾는다(2026-11-14 ProtocolLib 점검).
  */
 public interface TagType<T extends Tag> {
-
-    /** 값 태그인가(바닐라: 수·문자열·끝 태그 true, 배열·리스트·묶음 false). */
-    default boolean isValue() { return false; }
 
     String getName();
 
@@ -47,4 +44,12 @@ public interface TagType<T extends Tag> {
             }
         };
     }
+
+    /** 몸통 길이가 정해진 종류. */
+    interface StaticSize<T extends Tag> extends TagType<T> {
+        int size();
+    }
+
+    /** 몸통 길이가 값마다 다른 종류. */
+    interface VariableSize<T extends Tag> extends TagType<T> {}
 }

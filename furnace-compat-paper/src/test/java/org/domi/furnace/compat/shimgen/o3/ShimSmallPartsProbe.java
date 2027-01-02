@@ -134,7 +134,7 @@ public final class ShimSmallPartsProbe {
         nested.add(c.copy());
         nested.add(new CompoundTag());
         c.put("nested", nested);
-        List<String> keys = new ArrayList<>(c.getAllKeys());
+        List<String> keys = new ArrayList<>(c.keySet());
         for (String k : keys) skipOne(out, k, c.get(k));
         skipOne(out, "compound", c);
         var in = new DataInputStream(new ByteArrayInputStream(new byte[24]));

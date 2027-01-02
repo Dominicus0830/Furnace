@@ -44,21 +44,16 @@ public class CraftPlayer extends CraftHumanEntity implements Player, org.domi.fu
 
     /**
      * Paper {@code setExtraData}: 저장 태그에 CraftBukkit·Paper 묶음(처음·마지막 접속, 마지막 이름, 죽음 경험치)을 넣는다. 플러그인이 재정의한다.
-     * 이미 있는 묶음에는 그 키들만 덧쓴다.
+     * 같은 이름의 묶음은 덮어쓴다(Paper 의 {@code child} 처럼).
      */
-    public void setExtraData(net.minecraft.nbt.CompoundTag tag) {
-        var extra = net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().extraData(handle));
-        for (String k : extra.getAllKeys()) {
-            var into = tag.getCompound(k);
-            var from = extra.getCompound(k);
-            for (String key : from.getAllKeys()) into.put(key, from.get(key));
-            tag.put(k, into);
-        }
+    public void setExtraData(net.minecraft.world.level.storage.ValueOutput output) {
+        org.domi.furnace.compat.nms.NmsValueIo.write(output,
+                net.minecraft.nbt.CompoundTag.fromFurnace(org.domi.furnace.compat.nms.NmsPlayerFiles.port().extraData(handle)));
     }
 
-    /** Paper {@code readExtraData}: 저장 태그의 처음·마지막 접속과 죽음 경험치를 읽는다. */
-    public void readExtraData(net.minecraft.nbt.CompoundTag tag) {
-        org.domi.furnace.compat.nms.NmsPlayerFiles.port().loadExtraData(handle, tag.furnace());
+    /** Paper {@code readExtraData}: 저장 값의 처음·마지막 접속과 죽음 경험치를 읽는다. */
+    public void readExtraData(net.minecraft.world.level.storage.ValueInput input) {
+        org.domi.furnace.compat.nms.NmsPlayerFiles.port().loadExtraData(handle, org.domi.furnace.compat.nms.NmsValueIo.tag(input).furnace());
     }
 
     @Override

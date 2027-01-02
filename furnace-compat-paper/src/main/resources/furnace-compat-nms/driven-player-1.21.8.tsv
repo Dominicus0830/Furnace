@@ -4,8 +4,8 @@
 #       linked = 서버 입구를 DrivenPlayer 가 가로채 이음(비고에 서버 메서드) / unused = 서버에 쓸 자리가 없음(비고에 까닭) / uncalled = 서버가 안 부름.
 # todo 는 줄기만 한다(DrivenPlayerMethodTableTest).
 Entity	#73aa2df8b6()V	inner
-Entity	absMoveTo(DDD)V	inner
-Entity	absMoveTo(DDDFF)V	todo
+Entity	absSnapTo(DDD)V	inner
+Entity	absSnapTo(DDDFF)V	todo
 Entity	absRotateTo(FF)V	todo
 Entity	addAdditionalSaveData(Lnet/minecraft/nbt/CompoundTag;Z)V	inner
 Entity	addDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V	inner

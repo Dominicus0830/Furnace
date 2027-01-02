@@ -221,7 +221,7 @@ class BlockStateParser {
         throw ERROR_EXPECTED_END_OF_PROPERTIES.createWithContext(reader);
     }
 
-    private void parseNbtPart() throws CommandSyntaxException { nbt = new TagParser(reader).readStruct(); }
+    private void parseNbtPart() throws CommandSyntaxException { nbt = net.minecraft.nbt.TagParser.parseCompoundAsArgument(reader); }
 
     private <T extends Comparable<T>> void assignProp(Property<T> property, String value, int valueStart) throws CommandSyntaxException {
         Optional<T> v = property.getValue(value);

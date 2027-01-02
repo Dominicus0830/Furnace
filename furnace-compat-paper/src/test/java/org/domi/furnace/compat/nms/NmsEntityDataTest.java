@@ -115,7 +115,7 @@ class NmsEntityDataTest {
         assertEquals("A", d.get(CUSTOM_NAME).orElseThrow().getString());
         CompoundTag tag = new CompoundTag();
         tag.putString("CustomName", "{\"text\":\"B\"}");
-        e.load(tag);
+        e.furnaceLoad(tag);
         assertEquals("B", d.get(CUSTOM_NAME).orElseThrow().getString(), "setCustomName(A) 뒤 load(B) = B");
         d.set(SHARED_FLAGS, (byte) 0);
         assertFalse(e.isInvisible(), "칸에 바로 쓴 깃발을 게터가 읽는다");
@@ -125,13 +125,13 @@ class NmsEntityDataTest {
     @Test
     void writesReplayInOrderWhenAdded() {
         Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         SynchedEntityData d = e.getEntityData();
         e.setCustomName(Component.literal("A"));
         CompoundTag tag = new CompoundTag();
         tag.putString("CustomName", "{\"text\":\"B\"}");
-        e.load(tag);
-        e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        e.furnaceLoad(tag);
+        e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         d.set(CUSTOM_NAME_VISIBLE, true);
         d.set(STAND_FLAGS, (byte) 0x01);   // 작게
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
@@ -154,7 +154,7 @@ class NmsEntityDataTest {
     @Test
     void worldEntitySlotsFollowTheServer() throws Exception {
         Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 1.5, at.y(), at.z() + 1.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 1.5, at.y(), at.z() + 1.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
             var s = serverEntity(e);
@@ -235,7 +235,7 @@ class NmsEntityDataTest {
     @Test
     void worldEntitySlotsRefuseOtherTickThreads() {
         Entity e = EntityType.ARMOR_STAND.create(level, EntitySpawnReason.COMMAND);
-        e.moveTo(at.x() + 2.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
+        e.snapTo(at.x() + 2.5, at.y(), at.z() + 2.5, 0.0F, 0.0F);
         assertTrue(on(() -> level.addFreshEntity(e, SpawnReason.CUSTOM)));
         try {
             Object r = server.onGlobal(() -> {

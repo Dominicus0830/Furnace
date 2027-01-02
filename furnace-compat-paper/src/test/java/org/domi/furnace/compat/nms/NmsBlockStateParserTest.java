@@ -249,7 +249,7 @@ class NmsBlockStateParserTest {
             StringReader in = new StringReader(t[0]);
             String out;
             try {
-                CompoundTag c = new TagParser(in).readStruct();
+                CompoundTag c = TagParser.parseCompoundAsArgument(in);
                 out = c + "|" + in.getRemaining();
             } catch (CommandSyntaxException x) {
                 out = "E " + x.getMessage() + "|" + x.getCursor();
@@ -258,15 +258,15 @@ class NmsBlockStateParserTest {
         }
     }
 
-    /** TagParser(StringReader).readValue(아이템 인자의 부품 값·NBT 인자): 태그 하나를 읽고 커서는 그 뒤, 틀리면 Brigadier 오류. */
+    /** TagParser#parseAsArgument(아이템 인자의 부품 값·NBT 인자): 태그 하나를 읽고 커서는 그 뒤, 틀리면 Brigadier 오류. */
     @Test
     void tagParserReadsOneValueOfAnyKind() throws Exception {
         StringReader in = new StringReader("[I;1,2] rest");
-        assertEquals("[I;1,2]", new TagParser(in).readValue().toString());
+        assertEquals("[I;1,2]", TagParser.create(net.minecraft.nbt.NbtOps.INSTANCE).parseAsArgument(in).toString());
         assertEquals(" rest", in.getRemaining());
         in = new StringReader("'a b'");
-        assertEquals("\"a b\"", new TagParser(in).readValue().toString());
-        CommandSyntaxException x = assertThrows(CommandSyntaxException.class, () -> new TagParser(new StringReader("{a:")).readValue());
+        assertEquals("\"a b\"", TagParser.create(net.minecraft.nbt.NbtOps.INSTANCE).parseAsArgument(in).toString());
+        CommandSyntaxException x = assertThrows(CommandSyntaxException.class, () -> TagParser.create(net.minecraft.nbt.NbtOps.INSTANCE).parseAsArgument(new StringReader("{a:")));
         assertEquals(3, x.getCursor());
     }
 }

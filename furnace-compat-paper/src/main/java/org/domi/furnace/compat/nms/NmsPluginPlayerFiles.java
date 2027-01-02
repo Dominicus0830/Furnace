@@ -26,7 +26,7 @@ public record NmsPluginPlayerFiles(File dir) {
     public void save(Player player) {
         if (org.spigotmc.SpigotConfig.disablePlayerDataSaving) return;
         try {
-            CompoundTag tag = player.saveWithoutId(new CompoundTag());
+            CompoundTag tag = player.furnaceSaveWithoutId(new CompoundTag());
             Path folder = dir.toPath();
             String id = player.getStringUUID();
             Path temp = Files.createTempFile(folder, id + "-", ".dat");
@@ -40,7 +40,7 @@ public record NmsPluginPlayerFiles(File dir) {
     /** 읽어서 {@code player.load(tag)}. */
     public Optional<CompoundTag> load(Player player) {
         return load(player.getName().getString(), player.getStringUUID()).map(tag -> {
-            player.load(tag);
+            player.furnaceLoad(tag);
             return tag;
         });
     }
