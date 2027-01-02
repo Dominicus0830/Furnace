@@ -115,7 +115,7 @@ class NmsWorldPropertiesTest {
         assertEquals(0.2F, free.getFlyingSpeed(), "플레이어 없는 객체는 값만 든다");
     }
 
-    /** 바닐라 1.21.3 규칙 53개(불리언 41·정수 12, 그중 minecartMaxSpeed 는 실험을 켠 서버에만)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
+    /** 바닐라 규칙 52개(불리언 41·정수 11 — 1.21.9 에서 spawnChunkRadius 삭제, minecartMaxSpeed 는 실험을 켠 서버에만)가 모두 키로 있고, 읽은 값이 Bukkit 규칙 값과 같다. */
     @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void everyRuleReads() throws IllegalAccessException {
@@ -143,6 +143,6 @@ class NmsWorldPropertiesTest {
             }
         }
         assertEquals(41, bools);
-        assertEquals(12, ints);
+        assertEquals(11, ints);
     }
 }

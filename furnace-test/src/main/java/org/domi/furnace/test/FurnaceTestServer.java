@@ -215,9 +215,11 @@ public final class FurnaceTestServer implements AutoCloseable {
                 level.spawnAngle = sp.yaw();
             }
             w.startTicking();
-            // 스폰 둘레 청크를 미리 올린다(접속·블록 시험이 곧바로 쓰게). 1.21.9 부터 스폰 청크 티켓은 없다
-            for (int dz = -b.spawnChunkRadius; dz <= b.spawnChunkRadius; dz++)
-                for (int dx = -b.spawnChunkRadius; dx <= b.spawnChunkRadius; dx++) loadChunkBlocking(dx, dz);
+            // 스폰 둘레 청크를 미리 올린다(접속·블록 시험이 곧바로 쓰게). 1.21.9 부터 스폰 청크 티켓은 없다.
+            // 두 칸 더 올려야 안쪽 청크가 접속 직후부터 엔티티 틱 단계(이웃 두 겹)가 된다
+            int preload = b.spawnChunkRadius + 2;
+            for (int dz = -preload; dz <= preload; dz++)
+                for (int dx = -preload; dx <= preload; dx++) loadChunkBlocking(dx, dz);
             if (b.pluginGenerated()) host.pluginsImpl().enableAfterWorlds();
             else host.pluginsImpl().enableAll();
             core.events().call(new org.domi.furnace.api.event.server.ServerLoadEvent());
