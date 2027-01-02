@@ -156,8 +156,8 @@ class NmsEffectProfileAttributeTest {
     void saveAndLoadRoundTrip() {
         var e = new MobEffectInstance(MobEffects.REGENERATION, 600, 2, true, false, true, new MobEffectInstance(MobEffects.REGENERATION, 900, 0));
         var tag = (CompoundTag) e.save();
-        assertEquals("minecraft:regeneration", tag.getString("id"));
-        assertEquals(2, tag.getByte("amplifier"));
+        assertEquals("minecraft:regeneration", tag.getStringOr("id", ""));
+        assertEquals(2, tag.getByteOr("amplifier", (byte) 0));
         assertEquals(600, tag.getInt("duration"));
         assertTrue(tag.getBooleanOr("ambient", false));
         assertFalse(tag.getBooleanOr("show_particles", false));

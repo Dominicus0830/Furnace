@@ -91,17 +91,19 @@ class NmsComponentCodecTest {
     }
 
     @Test
-    void createListPicksArrayTagsForUniformNumbers() {
+    void createListAlwaysMakesAList() {
         var ops = NbtOps.INSTANCE;
         assertEquals(new ListTag(), ops.createList(Stream.empty()));
-        assertInstanceOf(ByteArrayTag.class, ops.createList(Stream.of(ByteTag.valueOf((byte) 1), ByteTag.valueOf((byte) 2))));
-        assertArrayEquals(new int[] {1, 2, 3}, ((IntArrayTag) ops.createList(Stream.of(IntTag.valueOf(1), IntTag.valueOf(2), IntTag.valueOf(3)))).getAsIntArray());
-        assertArrayEquals(new long[] {5L}, ((LongArrayTag) ops.createList(Stream.of(LongTag.valueOf(5)))).getAsLongArray());
+        // 1.21.5 부터 같은 종류의 수도 배열 태그로 접지 않는다(배열은 createByteList·createIntList·createLongList)
+        assertEquals(2, assertInstanceOf(ListTag.class, ops.createList(Stream.of(ByteTag.valueOf((byte) 1), ByteTag.valueOf((byte) 2)))).size());
+        assertEquals(3, assertInstanceOf(ListTag.class, ops.createList(Stream.of(IntTag.valueOf(1), IntTag.valueOf(2), IntTag.valueOf(3)))).size());
+        assertEquals(1, assertInstanceOf(ListTag.class, ops.createList(Stream.of(LongTag.valueOf(5)))).size());
         // 다른 종류가 섞이면 감싼 묶음 리스트: [1b, "x"] -> [{"":1b}, {"":"x"}]
         Tag mixed = ops.createList(Stream.of(ByteTag.valueOf((byte) 1), StringTag.valueOf("x")));
         ListTag l = assertInstanceOf(ListTag.class, mixed);
-        assertEquals(compound("", ByteTag.valueOf((byte) 1)), l.get(0));
-        assertEquals(compound("", StringTag.valueOf("x")), l.get(1));
+        // 감싸는 것은 바이트로 쓸 때뿐이고 목록 안에는 값 그대로다
+        assertEquals(ByteTag.valueOf((byte) 1), l.get(0));
+        assertEquals(StringTag.valueOf("x"), l.get(1));
         // 읽을 때는 벗겨 준다
         assertEquals(List.of(ByteTag.valueOf((byte) 1), StringTag.valueOf("x")), ok(ops.getStream(mixed)).toList());
         // 문자열만 모으면 보통 리스트

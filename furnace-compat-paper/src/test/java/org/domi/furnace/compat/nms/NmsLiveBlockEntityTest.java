@@ -51,7 +51,7 @@ class NmsLiveBlockEntityTest {
             assertTrue(be instanceof BeaconBlockEntity);
             assertTrue(be.hasLevel());
             var tag = be.saveWithId(MinecraftServer.getServer().registryAccess());
-            assertEquals("minecraft:beacon", tag.getString("id"));
+            assertEquals("minecraft:beacon", tag.getStringOr("id", ""));
             return tag.toString();
         });
         // 다른 스레드(시험 스레드)에서: 서버 future 로 읽는다

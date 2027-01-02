@@ -65,10 +65,10 @@ class NmsEntityBlockTest {
             assertNotNull(be, b.toString());
             NbtCompound expected = bridge.defaultBlockEntityNbt(b.defaultBlockState().furnaceStateId());
             assertEquals(expected, NbtBridge.toFurnace(save(be)), b.toString());
-            assertEquals(bridge.blockEntityType(b.defaultBlockState().furnaceStateId()), save(be).getString("id"), b.toString());
+            assertEquals(bridge.blockEntityType(b.defaultBlockState().furnaceStateId()), save(be).getStringOr("id", ""), b.toString());
             assertFalse(be.hasLevel());
         }
-        assertEquals("minecraft:chest", save(make(Blocks.CHEST)).getString("id"));
+        assertEquals("minecraft:chest", save(make(Blocks.CHEST)).getStringOr("id", ""));
         assertNull(make(Blocks.MOVING_PISTON));   // 바닐라 MovingPistonBlock.newBlockEntity 는 null
         CompoundTag full = make(Blocks.BEACON).saveWithFullMetadata(MinecraftServer.getServer().registryAccess());
         assertEquals(0, full.getInt("x"));

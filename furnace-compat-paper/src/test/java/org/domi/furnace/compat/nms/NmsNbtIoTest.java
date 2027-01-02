@@ -75,8 +75,8 @@ class NmsNbtIoTest {
         NbtAccounter acc = NbtAccounter.unlimitedHeap();
         CompoundTag back = read(PAPER, acc);
         assertEquals(sample(), back);
-        assertEquals(1279, acc.getUsage(), "Paper 와 같은 사용량(= sizeInBytes)");
-        assertEquals(1279, sample().sizeInBytes());
+        assertEquals(1277, acc.getUsage(), "Paper 와 같은 사용량(= sizeInBytes)");
+        assertEquals(1277, sample().sizeInBytes());
         assertEquals(0, acc.getDepth());
         assertEquals(sample(), read(write(sample()), NbtAccounter.unlimitedHeap()), "쓴 것을 다시 읽으면 같다");
         assertEquals(142, write(sample()).length, "키 차례만 다르고 길이는 같다");
@@ -105,10 +105,10 @@ class NmsNbtIoTest {
         assertEquals(0, quota.getDepth());
 
         NbtAccounter simple = NbtAccounter.unlimitedHeap();
-        assertEquals(1, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 0}, simple).getInt("a"));
+        assertEquals(1, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 0}, simple).getIntOr("a", 0));
         assertEquals(126, simple.getUsage());
         NbtAccounter dup = NbtAccounter.unlimitedHeap();
-        assertEquals(2, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 3, 0, 1, 'a', 0, 0, 0, 2, 0}, dup).getInt("a"), "같은 키는 뒤 값");
+        assertEquals(2, read(new byte[] {10, 0, 0, 3, 0, 1, 'a', 0, 0, 0, 1, 3, 0, 1, 'a', 0, 0, 0, 2, 0}, dup).getIntOr("a", 0), "같은 키는 뒤 값");
         assertEquals(168, dup.getUsage(), "같은 키의 둘째는 36 을 다시 세지 않는다");
 
         NbtAccounter rootInt = NbtAccounter.unlimitedHeap();
@@ -119,11 +119,11 @@ class NmsNbtIoTest {
         NbtAccounter noType = NbtAccounter.unlimitedHeap();
         assertEquals("Missing type on ListTag", assertThrows(NbtFormatException.class,
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 0, 0, 0, 0, 1, 0}, noType)).getMessage());
-        assertEquals(115, noType.getUsage());
+        assertEquals(114, noType.getUsage());   // 1.21.5 부터 ListTag 의 고정 몫이 37 → 36
         NbtAccounter neg = NbtAccounter.unlimitedHeap();
         assertEquals("initialArraySize cannot be negative but was: -1", assertThrows(IllegalArgumentException.class,
                 () -> read(new byte[] {10, 0, 0, 9, 0, 1, 'l', 3, -1, -1, -1, -1, 0}, neg)).getMessage());
-        assertEquals(111, neg.getUsage());
+        assertEquals(110, neg.getUsage());
         NbtAccounter big = NbtAccounter.unlimitedHeap();
         assertNull(assertThrows(IllegalArgumentException.class, () -> read(new byte[] {10, 0, 0, 7, 0, 1, 'b', 1, 0, 0, 0, 0}, big)).getMessage());
         assertEquals(102, big.getUsage());

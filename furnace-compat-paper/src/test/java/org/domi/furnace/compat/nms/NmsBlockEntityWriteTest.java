@@ -222,8 +222,8 @@ class NmsBlockEntityWriteTest {
             assertSame(a, level.getChunkAt(p).getBlockEntity(p), "같은 칸·같은 서버 객체면 같은 보기");
             assertSame(a, level.getChunkAt(p).getBlockEntities().get(p));
             assertTrue(hasDiamonds(a.saveWithId(reg)));
-            assertEquals("minecraft:chest", a.saveWithId(reg).getString("id"));
-            assertEquals(p.getX(), a.saveWithFullMetadata(reg).getInt("x"));
+            assertEquals("minecraft:chest", a.saveWithId(reg).getStringOr("id", ""));
+            assertEquals(p.getX(), a.saveWithFullMetadata(reg).getIntOr("x", 0));
 
             level.getChunkAt(p).removeBlockEntity(p);   // 바닐라: 맵에서 빼고 지움 표시, 블록은 그대로
             assertTrue(a.isRemoved());
@@ -382,7 +382,7 @@ class NmsBlockEntityWriteTest {
             c.removeBlockEntity(p);
             return tile.saveWithId(reg);
         });
-        assertEquals("minecraft:mob_spawner", stored.getString("id"));
+        assertEquals("minecraft:mob_spawner", stored.getStringOr("id", ""));
         assertEquals("minecraft:zombie", stored.getCompoundOrEmpty("SpawnData").getCompoundOrEmpty("entity").getStringOr("id", ""));
         eventually("주인이 지움을 재생", () -> serverBe(p) == null);
 
@@ -711,7 +711,7 @@ class NmsBlockEntityWriteTest {
         chest.loadWithComponents(snbt(ITEMS), reg);
         CompoundTag t = chest.saveWithId(reg);
         assertTrue(hasDiamonds(t));
-        assertEquals("minecraft:chest", t.getString("id"));
+        assertEquals("minecraft:chest", t.getStringOr("id", ""));
         chest.setLevel(level);
         assertFalse(chest.isRemoved());
         assertNull(on(p, () -> level.getBlockEntity(p)), "떨어진 것은 setLevel 해도 월드에 들어가지 않는다");

@@ -76,7 +76,7 @@ class NmsMobGoalsDetachedTest {
 
     Mob detached(EntityType<?> type, double dx) {
         Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         return m;
     }
 
@@ -309,7 +309,7 @@ class NmsMobGoalsDetachedTest {
             }
             if (!(made instanceof Mob m)) continue;
             mobs++;
-            m.moveTo(at.x() + 0.5, at.y() + 2, at.z() + 10.5, 0.0F, 0.0F);
+            m.snapTo(at.x() + 0.5, at.y() + 2, at.z() + 10.5, 0.0F, 0.0F);
             List<WrappedGoal> goals = new ArrayList<>(m.goalSelector.getAvailableGoals());
             List<WrappedGoal> targets = new ArrayList<>(m.targetSelector.getAvailableGoals());
             if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) {

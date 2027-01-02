@@ -67,9 +67,9 @@ class NmsCodecsTest {
     void blockStateCodecWritesNameAndPropertiesAndReadsBack() {
         BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.EAST);
         CompoundTag tag = (CompoundTag) encode(BlockState.CODEC, stairs);
-        assertEquals("minecraft:oak_stairs", tag.getString("Name"));
+        assertEquals("minecraft:oak_stairs", tag.getStringOr("Name", ""));
         CompoundTag props = tag.getCompoundOrEmpty("Properties");
-        assertEquals("east", props.getString("facing"));
+        assertEquals("east", props.getStringOr("facing", ""));
         assertEquals("bottom", props.getString("half"));
         assertEquals("straight", props.getString("shape"));
         assertEquals("false", props.getString("waterlogged"));
@@ -141,7 +141,7 @@ class NmsCodecsTest {
         CompoundTag tag = (CompoundTag) encode(states(), c);
         ListTag palette = tag.getListOrEmpty("palette");
         assertEquals(List.of("minecraft:air", "minecraft:stone", "minecraft:oak_stairs"),
-                palette.stream().map(t -> ((CompoundTag) t).getString("Name")).toList(), "처음 나온 칸 순서");
+                palette.stream().map(t -> ((CompoundTag) t).getStringOr("Name", "")).toList(), "처음 나온 칸 순서");
         // 3 항목 → ceillog2 2 → 배열 팔레트 설정이 4 비트 → 4096 칸 / 16 = 256 long
         assertEquals(256, ((LongArrayTag) tag.get("data")).getAsLongArray().length);
 

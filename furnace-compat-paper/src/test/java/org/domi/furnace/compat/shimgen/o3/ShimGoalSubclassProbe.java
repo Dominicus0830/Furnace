@@ -65,7 +65,7 @@ public final class ShimGoalSubclassProbe {
 
     static Mob spawn(EntityType<?> type, double dx, double dz) {
         Mob m = (Mob) type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;
     }

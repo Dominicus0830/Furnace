@@ -68,7 +68,7 @@ public final class ShimEntityVirtualsProbe {
 
     private static Entity spawn(EntityType<?> type, double dx, double dz) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         if (!on(() -> level.addFreshEntity(m, SpawnReason.CUSTOM))) throw new IllegalStateException("not added: " + type);
         return m;
     }
@@ -123,7 +123,7 @@ public final class ShimEntityVirtualsProbe {
 
         // 월드 밖: 읽은 값이 저장에도, 월드에 넣은 뒤에도 남는다
         Entity fresh = EntityType.CREEPER.create(level, EntitySpawnReason.COMMAND);
-        fresh.moveTo(at.x() - 3, at.y(), at.z(), 0.0F, 0.0F);
+        fresh.snapTo(at.x() - 3, at.y(), at.z(), 0.0F, 0.0F);
         CompoundTag f = additional(creeperClass, fresh);
         f.putShort("Fuse", (short) 55);
         call(creeperClass, fresh, "readAdditionalSaveData", new Class<?>[] {CompoundTag.class}, f);

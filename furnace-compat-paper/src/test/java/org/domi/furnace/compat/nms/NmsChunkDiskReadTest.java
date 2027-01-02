@@ -75,9 +75,9 @@ class NmsChunkDiskReadTest {
     /** 저장된 청크 NBT 에 그 칸의 블록이 바닐라 꼴(sections[].block_states.palette)로 들어 있는가. */
     void assertStoredChunk(CompoundTag tag) {
         assertNotNull(tag);
-        assertEquals(cx, tag.getInt("xPos"));
-        assertEquals(cz, tag.getInt("zPos"));
-        assertEquals("minecraft:full", tag.getString("Status"));
+        assertEquals(cx, tag.getIntOr("xPos", 0));
+        assertEquals(cz, tag.getIntOr("zPos", 0));
+        assertEquals("minecraft:full", tag.getStringOr("Status", ""));
         ListTag sections = tag.getListOrEmpty("sections");
         CompoundTag sec = null;
         for (int i = 0; i < sections.size(); i++) if (sections.getCompoundOrEmpty(i).getByteOr("Y", (byte) 0) == (by >> 4)) sec = sections.getCompoundOrEmpty(i);

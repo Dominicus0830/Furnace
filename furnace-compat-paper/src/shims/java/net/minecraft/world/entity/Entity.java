@@ -238,6 +238,7 @@ class Entity {
     // ------------------------------------------------------------------ 1.21.6 저장 값 형식(ValueOutput·ValueInput): 내용은 NBT 묶음으로 만들어 한 번에 옮긴다
 
     public boolean save(net.minecraft.world.level.storage.ValueOutput output) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#save");
         var tag = new net.minecraft.nbt.CompoundTag();
         boolean saved = furnaceSave(tag);
         if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
@@ -245,6 +246,7 @@ class Entity {
     }
 
     public boolean saveAsPassenger(net.minecraft.world.level.storage.ValueOutput output) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
         var tag = new net.minecraft.nbt.CompoundTag();
         boolean saved = furnaceSaveAsPassenger(tag);
         if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
@@ -252,19 +254,27 @@ class Entity {
     }
 
     public boolean saveAsPassenger(net.minecraft.world.level.storage.ValueOutput output, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveAsPassenger");
         var tag = new net.minecraft.nbt.CompoundTag();
         boolean saved = furnaceSaveAsPassenger(tag, includeAll, includeNonSaveable, forceSerialization);
         if (saved) org.domi.furnace.compat.nms.NmsValueIo.write(output, tag);
         return saved;
     }
 
-    public void saveWithoutId(net.minecraft.world.level.storage.ValueOutput output) { org.domi.furnace.compat.nms.NmsValueIo.write(output, furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag())); }
+    public void saveWithoutId(net.minecraft.world.level.storage.ValueOutput output) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
+        org.domi.furnace.compat.nms.NmsValueIo.write(output, furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag()));
+    }
 
     public void saveWithoutId(net.minecraft.world.level.storage.ValueOutput output, boolean includeAll, boolean includeNonSaveable, boolean forceSerialization) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#saveWithoutId");
         org.domi.furnace.compat.nms.NmsValueIo.write(output, furnaceSaveWithoutId(new net.minecraft.nbt.CompoundTag(), includeAll, includeNonSaveable, forceSerialization));
     }
 
-    public void load(net.minecraft.world.level.storage.ValueInput input) { furnaceLoad(org.domi.furnace.compat.nms.NmsValueIo.tag(input)); }
+    public void load(net.minecraft.world.level.storage.ValueInput input) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#load");
+        furnaceLoad(org.domi.furnace.compat.nms.NmsValueIo.tag(input));
+    }
 
     /** 월드 밖 엔티티의 저장: 서버 빈 레벨 세션의 엔티티를 저장한 NBT 를 tag 에 넣는다. 저장하지 않는 종류면 거짓. */
     private boolean detachedSave(net.minecraft.nbt.CompoundTag tag, boolean withId) {
@@ -1136,6 +1146,7 @@ class Entity {
     /** 바닐라 1.21.5 {@code DataComponentGetter}: 엔티티에 붙은 이름과 custom_data. 종류마다의 변종은 하위 클래스가 더한다. */
     @SuppressWarnings("unchecked")
     public <T> T get(net.minecraft.core.component.DataComponentType<? extends T> type) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.read(this, "Entity#get");
         if (type == net.minecraft.core.component.DataComponents.CUSTOM_NAME) {
             var name = getBukkitEntity().customName();
             return name == null ? null : (T) io.papermc.paper.adventure.PaperAdventure.asVanilla(name);
@@ -1389,7 +1400,7 @@ class Entity {
     public void teleportTo(double x, double y, double z) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#teleportTo");
         if (detached != null) {   // 승객은 넣을 때 서버가 태우며 자리를 맞춘다
-            moveTo(x, y, z, getYRot(), getXRot());
+            snapTo(x, y, z, getYRot(), getXRot());
             return;
         }
         furnaceEdit("Entity#teleportTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportTo(x, y, z));
@@ -1841,9 +1852,9 @@ class Entity {
     /** 종류별 조각 전용: 월드에 있는 엔티티에 바닐라 조작 하나({@link #furnaceEdit} 와 같은 스레드 규칙). */
     protected Object furnaceEditOf(String what, org.domi.furnace.api.internal.ChunkInternals.EntityEdit op) { return furnaceEdit(what, op); }
 
-    /** 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}. 아직 월드에 없는 엔티티에만 된다({@link #load} 와 같은 규칙). */
-    public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
-        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#absMoveTo");
+    /** 바닐라 {@code Entity#absSnapTo(x, y, z, yRot, xRot)}. 아직 월드에 없는 엔티티에만 된다({@link #load} 와 같은 규칙). */
+    public void absSnapTo(double x, double y, double z, float yRot, float xRot) {
+        org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#absSnapTo");
         if (detached == null && f() instanceof org.domi.furnace.api.entity.Player) {   // Paper: 서버 자리·각도만 바꾸고 이전 값도 맞춘다
             setPos(Math.clamp(x, -3.0E7, 3.0E7), y, Math.clamp(z, -3.0E7, 3.0E7));
             setYRot(yRot % 360.0F);
@@ -1856,7 +1867,7 @@ class Entity {
             furnaceSetNamedField("Entity#xRotO", "Entity#xRotO", getXRot());
             return;
         }
-        Detached d = detachedFor("Entity#absMoveTo");
+        Detached d = detachedFor("Entity#absSnapTo");
         d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.AbsMoveTo(x, y, z, yRot, xRot));
         d.x = Math.clamp(x, -3.0E7, 3.0E7);
         d.y = y;
@@ -1868,24 +1879,28 @@ class Entity {
     /**
      * 바닐라 {@code Entity#moveTo(pos)}: 방향은 그대로 두고 그 자리로 옮긴다(이벤트·탈것 내림 없는 "자리 바꿈"). 월드의 엔티티는 Furnace 가 자리만 바꾸는 길이
      * teleport 뿐이라 그것으로 옮긴다 — 부른 스레드가 주인이면 곧바로, 아니면 주인에게 맡긴다(Bukkit {@code teleport} 와 같은 규칙). 플레이어는 클라이언트에
-     * 알리는 길이 teleport 라 UnsupportedNmsCall 이다. 아직 월드에 없는 엔티티는 {@link #absMoveTo} 처럼 기록해 넣을 때 재생한다.
+     * 알리는 길이 teleport 라 UnsupportedNmsCall 이다. 아직 월드에 없는 엔티티는 {@link #absSnapTo} 처럼 기록해 넣을 때 재생한다.
      */
-    public void moveTo(net.minecraft.world.phys.Vec3 pos) { moveTo(pos.x, pos.y, pos.z); }
+    public void snapTo(net.minecraft.world.phys.Vec3 pos, float yRot, float xRot) { snapTo(pos.x, pos.y, pos.z, yRot, xRot); }
+
+    public void snapTo(net.minecraft.core.BlockPos pos, float yRot, float xRot) { snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yRot, xRot); }
+
+    public void snapTo(net.minecraft.world.phys.Vec3 pos) { snapTo(pos.x, pos.y, pos.z); }
 
     /** 바닐라 {@code Entity#moveTo(x, y, z)}: 방향은 그대로. {@link #moveTo(net.minecraft.world.phys.Vec3)} 참고. */
-    public void moveTo(double x, double y, double z) { moveTo(x, y, z, getYRot(), getXRot()); }
+    public void snapTo(double x, double y, double z) { snapTo(x, y, z, getYRot(), getXRot()); }
 
     /** 바닐라 {@code Entity#moveTo(x, y, z, yRot, xRot)}. {@link #moveTo(net.minecraft.world.phys.Vec3)} 참고. */
-    public void moveTo(double x, double y, double z, float yRot, float xRot) {
+    public void snapTo(double x, double y, double z, float yRot, float xRot) {
         Detached d = detached;
         if (d != null) {
-            org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#moveTo");
+            org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "Entity#snapTo");
             d.add(new org.domi.furnace.api.internal.ChunkInternals.EntityOp.MoveTo(x, y, z, yRot, xRot));
             d.at(x, y, z, yRot, xRot);
             return;
         }
         if (f() instanceof org.domi.furnace.api.entity.Player) {   // 바닐라: 좌표·각도만 바꾸고 클라이언트에는 알리지 않는다(Paper CraftPlayer 도 그대로 부른다)
-            furnaceEdit("Entity#moveTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel(x, y, z, yRot, xRot));
+            furnaceEdit("Entity#snapTo", new org.domi.furnace.api.internal.ChunkInternals.EntityEdit.TeleportSameLevel(x, y, z, yRot, xRot));
             return;
         }
         getBukkitEntity().teleport(new org.bukkit.Location(getBukkitEntity().getWorld(), x, y, z, yRot, xRot));

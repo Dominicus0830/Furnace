@@ -551,7 +551,7 @@ public class CraftEntity implements Entity {
             DETACHED_LOG.log(System.Logger.Level.WARNING, "Illegal Entity Teleport " + this + " to " + location.getWorld().getName() + ":" + location.getX() + ", " + location.getY() + ", " + location.getZ());
             return true;
         }
-        nms.moveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+        nms.snapTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
         nms.setYHeadRot(location.getYaw());   // SPIGOT-619: 머리 각도도 맞춘다
         return true;
     }

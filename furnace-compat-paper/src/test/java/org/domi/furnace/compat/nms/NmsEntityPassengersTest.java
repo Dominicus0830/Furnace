@@ -117,7 +117,7 @@ class NmsEntityPassengersTest {
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         return e -> {
             e.setUUID(first.getAndSet(false) ? rootUuid : UUID.randomUUID());
-            e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 90.0F, 0.0F);
+            e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 90.0F, 0.0F);
             e.setYHeadRot(e.getYRot());
             return e;
         };
@@ -130,10 +130,10 @@ class NmsEntityPassengersTest {
             CompoundTag rider = new CompoundTag();
             assertFalse(pz[1].getHandle().furnaceSave(rider), "save 는 승객이면 거짓");
             assertTrue(pz[1].getHandle().furnaceSaveAsPassenger(rider));
-            assertEquals("minecraft:zombie", rider.getString("id"));
+            assertEquals("minecraft:zombie", rider.getStringOr("id", ""));
             CompoundTag vehicle = new CompoundTag();
             assertTrue(pz[0].getHandle().furnaceSaveAsPassenger(vehicle));
-            assertEquals("minecraft:pig", vehicle.getString("id"));
+            assertEquals("minecraft:pig", vehicle.getStringOr("id", ""));
             assertEquals("minecraft:zombie", vehicle.getListOrEmpty("Passengers").getCompoundOrEmpty(0).getStringOr("id", ""));
             pz[0].remove();
             pz[1].remove();
@@ -237,7 +237,7 @@ class NmsEntityPassengersTest {
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         Entity copy = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
             e.setUUID(first.getAndSet(false) ? UUID.randomUUID() : pz[1].getUniqueId());   // 승객만 살아 있는 좀비의 UUID
-            e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+            e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
             return e;
         });
         assertFalse(on(() -> level.tryAddFreshEntityWithPassengers(copy)));
@@ -321,7 +321,7 @@ class NmsEntityPassengersTest {
         rider.put("Pos", far);
         java.util.concurrent.atomic.AtomicBoolean first = new java.util.concurrent.atomic.AtomicBoolean(true);
         Entity root = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.LOAD, e -> {
-            if (first.getAndSet(false)) e.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);   // 승객은 NBT 의 먼 자리 그대로
+            if (first.getAndSet(false)) e.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);   // 승객은 NBT 의 먼 자리 그대로
             e.setUUID(UUID.randomUUID());
             return e;
         });

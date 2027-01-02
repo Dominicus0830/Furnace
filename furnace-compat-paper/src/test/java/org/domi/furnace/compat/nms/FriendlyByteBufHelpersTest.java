@@ -105,7 +105,7 @@ class FriendlyByteBufHelpersTest {
         // compound(10), int(3) "a" 5, END
         assertArrayEquals(new byte[] {10, 3, 0, 1, 'a', 0, 0, 0, 5, 0}, bytes(b));
         CompoundTag back = b.readNbt();
-        assertEquals(5, back.getInt("a"));
+        assertEquals(5, back.getIntOr("a", 0));
 
         // null 은 END 한 바이트, 읽으면 null
         FriendlyByteBuf e = buf();

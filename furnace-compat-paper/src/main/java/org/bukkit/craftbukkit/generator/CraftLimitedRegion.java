@@ -124,7 +124,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
     }
 
     /**
-     * Paper 순서: 영역 검사 → 만들기(생물: absMoveTo·머리 방향) → randomize 면 몹 finalizeSpawn(COMMAND, 생성 영역의 난수·난이도) → function →
+     * Paper 순서: 영역 검사 → 만들기(생물: absSnapTo·머리 방향) → randomize 면 몹 finalizeSpawn(COMMAND, 생성 영역의 난수·난이도) → function →
      * 목록에 넣기(저장은 populate 가 끝난 뒤). 돌려주는 Bukkit 엔티티는 아직 월드에 없는 엔티티다(쓰기는 저장할 때 함께 담긴다).
      * 생물이 아닌 종류(투사체·걸개·아이템 등)는 그 자리에 NMS 엔티티를 바로 만든다(아이템은 Paper 처럼 흙 한 개, 걸개는 받칠 면이 있어야 한다).
      */
@@ -162,7 +162,7 @@ public class CraftLimitedRegion extends CraftRegionAccessor implements LimitedRe
         var kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(type.getKey().toString()));
         net.minecraft.world.entity.Entity e = kind.create(level(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
         if (e == null || e instanceof net.minecraft.world.entity.LivingEntity) return null;
-        e.absMoveTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+        e.absSnapTo(location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
         if (e instanceof net.minecraft.world.entity.item.ItemEntity item) {
             net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
             net.minecraft.nbt.CompoundTag stack = new net.minecraft.nbt.CompoundTag();

@@ -689,13 +689,13 @@ class ServerPlayer {
     // isRemoved: 월드에 없는 플레이어는 지운 적이 없어 거짓 — Paper 에서 final 이라 Entity 조각이 가린다(T-232)
 
     /**
-     * 바닐라 {@code Entity#absMoveTo(x, y, z, yRot, xRot)}: x·z 는 ±3000만으로 자르고, 방향은 yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360.
+     * 바닐라 {@code Entity#absSnapTo(x, y, z, yRot, xRot)}: x·z 는 ±3000만으로 자르고, 방향은 yRot % 360, xRot 는 ±90 으로 자른 뒤 % 360.
      * 월드에 없는 플레이어에만 된다(접속한 플레이어는 Bukkit {@code teleport} 를 쓴다).
      */
     @Override
-    public void absMoveTo(double x, double y, double z, float yRot, float xRot) {
+    public void absSnapTo(double x, double y, double z, float yRot, float xRot) {
         if (!furnaceDetached) {
-            super.absMoveTo(x, y, z, yRot, xRot);
+            super.absSnapTo(x, y, z, yRot, xRot);
             return;
         }
         org.domi.furnace.compat.nms.NmsChunks.bridge().moveDetachedPlayer(getBukkitEntity().furnaceHandle(), Math.clamp(x, -3.0E7, 3.0E7), y,

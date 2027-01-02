@@ -79,9 +79,9 @@ class NmsEntityWriteTest {
         CompoundTag tag = new CompoundTag();
         tag.putString("keep", "me");   // 바닐라 save 는 받은 묶음에 더한다
         assertTrue(on(() -> pig.getHandle().furnaceSave(tag)));
-        assertEquals("me", tag.getString("keep"));
+        assertEquals("me", tag.getStringOr("keep", ""));
         tag.remove("keep");
-        assertEquals("minecraft:pig", tag.getString("id"));
+        assertEquals("minecraft:pig", tag.getStringOr("id", ""));
         assertEquals(pig.getUniqueId(), NbtUuids.get(tag, "UUID"));
         assertEquals(truth(pig), tag.furnace());
         on(() -> { pig.remove(); return null; });

@@ -102,7 +102,7 @@ public final class NmsDecorationRegion implements DecorationRegion {
     public NbtCompound createEntity(String type, double x, double y, double z, float yaw, float pitch, boolean randomize) {
         EntityType<?> kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(ResourceLocation.parse(type));
         if (!(kind.create(level.getLevel(), net.minecraft.world.entity.EntitySpawnReason.COMMAND) instanceof LivingEntity made)) return null;
-        made.absMoveTo(x, y, z, yaw, pitch);
+        made.absSnapTo(x, y, z, yaw, pitch);
         made.setYHeadRot(yaw);
         if (randomize && made instanceof Mob mob) {
             Finalize.run(mob, level);

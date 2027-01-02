@@ -11,4 +11,18 @@ class TemptGoal {
     public TemptGoal(net.minecraft.world.entity.PathfinderMob mob, double speed, java.util.function.Predicate<net.minecraft.world.item.ItemStack> items, boolean canScare) {
         super(org.domi.furnace.compat.nms.NmsGoals.vanilla(mob, "TemptGoal", speed, org.domi.furnace.compat.nms.NmsGoals.items(items), canScare));
     }
+
+    public TemptGoal(net.minecraft.world.entity.PathfinderMob mob, double speed, java.util.function.Predicate<net.minecraft.world.item.ItemStack> items, boolean canScare, double stopDistance) {
+        this(checkedStopDistance(mob, stopDistance), speed, items, canScare);
+    }
+
+    TemptGoal(net.minecraft.world.entity.Mob mob, double speed, java.util.function.Predicate<net.minecraft.world.item.ItemStack> items, boolean canScare, double stopDistance) {
+        this(checkedStopDistance(mob, stopDistance), speed, items, canScare);
+    }
+
+    /** 서버 목표는 바닐라 기본 멈춤 거리(2.5)의 PathfinderMob 만 만든다. */
+    private static net.minecraft.world.entity.PathfinderMob checkedStopDistance(net.minecraft.world.entity.Mob mob, double stopDistance) {
+        if (mob instanceof net.minecraft.world.entity.PathfinderMob walker && stopDistance == 2.5) return walker;
+        throw new org.domi.furnace.compat.nms.UnsupportedNmsCall("TemptGoal#<init>", "only a PathfinderMob with the default stop distance 2.5 is supported");
+    }
 }

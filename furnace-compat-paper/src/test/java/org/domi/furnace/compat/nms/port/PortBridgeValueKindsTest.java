@@ -281,9 +281,9 @@ class PortBridgeValueKindsTest {
         server.putString("New", "x");
         PortKinds.nbtBack(server, neutral);
         Peers.nbtBack(neutral, t);
-        assertEquals(7, t.getInt("Keep"));
-        assertEquals(2, t.getInt("Over"));
-        assertEquals("x", t.getString("New"));
+        assertEquals(7, t.getIntOr("Keep", 0));
+        assertEquals(2, t.getIntOr("Over", 0));
+        assertEquals("x", t.getStringOr("New", ""));
         assertEquals(3, t.keySet().size());
         assertNull(Peers.nbtOf(PortKinds.nbtOut(null)));
         assertNull(Peers.nbt(null, "t"));

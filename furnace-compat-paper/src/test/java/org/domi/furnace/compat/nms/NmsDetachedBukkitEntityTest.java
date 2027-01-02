@@ -90,7 +90,7 @@ class NmsDetachedBukkitEntityTest {
 
     Entity create(String id, double dx, double dz) {
         Entity e = EntityType.byString(id).orElseThrow().create(level, EntitySpawnReason.COMMAND);
-        e.absMoveTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
+        e.absSnapTo(at.x() + dx, at.y(), at.z() + dz, 0, 0);
         return e;
     }
 
@@ -201,7 +201,7 @@ class NmsDetachedBukkitEntityTest {
         pig.getBukkitEntity().setCustomName("Saved");
         var tag = new net.minecraft.nbt.CompoundTag();
         assertTrue(pig.furnaceSave(tag));
-        assertEquals("minecraft:pig", tag.getString("id"));
+        assertEquals("minecraft:pig", tag.getStringOr("id", ""));
         assertTrue(tag.contains("CustomName"), tag.toString());
         assertEquals(pig.getUUID(), NbtUuids.get(tag, "UUID"), "저장한 UUID 가 그 엔티티의 UUID");
         assertEquals(at.x() + 0.5, tag.getListOrEmpty("Pos").getDoubleOr(0, 0.0), 1e-9);

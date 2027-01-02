@@ -412,7 +412,7 @@ class NmsFaweSurfaceTest {
         var fixed = fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_STATE,
                 new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, state), 1631, org.domi.furnace.api.GameVersion.DATA_VERSION);
         var out = (net.minecraft.nbt.CompoundTag) fixed.getValue();
-        assertEquals("minecraft:oak_sign", out.getString("Name"));
+        assertEquals("minecraft:oak_sign", out.getStringOr("Name", ""));
         assertEquals("7", out.getCompoundOrEmpty("Properties").getStringOr("rotation", ""));
         // 같은 판이거나 새 판은 그대로, 못 다루는 종류는 그대로(경고만)
         var same = new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, net.minecraft.nbt.StringTag.valueOf("minecraft:grass"));
@@ -431,8 +431,8 @@ class NmsFaweSurfaceTest {
         item.putByte("Count", (byte) 3);
         var itemOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.ITEM_STACK,
                 new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue();
-        assertEquals("minecraft:red_dye", itemOut.getString("id"));
-        assertEquals(3, itemOut.getInt("count"));
+        assertEquals("minecraft:red_dye", itemOut.getStringOr("id", ""));
+        assertEquals(3, itemOut.getIntOr("count", 0));
         // 블록 엔티티(1631): 표지판 글이 앞뒤 글(front_text)로
         var sign = new net.minecraft.nbt.CompoundTag();
         sign.putString("id", "minecraft:sign");
@@ -452,11 +452,11 @@ class NmsFaweSurfaceTest {
         pig.putString("id", "minecraft:zombie_pigman");
         var pigOut = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.ENTITY,
                 new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, pig), 2230, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue();
-        assertEquals("minecraft:zombified_piglin", pigOut.getString("id"));
+        assertEquals("minecraft:zombified_piglin", pigOut.getStringOr("id", ""));
         // 종류가 바뀌어 이어졌다면 같은 입력의 결과가 달라진다 — 아이템 모양을 블록 엔티티로 올려도 id 는 그대로(블록 엔티티 표에 rose_red 가 없다)
         var itemAsBe = (net.minecraft.nbt.CompoundTag) fixer.update(net.minecraft.util.datafix.fixes.References.BLOCK_ENTITY,
                 new com.mojang.serialization.Dynamic<net.minecraft.nbt.Tag>(ops, item), 1631, org.domi.furnace.api.GameVersion.DATA_VERSION).getValue();
-        assertEquals("minecraft:rose_red", itemAsBe.getString("id"));
+        assertEquals("minecraft:rose_red", itemAsBe.getStringOr("id", ""));
     }
 
     /** 서버는 자기 판(지금 판)까지만 올린다 — 다른 목표 판으로 부르면 지금 판 로 올린 값을 주지 않고 그대로. */

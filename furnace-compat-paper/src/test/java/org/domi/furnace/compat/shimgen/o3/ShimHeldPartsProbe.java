@@ -93,7 +93,7 @@ public final class ShimHeldPartsProbe {
 
     private static Entity make(EntityType<?> type, double dx, double dz) {
         Entity m = type.create(level, EntitySpawnReason.COMMAND);
-        m.moveTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
+        m.snapTo(at.x() + dx, at.y(), at.z() + dz, 0.0F, 0.0F);
         return m;
     }
 
@@ -337,11 +337,11 @@ public final class ShimHeldPartsProbe {
         Entity cow = make(EntityType.COW, 0.5, 0.5);
         check(out, "used up by the first move", false, get(cow, "Entity$preserveMotion"));
         cow.setDeltaMovement(0.0, 0.5, 0.0);
-        cow.moveTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        cow.snapTo(at.x() + 1.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "a second move stops it", net.minecraft.world.phys.Vec3.ZERO, cow.getDeltaMovement());
         cow.setDeltaMovement(0.0, 0.5, 0.0);
         set(cow, "Entity$preserveMotion", true);
-        cow.moveTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
+        cow.snapTo(at.x() + 0.5, at.y(), at.z() + 0.5, 0.0F, 0.0F);
         check(out, "kept on request", new net.minecraft.world.phys.Vec3(0.0, 0.5, 0.0), cow.getDeltaMovement());
     }
 }
