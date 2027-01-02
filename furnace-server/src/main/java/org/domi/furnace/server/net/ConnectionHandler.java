@@ -3193,7 +3193,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, x, y, z, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, x, y, z, yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -3210,7 +3212,9 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
                 boolean g = (flags & 1) != 0;
                 if (invalidMovement(ctx, 0.0, 0.0, 0.0, yaw, pitch)) return;
                 Player p = loadedPlayer();
-                if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
+                if (p != null && correctionTpId != -1) {
+                    acceptRotationWhileAwaiting(p, yaw, pitch);
+                } else if (p != null && pendingTeleportId == -1 && p.isSleeping()) {
                     acceptSleeping(ctx, p, p.x(), p.y(), p.z(), yaw, pitch);
                 } else if (p != null && pendingTeleportId == -1 && p.vehicle() != null) {
                     acceptRiding(p, yaw, pitch, g);
@@ -6553,6 +6557,14 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
             ipitch = pitch;
             teleportPlayer(ctx, sx, sy, sz);
         }
+    }
+
+    /** 바닐라 handleMovePlayer: 텔레포트 확인을 기다리는 동안의 이동 패킷은 위치는 버리고 회전만 받는다(absSnapRotationTo). */
+    private void acceptRotationWhileAwaiting(Player p, float yaw, float pitch) {
+        iyaw = org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(yaw);
+        ipitch = Math.clamp(org.domi.furnace.server.entity.ai.control.Mth.wrapDegrees(pitch), -90.0F, 90.0F);
+        float y = iyaw, x = ipitch;
+        p.runOnOwner(() -> p.applyRotation(y, x, p.onGround()));
     }
 
     private void acceptRiding(Player p, float yaw, float pitch, boolean g) {

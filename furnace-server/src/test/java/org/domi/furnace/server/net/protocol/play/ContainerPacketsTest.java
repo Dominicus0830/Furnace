@@ -73,7 +73,7 @@ class ContainerPacketsTest {
         assertEquals(7, Types.readVarInt(buf));   // itemId
         assertEquals(1, Types.readVarInt(buf));   // 더한 수
         assertEquals(0, Types.readVarInt(buf));   // 지운 수
-        assertEquals(17, Types.readVarInt(buf));  // repair_cost
+        assertEquals(16, Types.readVarInt(buf));  // repair_cost
         assertEquals(7, Types.readVarInt(buf));   // 값
         buf.release();
     }

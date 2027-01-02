@@ -128,14 +128,14 @@ class GenericPacketTest {
                 }
             }
         }
-        assertEquals(156, readable, "범용 코덱이 읽는 종류 수(1.21.3 의 154 에서 pick_item 이 둘로 나뉘고 player_loaded 가 더해짐)");
+        assertEquals(163, readable, "범용 코덱이 읽는 종류 수(1.21.4 의 155 에 1.21.8 의 새 패킷 8개)");
         assertTrue(codec.readable(Clientbound.BUNDLE_DELIMITER), "E5: 빈 본문");
     }
 
     @Test
     void fieldNamesAreSnakeCaseInVanillaOrder() {
         assertEquals(List.of(PacketField.of("camera_id", Integer.class)), host.packets().fields(Clientbound.SET_CAMERA));
-        assertEquals(List.of("id", "power"),
+        assertEquals(List.of("id", "acceleration_power"),
                 host.packets().fields(Clientbound.PROJECTILE_POWER).stream().map(PacketField::name).toList());
         assertEquals(List.of(PacketField.of("entity_id", Integer.class), PacketField.of("event_id", Byte.class)),
                 host.packets().fields(Clientbound.ENTITY_EVENT));

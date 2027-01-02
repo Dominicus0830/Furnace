@@ -7,8 +7,8 @@ be261ff21fed	41cf48b6b916	옮김	사람	ServerCore
 e612298e1956	3fbbf3f535e9	옮김	사람	ServerCore
 4b3797401697	9a31ebb2a15c	옮김	주석	ServerCore#mayInteract
 bc41762f61ae	cbf6d8b9c826	옮김	주석	block.BlockActor#respawnPointIs
-6881795ec686	03c06ffc2160	옮김	이름	block.BlockBreaking#<init>
-bd5eb09daa40	6197a96ecfc6	옮김	이름	block.BlockBreaking#destroyBlock
+6881795ec686	e9661713771c	옮김	사람	block.BlockBreaking#<init>
+bd5eb09daa40	cf1e55748b83	옮김	사람	block.BlockBreaking#destroyBlock
 3ff3e3e87ba3	0ebb7fe6f0e9	옮김	사람	block.BlockLevel
 723a43c8a937	f205a5d644fa	옮김	사람	block.BlockLevel
 83bc927a6b35	31d1367bc0a6	옮김	사람	block.BlockLevel
@@ -21,7 +21,7 @@ b1bf277a05f6	d53cdcbf204e	옮김	이름	block.BlockLevel#blockUpdated
 7e6f5f6707fc	170846caca03	옮김	사람	block.BlockLevel#scheduleTick
 b509b1859536	b221d9824aff	옮김	사람	block.BlockLevel#scheduleTick
 9f361e15a861	d53cdcbf204e	옮김	이름	block.BlockLevel#updateNeighborsAt
-b02e53913130	3c53e245a789	옮김	사람	block.BlockPlacement#useItemOn
+b02e53913130	35b66e8ec04d	옮김	사람	block.BlockPlacement#useItemOn
 060dafb46c63	54860c19d893	옮김	사람	block.BlockTicks#<init>
 f4c03906d0c0	59c4a61732b0	옮김	사람	block.BlockTicks#schedule
 2557db0378f1	a2fbc850e454	옮김	사람	block.BlockTicks#tick
@@ -185,6 +185,7 @@ b32cf14dbc68	243131e5ab29	옮김	사람	block.types.PortalShape#isValid
 874b9c29572d	f3deea020017	옮김	사람	command.CommandSource
 c371ed0b3437	9a31ebb2a15c	옮김	사람	command.CommandSource
 0733cf714020	94f7da725555	옮김	사람	data.FeatureFlags
+ce4c7a0cf105	fc3e2cb843c0	옮김	사람	effect.MobEffect
 346abbfb6e5a	94aa448eee48	옮김	사람	entity.BoxTraversal
 e9dc1ed7bbb3	74b8998e2f4b	옮김	사람	entity.BoxTraversal
 05607c7df2f3	51bea1a2d73b	옮김	사람	entity.EndDragonFight
@@ -205,11 +206,13 @@ c165ed929c81	e308b349bf27	옮김	사람	entity.EntityStore
 06ef15c1e490	ccf8cdc3209d	옮김	사람	entity.EntityTracker
 37ee58b5566f	c5b1459d081b	옮김	사람	entity.EntityTracker
 514cbae160e0	bb0bf7317bb3	옮김	사람	entity.EntityTracker
-787d8cd481bc	723060a8ed66	옮김	사람	entity.EntityTracker
+787d8cd481bc	c935c954792d	옮김	사람	entity.EntityTracker
 a6c02ea1689b	e5b0680ba32d	옮김	사람	entity.EntityTracker
 b1551cb8e77f	8a29f21119f8	옮김	사람	entity.EntityTracker
 b91d746017ff	3fc89bb9f3ca	옮김	사람	entity.EntityTracker
-e35b16b5fd38	1cb40bc04ca8	옮김	사람	entity.EntityTracker
+d1533e51d0a0	2b210161c91d	옮김	사람	entity.EntityTracker
+e35b16b5fd38	8374da5441f3	옮김	사람	entity.EntityTracker
+fec6cc8ea0a7	929252f076bd	옮김	사람	entity.EntityTracker
 abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
@@ -254,7 +257,7 @@ e6da9911d3dd	431e86e17fba	옮김	사람	entity.PlayerSleeping#startSleepInBed
 2c65070ba166	5226699055d0	옮김	사람	entity.PlayerVitals
 36ebad8e7d64	5317133e0f3b	옮김	사람	entity.PlayerVitals
 fb066abba96b	4c2be75c3c07	옮김	사람	entity.PlayerVitals
-640dc9017c51	f8d43f99b72b	옮김	주석	entity.PlayerVitals#applyGameMode
+640dc9017c51	6c0b58cbe9cb	옮김	사람	entity.PlayerVitals#applyGameMode
 e3892d292cb9	fdcbe47e32ad	옮김	주석	entity.PlayerVitals#applyGameMode
 7aed37f129d8	d21b61ec2a39	옮김	사람	entity.PlayerVitals#die
 3b03f8edf9a2	01b37e3e8491	옮김	사람	entity.PlayerVitals#hurt
@@ -555,7 +558,7 @@ a36a9de7304a	b72c59697c27	옮김	사람	net.ConnectionHandler
 be254e2440af	9548b34f1eee	옮김	사람	net.ConnectionHandler
 c054bb6bbc1f	4a8a9e3e17d7	옮김	사람	net.ConnectionHandler
 968ba94ee29a	0b6e4403ce60	옮김	주석	net.ConnectionHandler#dropSelected
-ee2e57ffb36a	6e42c3b4a9c1	옮김	사람	net.ConnectionHandler#handleBlockBreak
+ee2e57ffb36a	5490e0248f26	옮김	사람	net.ConnectionHandler#handleBlockBreak
 d9458cdcaf25	2a66038b2194	옮김	사람	net.ConnectionHandler,entity.Player#setMainArm
 d3cf929f692d	ca3aa0e7703f	옮김	사람	net.ConnectionHandler,entity.PlayerVitals#respawn
 573f00095414	e58b5ec95c13	옮김	사람	net.protocol.play.ChunkSerializer
@@ -563,6 +566,32 @@ a043a4dadd48	91290982f629	옮김	사람	net.protocol.play.ChunkSerializer
 dd1ed1032957	41cf48b6b916	옮김	사람	net.protocol.play.PlayerInfoUpdate
 5411f5431f9b	a279334da42d	옮김	사람	net.protocol.play.PlayerRotation
 c514451b01d0	c87bba330a91	옮김	사람	net.protocol.play.Respawn
+0457b76df83d	3625a72fd8da	옮김	사람	net.protocol.play.TrackedWaypointPacket
+1d8d6185fa67	b2e8c8052bc7	옮김	사람	net.protocol.play.TrackedWaypointPacket
+24c3189830be	3619148db59b	옮김	사람	net.protocol.play.TrackedWaypointPacket
+26d3f939fa44	99930b804dea	옮김	사람	net.protocol.play.TrackedWaypointPacket
+27a05a651c71	d736b4c587f4	옮김	사람	net.protocol.play.TrackedWaypointPacket
+298d1ef25ef2	c3887567c29d	옮김	사람	net.protocol.play.TrackedWaypointPacket
+3c15e12d1ff8	a088a60e2d2c	옮김	사람	net.protocol.play.TrackedWaypointPacket
+5f2e1c4eb8eb	d2ec3a4bce13	옮김	사람	net.protocol.play.TrackedWaypointPacket
+6547f6481110	28f5538fdd1d	옮김	사람	net.protocol.play.TrackedWaypointPacket
+67eb62970651	71ee2e39381e	옮김	사람	net.protocol.play.TrackedWaypointPacket
+6b983f04c0f6	b81a8bc58008	옮김	사람	net.protocol.play.TrackedWaypointPacket
+8bf3a775c398	6c582d59fed3	옮김	사람	net.protocol.play.TrackedWaypointPacket
+a64a6a37a362	d25ce364a26e	옮김	사람	net.protocol.play.TrackedWaypointPacket
+aa5fc18de4ef	1db4171f0eea	옮김	사람	net.protocol.play.TrackedWaypointPacket
+b36d15d7edab	aff46d3e72c8	옮김	사람	net.protocol.play.TrackedWaypointPacket
+b57d9f954b15	3153272d3382	옮김	사람	net.protocol.play.TrackedWaypointPacket
+bcb971ab84bf	86886c19d6b6	옮김	사람	net.protocol.play.TrackedWaypointPacket
+c63312473b95	ceba1cc4c94b	옮김	사람	net.protocol.play.TrackedWaypointPacket
+ce03472d0baa	ed567632fd38	옮김	사람	net.protocol.play.TrackedWaypointPacket
+d61634aefd8e	08f6cc796ec3	옮김	사람	net.protocol.play.TrackedWaypointPacket
+d980e6ce75c1	d0e13c5865de	옮김	사람	net.protocol.play.TrackedWaypointPacket
+dbcd0db8dfe2	20ce78e1460a	옮김	사람	net.protocol.play.TrackedWaypointPacket
+ebf5e9432cae	ac2fc2b49c11	옮김	사람	net.protocol.play.TrackedWaypointPacket
+f06987aa7cb5	25b316e23a29	옮김	사람	net.protocol.play.TrackedWaypointPacket
+f142786e8f7d	d53cdcbf204e	옮김	사람	net.protocol.play.TrackedWaypointPacket
+f513e074d72c	e8bfe6e86f6c	옮김	사람	net.protocol.play.TrackedWaypointPacket
 23e24461893e	22326343b2e0	옮김	사람	plugin.GameRegistryCodec
 2fb4f710bb58	5a5c01b3ebef	옮김	사람	plugin.GameRegistryCodec
 4b09fb6670c4	ed7cfa9a5595	옮김	사람	plugin.GameRegistryCodec
@@ -1274,6 +1303,35 @@ df6707949406	0d08e316771c	옮김	사람	world.storage.LevelStorage
 05d97e1bf8e5	844ebcbdf345	옮김	사람	world.storage.WorldPreset
 83e0e88f8a14	a3bf6f58f517	옮김	사람	world.storage.WorldPreset
 9d8bfa41c211	7082133088cd	옮김	사람	world.storage.WorldPreset
+321c3b84732b	11dad2dd3a42	옮김	사람	world.waypoint.WaypointIcon
+348c40535a56	c2d51f32d49c	옮김	사람	world.waypoint.WaypointIcon
+3c026440098e	70d03241a6ce	옮김	사람	world.waypoint.WaypointIcon
+492d823bc5c8	d75e476cb8cc	옮김	사람	world.waypoint.WaypointIcon
+7980f55bad09	090b974ac5b0	옮김	사람	world.waypoint.WaypointIcon
+e017b3d9cbab	acfdf2af2c07	옮김	사람	world.waypoint.WaypointIcon
+a75d93c62dbe	f1eae9e294f1	옮김	사람	world.waypoint.WaypointReports
+035b9f14352a	0dbfabd4c856	옮김	사람	world.waypoint.Waypoints
+04a41184993f	3e4245d8adac	옮김	사람	world.waypoint.Waypoints
+140fb6821fb2	2d7d2d6b0070	옮김	사람	world.waypoint.Waypoints
+1e21621e295c	aafa3bcf9e21	옮김	사람	world.waypoint.Waypoints
+1f3f965e008e	b63aa08b43c1	옮김	사람	world.waypoint.Waypoints
+2194adaf57b2	0bb0ec94ebb6	옮김	사람	world.waypoint.Waypoints
+24f29a2eccf4	6cabf815acab	옮김	사람	world.waypoint.Waypoints
+3370a2f24991	f91d5f80c7b1	옮김	사람	world.waypoint.Waypoints
+3c3dc3af2e2b	b3cdeb18815e	옮김	사람	world.waypoint.Waypoints
+521e8841d202	a1c047126f3e	옮김	사람	world.waypoint.Waypoints
+543973565b41	b7bf783e7969	옮김	사람	world.waypoint.Waypoints
+686f1dbde3ad	69b444c7de0e	옮김	사람	world.waypoint.Waypoints
+82d4057000e7	6cabf815acab	옮김	사람	world.waypoint.Waypoints
+9fdd778e965f	ade4995f4730	옮김	사람	world.waypoint.Waypoints
+b8688e5db632	9505bf5b2a07	옮김	사람	world.waypoint.Waypoints
+c6921542adfb	952c1e7c000f	옮김	사람	world.waypoint.Waypoints
+d34dd9ee5cfd	df823a81f135	옮김	사람	world.waypoint.Waypoints
+d4c1a53ba77f	d4404d5274ce	옮김	사람	world.waypoint.Waypoints
+e43cd5024e12	b175b6b90472	옮김	사람	world.waypoint.Waypoints
+e87f119f2a39	6cabf815acab	옮김	사람	world.waypoint.Waypoints
+eb9cf30ce053	51af9515b4b3	옮김	사람	world.waypoint.Waypoints
+f4af1c487a1c	afeb35a0251d	옮김	사람	world.waypoint.Waypoints
 009c7a3e7405	da742170f15e	표	사람	tables
 4b9288847356	05bbbfeda232	표	사람	tables
 67c83068dbc5	c5ef52c9d4ba	표	사람	tables
@@ -1403,6 +1461,7 @@ e5e3d8d8948f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e652fb2c3a9a	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e801834d45a2	-	해당없음	사람	1.21.8 에서 사라져 정리함
 e9da15cb3599	-	해당없음	사람	1.21.8 에서 사라져 정리함
+eb175f92d593	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ed8c7b6137b7	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ede7692486c9	-	해당없음	사람	1.21.8 에서 사라져 정리함
 ee2ebf3a940a	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1736,6 +1795,27 @@ c7ee718eb2a6	e0dfcceea5b3	해당없음	사람	코덱·청크 좌표 순회 정�
 eaa4c4e93773	c9941897bfec	해당없음	사람	코덱·청크 좌표 순회 정의
 8072a36bc504	6bf9e2adb2e7	해당없음	사람	클라이언트 아이템 설명
 5477a6790ec4	29f44f1b38ba	해당없음	사람	클라이언트 전용(화면 보간·효과)
+370884c1de82	e128a3fba100	해당없음	사람	클라이언트 전용: 리소스 팩의 표시 모양
+55cab2312463	3f47510366df	해당없음	사람	클라이언트 전용: 리소스 팩의 표시 모양
+85f5968fbf37	a66b4a7c6f04	해당없음	사람	클라이언트 전용: 리소스 팩의 표시 모양
+104b869cb592	f2e78d5c8627	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+2f8faaf921db	77e588ec5137	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+3646bff55048	e10621443e41	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+43a60d4a7a7e	db70dbe293d7	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+50b038c51c0f	f2e78d5c8627	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+52584382bcf5	73cfdc07e1a8	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+6352f758110b	c3936dd6a7ae	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+7031bdac16c9	eb2cbad17549	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+9379229ecec8	3b2c2307c84d	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+94b789eac9cc	88dcb72338b5	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+9caf545dffda	c535bcefa3f0	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+b67b88c0b883	bed6f24682ca	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+bcb9ef8fd743	fd1541524c29	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+c06ff3e6a0fe	2ad7a1072755	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+c1d8b9d3f7cb	05c109d53778	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+e8ceec88fe54	d53cdcbf204e	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+f818fc20bbdd	625b13d8c2a5	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
+fe684baeba4a	73cfdc07e1a8	해당없음	사람	클라이언트 전용: 위치 표시줄 그리기
 386fe21787fa	9305d6215ac9	해당없음	사람	클라이언트 평지 설정 화면에서만 쓴다
 113a385fd76e	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다
 2dc17b321f88	728dbc6b31c6	해당없음	사람	클라이언트 화면에서만 쓴다

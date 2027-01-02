@@ -31,7 +31,7 @@ class ClientboundMiscPacketsTest {
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_SIMULATION_DISTANCE, new SetSimulationDistance(1).id());
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SET_CHUNK_CACHE_RADIUS, new SetChunkCacheRadius(1).id());
         assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SERVER_LINKS, new ServerLinksPacket(List.of(), true).id());
-        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_COMMAND_SUGGESTIONS, new ServerLinksPacket(List.of(), false).id());
+        assertEquals(org.domi.furnace.server.net.protocol.PacketIds.CONFIGURATION_CLIENTBOUND_SERVER_LINKS, new ServerLinksPacket(List.of(), false).id());
     }
 
     @Test
