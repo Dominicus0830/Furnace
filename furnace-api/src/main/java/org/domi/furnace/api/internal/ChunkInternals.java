@@ -1627,6 +1627,8 @@ public interface ChunkInternals {
 
         /** 바닐라 {@code startRiding(vehicle, force)}. 탈것은 같은 region 의 엔티티. 돌려줌: Boolean. */
         record StartRiding(org.domi.furnace.api.entity.Entity vehicle, boolean force) implements EntityEdit {}
+        /** 월드에 넣기 전에 타기로 한 승객을 넣은 직후 태운다 — 탑승 이벤트를 내지 않는다(Paper 는 valid 가 아닌 승객에 내지 않는다). */
+        record StartRidingBeforeAdd(org.domi.furnace.api.entity.Entity vehicle, boolean force) implements EntityEdit {}
 
         /** 바닐라 {@code stopRiding}. 돌려줌: null. */
         record StopRiding(boolean suppressCancellation, boolean unlinkOnly) implements EntityEdit {
