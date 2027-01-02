@@ -82,7 +82,6 @@ class net.minecraft.world.level.entity.UUIDLookup
   lookup
 class net.minecraft.core.ClientAsset
 class net.minecraft.core.ClientAsset$Texture
-class net.minecraft.core.ClientAsset$ResourceTexture
 ref net.minecraft.world.entity.variant.SpawnPrioritySelectors
   EMPTY
 # 세터는 서버에 쓰는 다리(NmsChunks.bridge)의 스레드 규칙을 따르므로 적지 않는다(entity.spec 머리 주석과 같은 이유).

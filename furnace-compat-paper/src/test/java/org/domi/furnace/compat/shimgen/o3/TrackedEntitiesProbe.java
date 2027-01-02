@@ -77,7 +77,7 @@ public final class TrackedEntitiesProbe {
             try { map.entityMap.remove(pig.getEntityId()); out.add("entityMap must be read-only"); } catch (UnsupportedOperationException expected) { }
 
             var nmsPig = ((CraftEntity) pig).getHandle();
-            t.broadcast(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(nmsPig, (byte) 61));
+            t.sendToTrackingPlayersAndSelf(new net.minecraft.network.protocol.game.ClientboundEntityEventPacket(nmsPig, (byte) 61));
             alice.sync();
             yes(out, alice.received(PacketTypes.Clientbound.ENTITY_EVENT).stream().anyMatch(p -> p.entityId() == pig.getEntityId() && p.eventId() == 61));
             alice.close();

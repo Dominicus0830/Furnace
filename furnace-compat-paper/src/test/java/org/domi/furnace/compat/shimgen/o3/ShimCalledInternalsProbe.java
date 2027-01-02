@@ -189,16 +189,14 @@ public final class ShimCalledInternalsProbe {
         });
         part("dimensionTypeId", () -> same("dimension type", "minecraft:overworld", ((CraftWorld) p.getWorld()).getHandle().dimensionTypeId().location().toString()));
         part("CraftPlayerProfile", () -> {
-            var game = new com.mojang.authlib.GameProfile(p.getUniqueId(), "Smith");
-            game.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "dGV4", "c2ln"));
+            var game = new com.mojang.authlib.GameProfile(p.getUniqueId(), "Smith", new com.mojang.authlib.properties.PropertyMap(
+                    com.google.common.collect.ImmutableMultimap.of("textures", new com.mojang.authlib.properties.Property("textures", "dGV4", "c2ln"))));
             var bukkit = new org.bukkit.craftbukkit.profile.CraftPlayerProfile(game);
             same("profile property", "dGV4", bukkit.getProperty("textures").value());
-            same("profile round trip", p.getUniqueId(), bukkit.buildGameProfile().getId());
+            same("profile round trip", p.getUniqueId(), bukkit.buildGameProfile().id());
             var paper = new com.destroystokyo.paper.profile.CraftPlayerProfile(p.getUniqueId(), "Smith");
-            var live = com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlib(paper);
-            live.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "eA==", null));
-            same("live profile", true, paper.hasProperty("textures"));
-            same("same profile", live, com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlib(paper));
+            paper.setProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures", "eA=="));
+            same("built profile", "eA==", com.destroystokyo.paper.profile.CraftPlayerProfile.asAuthlib(paper).properties().get("textures").iterator().next().value());
         });
         part("WatchdogThread", () -> {
             Class<?> dog = type("org.spigotmc.WatchdogThread");

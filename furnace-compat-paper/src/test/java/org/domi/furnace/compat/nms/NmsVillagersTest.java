@@ -155,7 +155,7 @@ class NmsVillagersTest {
         assertEquals(org.domi.furnace.api.Furnace.server().gameRegistries().entries("minecraft:frog_variant"), frogs);
         assertEquals("minecraft:textures/entity/frog/warm_frog.png",
                 NmsVariants.frogs().getValueOrThrow(net.minecraft.world.entity.animal.frog.FrogVariant.WARM).assetInfo().texturePath().toString());
-        var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(new net.minecraft.core.ClientAsset(ResourceLocation.parse("x:y")), net.minecraft.world.entity.variant.SpawnPrioritySelectors.EMPTY));
+        var direct = Holder.direct(new net.minecraft.world.entity.animal.CatVariant(new net.minecraft.core.ClientAsset.ResourceTexture(ResourceLocation.parse("x:y")), net.minecraft.world.entity.variant.SpawnPrioritySelectors.EMPTY));
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> EntityDataBridge.toApi("cat_variant", direct, "test"),
                 "등록되지 않은 무늬는 바닐라 holderRegistry 코덱처럼 실패");
         assertEquals("minecraft:white", EntityDataBridge.toApi("cat_variant",
@@ -177,7 +177,7 @@ class NmsVillagersTest {
         var spotted = wolves.getValue(ResourceLocation.parse("minecraft:spotted"));
         assertEquals("minecraft:textures/entity/wolf/wolf_spotted_angry.png", spotted.assetInfo().angry().texturePath().toString());
         var woods = wolves.getValue(ResourceLocation.parse("minecraft:woods"));
-        java.util.function.Function<String, net.minecraft.core.ClientAsset> asset = p -> new net.minecraft.core.ClientAsset(ResourceLocation.parse("minecraft:entity/wolf/" + p));
+        java.util.function.Function<String, net.minecraft.core.ClientAsset.ResourceTexture> asset = p -> new net.minecraft.core.ClientAsset.ResourceTexture(ResourceLocation.parse("minecraft:entity/wolf/" + p));
         assertEquals(woods.assetInfo(), new net.minecraft.world.entity.animal.wolf.WolfVariant.AssetInfo(asset.apply("wolf_woods"), asset.apply("wolf_woods_tame"), asset.apply("wolf_woods_angry")),
                 "같음은 적힌 꼴 셋");
 

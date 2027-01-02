@@ -71,9 +71,8 @@ public final class ShimBeehiveProbe {
         BlockPos pos = new BlockPos(3, 121, 3);
         Object be = new net.minecraft.world.level.block.entity.BeehiveBlockEntity(pos, net.minecraft.world.level.block.Blocks.BEE_NEST.defaultBlockState());
         net.minecraft.nbt.CompoundTag beeTag = new net.minecraft.nbt.CompoundTag();
-        beeTag.putString("id", "minecraft:bee");
-        call(be, "storeBee", new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(net.minecraft.world.item.component.CustomData.of(beeTag), 100, 600));
-        call(be, "storeBee", new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(net.minecraft.world.item.component.CustomData.of(beeTag), 200, 2400));
+        call(be, "storeBee", new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(net.minecraft.world.item.component.TypedEntityData.of(net.minecraft.world.entity.EntityType.BEE, beeTag), 100, 600));
+        call(be, "storeBee", new net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant(net.minecraft.world.item.component.TypedEntityData.of(net.minecraft.world.entity.EntityType.BEE, beeTag), 200, 2400));
         check(out, "detached count", 2, call(be, "getOccupantCount"));
         net.minecraft.nbt.CompoundTag saved = (net.minecraft.nbt.CompoundTag) call(be, "saveWithoutMetadata", level.registryAccess());
         check(out, "detached saved bees", 2, saved.getList("bees", 10).size());

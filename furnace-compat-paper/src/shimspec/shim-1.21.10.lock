@@ -321,9 +321,6 @@ F	net/minecraft/core/AxisCycle	BACKWARD	Lnet/minecraft/core/AxisCycle;	16409	-
 F	net/minecraft/core/AxisCycle	FORWARD	Lnet/minecraft/core/AxisCycle;	16409	-
 F	net/minecraft/core/AxisCycle	NONE	Lnet/minecraft/core/AxisCycle;	16409	-
 C	net/minecraft/core/ClientAsset	1537	java/lang/Object	-	-	-	paper-server-1.21.10
-C	net/minecraft/core/ClientAsset$ResourceTexture	65585	java/lang/Record	net/minecraft/core/ClientAsset$Texture	-	25	paper-server-1.21.10
-R	net/minecraft/core/ClientAsset$ResourceTexture	id	Lnet/minecraft/resources/ResourceLocation;	-
-R	net/minecraft/core/ClientAsset$ResourceTexture	texturePath	Lnet/minecraft/resources/ResourceLocation;	-
 C	net/minecraft/core/ClientAsset$Texture	1537	java/lang/Object	net/minecraft/core/ClientAsset	-	1545	paper-server-1.21.10
 C	net/minecraft/core/HolderGetter	1537	java/lang/Object	-	<T:Ljava/lang/Object;>Ljava/lang/Object;	-	paper-server-1.21.10
 C	net/minecraft/core/HolderGetter$Provider	1537	java/lang/Object	-	-	1545	paper-server-1.21.10

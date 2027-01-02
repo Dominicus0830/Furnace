@@ -17,7 +17,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -132,15 +131,8 @@ public final class ShimRegenProbe {
     private static final class OwnChunks extends ServerChunkCache {
         OwnChunks(ServerLevel level, LevelStorageSource.LevelStorageAccess session, ChunkGenerator generator) {
             super(level, session, net.minecraft.util.datafix.DataFixers.getDataFixer(), MinecraftServer.getServer().getStructureManager(), MinecraftServer.getServer().executor, generator,
-                    8, 8, false, new Quiet(), null, () -> null);
+                    8, 8, false, null, () -> null);
         }
-    }
-
-    private static final class Quiet implements ChunkProgressListener {
-        @Override public void updateSpawnPos(ChunkPos spawnPos) { }
-        @Override public void onStatusChange(ChunkPos pos, ChunkStatus status) { }
-        @Override public void start() { }
-        @Override public void stop() { }
     }
 
     /**
@@ -157,7 +149,7 @@ public final class ShimRegenProbe {
         var data = new PrimaryLevelData(settings, from.worldGenOptions(), PrimaryLevelData.SpecialWorldProperty.NONE, com.mojang.serialization.Lifecycle.stable());
         var mc = MinecraftServer.getServer();
         ChunkGenerator own = server.getChunkSource().getGenerator();
-        ServerLevel fresh = new ServerLevel(mc, mc.executor, session, data, server.dimension(), new LevelStem(server.dimensionTypeRegistration(), own), new Quiet(), false,
+        ServerLevel fresh = new ServerLevel(mc, mc.executor, session, data, server.dimension(), new LevelStem(server.dimensionTypeRegistration(), own), false,
                 server.getSeed(), List.of(), false, server.getRandomSequences(), org.bukkit.World.Environment.NORMAL, null, null) { };
         try {
             check("feature seeds in the temporary level's Paper settings", 6, fresh.paperConfig().featureSeeds.features.size());

@@ -92,9 +92,9 @@ class PlayerInfoShimTest {
         assertEquals(EnumSet.allOf(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.class), shim.actions());
         var e = shim.entries().getFirst();
         assertEquals(id, e.profileId());
-        assertEquals("Steve", e.profile().getName());
-        assertEquals(id, e.profile().getId());
-        assertEquals(2, e.profile().getProperties().values().size());
+        assertEquals("Steve", e.profile().name());
+        assertEquals(id, e.profile().id());
+        assertEquals(2, e.profile().properties().values().size());
         assertEquals(GameType.CREATIVE, e.gameMode());
         assertEquals(42, e.latency());
         assertNotNull(e.chatSession());
@@ -111,7 +111,7 @@ class PlayerInfoShimTest {
                 new ClientboundPlayerInfoUpdatePacket.Entry(id, null, List.of(), GameMode.SURVIVAL, false, 7, null)));
         var shim = (net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket) PacketDelivery.fromFurnace(api);
         // 접속자가 아닌 uuid: 바닐라 클라이언트가 이 동작만 읽을 때와 같다 — GameProfile(uuid, ""). 접속자는 ProtocolLibBridgeTest 가 본다
-        assertEquals("", shim.entries().getFirst().profile().getName());
+        assertEquals("", shim.entries().getFirst().profile().name());
         assertTrue(shim.newEntries().isEmpty());
         assertEquals(api, shim.toFurnace());
     }
@@ -146,8 +146,8 @@ class PlayerInfoShimTest {
                     }
                 });
         var gp = Profiles.of(player);
-        assertEquals(id, gp.getId());
-        assertEquals("Skin", gp.getName());
+        assertEquals(id, gp.id());
+        assertEquals("Skin", gp.name());
         assertEquals(props, Profiles.properties(gp));
     }
 

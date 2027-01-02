@@ -49,7 +49,7 @@ class NmsServerQueueTest {
         var saved = s.submit(() -> s.saveEverything(true, false, false));
         server.tick(3);
         assertTrue(saved.join());
-        assertTrue(s.getPlayerList().isWhiteListed(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Nobody")), "허용 목록을 안 쓰면 누구나");
+        assertTrue(s.getPlayerList().isWhiteListed(new net.minecraft.server.players.NameAndId(java.util.UUID.randomUUID(), "Nobody")), "허용 목록을 안 쓰면 누구나");
         Runnable r = () -> {};
         assertTrue(s.wrapRunnable(r).getTick() > 0);
     }

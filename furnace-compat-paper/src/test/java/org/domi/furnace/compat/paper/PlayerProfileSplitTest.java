@@ -58,7 +58,7 @@ class PlayerProfileSplitTest {
             assertEquals(1, profile.getProperties().size());
             assertEquals("dGV4", profile.getProperties().iterator().next().getValue());
             assertEquals("Bobby", ((CraftPlayer) p).getHandle().getScoreboardName(), "NMS getScoreboardName = 프로필 이름");
-            assertEquals(profileId, ((CraftPlayer) p).getHandle().getGameProfile().getId(), "NMS gameProfile = 프로필");
+            assertEquals(profileId, ((CraftPlayer) p).getHandle().getGameProfile().id(), "NMS gameProfile = 프로필");
             assertSame(((CraftPlayer) p).getHandle().getGameProfile(), ((CraftPlayer) p).getProfile(), "CraftPlayer#getProfile = 같은 GameProfile");
 
             // 이름 조회(D2): getPlayerExact 는 접속 때 이름(Paper playersByName), getPlayer(이름)의 앞부분 일치는 현재 이름, UUID 조회는 엔티티 UUID
@@ -81,7 +81,7 @@ class PlayerProfileSplitTest {
             Player p = Compat.player(tp.player());
             UUID entity = p.getUniqueId();
             var nms = ((CraftPlayer) p).getHandle();
-            assertEquals("Carl", nms.getGameProfile().getName());
+            assertEquals("Carl", nms.getGameProfile().name());
             UUID newId = UUID.fromString("00000000-0000-4000-8000-0000000000cc");
             var next = Bukkit.createProfile(newId, "Dora");
             next.setProperty(new com.destroystokyo.paper.profile.ProfileProperty("textures", "dGV4", "c2ln"));
@@ -94,8 +94,8 @@ class PlayerProfileSplitTest {
             var got = p.getPlayerProfile();
             assertEquals(newId, got.getId());
             assertEquals("dGV4", got.getProperties().iterator().next().getValue());
-            assertEquals("Dora", nms.getGameProfile().getName(), "NMS gameProfile 도 새 프로필");
-            assertEquals(newId, nms.getGameProfile().getId());
+            assertEquals("Dora", nms.getGameProfile().name(), "NMS gameProfile 도 새 프로필");
+            assertEquals(newId, nms.getGameProfile().id());
             assertEquals("Dora", nms.getScoreboardName());
 
             p.setPlayerProfile(Bukkit.createProfile("Fay"));   // id 없음 → NIL UUID

@@ -83,9 +83,9 @@ class ItemMetaSkullBannerTest {
     /** Paper 의 비공개 setProfile(ResolvableProfile) 과 profile 칸 — 머리 텍스처를 넣는 플러그인이 리플렉션으로 쓴다(LagFixer 메뉴). */
     @Test
     void theProfileFieldAndSetterWorkByReflection() throws Exception {
-        com.mojang.authlib.GameProfile game = new com.mojang.authlib.GameProfile(new UUID(1, 2), "abc");
-        game.getProperties().put("textures", new com.mojang.authlib.properties.Property("textures", "dGV4"));
-        var value = new net.minecraft.world.item.component.ResolvableProfile(game);
+        com.mojang.authlib.GameProfile game = new com.mojang.authlib.GameProfile(new UUID(1, 2), "abc", new com.mojang.authlib.properties.PropertyMap(
+                com.google.common.collect.ImmutableMultimap.of("textures", new com.mojang.authlib.properties.Property("textures", "dGV4"))));
+        var value = net.minecraft.world.item.component.ResolvableProfile.createResolved(game);
         ItemStack head = new ItemStack(Material.PLAYER_HEAD);
         ItemMeta meta = head.getItemMeta();
         var set = meta.getClass().getDeclaredMethod("setProfile", net.minecraft.world.item.component.ResolvableProfile.class);
@@ -97,7 +97,7 @@ class ItemMetaSkullBannerTest {
         var field = meta.getClass().getDeclaredField("profile");
         field.setAccessible(true);
         SkullMeta read = (SkullMeta) head.getItemMeta();
-        assertEquals(new UUID(1, 2), ((net.minecraft.world.item.component.ResolvableProfile) field.get(read)).id().orElseThrow());
+        assertEquals(new UUID(1, 2), ((net.minecraft.world.item.component.ResolvableProfile) field.get(read)).partialProfile().id());
         SkullMeta other = (SkullMeta) new ItemStack(Material.PLAYER_HEAD).getItemMeta();
         field.set(other, value);
         assertTrue(other.hasOwner());

@@ -228,7 +228,7 @@ public final class ShimNmsCommandsProbe {
 
     private static String profileNames(Object profiles) {
         List<String> n = new ArrayList<>();
-        for (Object p : (java.util.Collection<?>) profiles) n.add(((com.mojang.authlib.GameProfile) p).getName());
+        for (Object p : (java.util.Collection<?>) profiles) n.add(((net.minecraft.server.players.NameAndId) p).name());
         return n.toString();
     }
 

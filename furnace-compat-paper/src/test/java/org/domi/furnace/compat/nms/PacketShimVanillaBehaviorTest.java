@@ -172,8 +172,10 @@ class PacketShimVanillaBehaviorTest {
     @Test
     void explodeCarriesTheCenterAndTheReceiversKnockback() {   // 1.21.2: 부서질 칸 목록이 없어지고 받는 사람의 밀림만 싣는다
         var center = new net.minecraft.world.phys.Vec3(1, 2, 3);
-        var p = new ClientboundExplodePacket(center, java.util.Optional.empty(), null, null);
+        var p = new ClientboundExplodePacket(center, 4.0F, 7, java.util.Optional.empty(), null, null, null);
         assertEquals(center, p.center());
         assertTrue(p.playerKnockback().isEmpty());
+        assertEquals(4.0F, p.radius());
+        assertEquals(7, p.blockCount());
     }
 }

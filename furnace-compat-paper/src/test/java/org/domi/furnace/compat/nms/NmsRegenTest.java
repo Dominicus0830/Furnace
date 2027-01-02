@@ -12,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.progress.ChunkProgressListener;
 import net.minecraft.util.ProgressListener;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelSettings;
@@ -93,12 +92,6 @@ class NmsRegenTest {
 
             freshWorld = new ServerLevel(server, server.executor, session, newWorldData, originalServerWorld.dimension(),
                     new LevelStem(originalServerWorld.dimensionTypeRegistration(), originalServerWorld.getChunkSource().getGenerator()),
-                    new ChunkProgressListener() {
-                        @Override public void updateSpawnPos(ChunkPos spawnPos) { }
-                        @Override public void onStatusChange(ChunkPos pos, ChunkStatus status) { }
-                        @Override public void start() { }
-                        @Override public void stop() { }
-                    },
                     originalServerWorld.isDebug(), seed, java.util.List.of(), false, originalServerWorld.getRandomSequences(),
                     environment, generator, biomeProvider) {
                 private final net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> singleBiome = biome != null

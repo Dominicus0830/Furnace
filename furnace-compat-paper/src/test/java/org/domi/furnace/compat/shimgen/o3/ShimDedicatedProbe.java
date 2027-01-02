@@ -73,7 +73,7 @@ public final class ShimDedicatedProbe {
     /** NMS 로 잠수 시간·white-list 를 바꾼 뒤 서버 쪽 server.properties 값과 Paper 몸통이 보는 값. */
     public static String writes() throws Throwable {
         call("setPlayerIdleTimeout", void.class, new Class<?>[] {int.class}, 5);
-        call("storeUsingWhiteList", void.class, new Class<?>[] {boolean.class}, true);
+        call("setUsingWhitelist", void.class, new Class<?>[] {boolean.class}, true);
         var p = Internals.get().serverProperties();
         return "server player-idle-timeout=" + p.getProperty("player-idle-timeout") + " white-list=" + p.getProperty("white-list")
                 + " | nms getPlayerIdleTimeout=" + call("getPlayerIdleTimeout", int.class, new Class<?>[0]);

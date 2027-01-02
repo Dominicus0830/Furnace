@@ -555,9 +555,6 @@ public final class InternalsImpl implements Internals {
     public void reloadStoredUserList(String list) throws java.io.IOException { storedList(list).load(); }
 
     @Override
-    public void storeWhiteList(boolean value) { host.core().settings().update(p -> p.whiteList.with(value)); }
-
-    @Override
     public void setMaxPlayers(int max) { host.core().maxPlayers(max); }
 
     @Override

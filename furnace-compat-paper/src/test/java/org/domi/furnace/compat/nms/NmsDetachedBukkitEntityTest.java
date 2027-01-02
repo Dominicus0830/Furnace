@@ -576,9 +576,10 @@ class NmsDetachedBukkitEntityTest {
     @Test
     void playerStandingDimensionsAndResetPositionExist() throws Exception {
         // 필드는 늘 있다(GSit 같은 하위 클래스가 getstatic). 값은 EntityDimensions 몸통이 살아 있는 빌드에서만 채워진다(아니면 null — Player 초기화 보호)
-        var field = net.minecraft.world.entity.player.Player.class.getField("STANDING_DIMENSIONS");
+        var field = net.minecraft.world.entity.Avatar.class.getDeclaredField("STANDING_DIMENSIONS");   // 1.21.9 부터 Avatar 의 protected
+        field.setAccessible(true);
         assertTrue(java.lang.reflect.Modifier.isStatic(field.getModifiers()) && java.lang.reflect.Modifier.isFinal(field.getModifiers()));
-        var dims = net.minecraft.world.entity.player.Player.STANDING_DIMENSIONS;
+        var dims = (net.minecraft.world.entity.EntityDimensions) field.get(null);
         if (dims != null) {
             assertEquals(0.6F, dims.width(), 0.0F);
             assertEquals(1.8F, dims.height(), 0.0F);

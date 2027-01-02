@@ -381,6 +381,12 @@ class MinecraftServer {
     /** 바닐라 전용 서버: 잠수 시간을 바꾸고 server.properties 에 저장(Bukkit setIdleTimeout 과 같은 길). */
     public void setPlayerIdleTimeout(int minutes) { CraftServer.INSTANCE.setIdleTimeout(minutes); }
 
+    /** 바닐라 1.21.9: 허용 목록 사용 여부는 서버가 쥔다(PlayerList 에서 옮겨 옴). */
+    public boolean isUsingWhitelist() { return CraftServer.INSTANCE.hasWhitelist(); }
+
+    /** Paper: WhitelistToggleEvent 를 내고(결과는 안 본다) 켜고 끈 뒤 저장한다 — Bukkit setWhitelist 와 같은 길. */
+    public void setUsingWhitelist(boolean value) { CraftServer.INSTANCE.setWhitelist(value); }
+
     public String getMotd() { return CraftServer.INSTANCE.getMotd(); }
 
     private volatile net.minecraft.server.players.UserNameToIdResolver profileCache;
