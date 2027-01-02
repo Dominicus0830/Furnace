@@ -4,7 +4,6 @@ package org.domi.furnace.server.data;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -58,7 +57,7 @@ public record PackMetadata(Text description, int packFormat, Optional<FormatRang
         if (in == null) return null;
         JsonObject root;
         try (InputStream s = in.get()) {
-            root = JsonParser.parseReader(new InputStreamReader(s, StandardCharsets.UTF_8)).getAsJsonObject();
+            root = StrictJson.parse(new InputStreamReader(s, StandardCharsets.UTF_8)).getAsJsonObject();
         }
         return parse(root);
     }

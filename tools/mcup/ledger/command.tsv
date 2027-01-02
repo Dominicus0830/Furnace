@@ -26,6 +26,7 @@ fb48c429305c	7675678b6278	옮김	사람	command.arguments.ComponentArgument
 1b70bb3afac2	8453b04b6459	옮김	이름	command.arguments.ComponentArgument#parse
 c2b8b3103056	32fe42e4779b	옮김	이름	command.arguments.CompoundTagArgument#parse
 e161c222266c	4120e877356f	옮김	사람	command.arguments.EntitySelector#checkPermissions
+81bd149237c0	6ea01a5534e6	옮김	사람	command.arguments.EntitySelectorParser
 b9cccedaa2d9	f4ef7c6d1d9f	옮김	사람	command.arguments.EntitySelectorParser
 defc9b9afb01	4c92bad8ee0d	옮김	사람	command.arguments.EntitySelectorParser
 1395225a3a82	259e09689ff0	옮김	사람	command.arguments.HexColorArgument
@@ -288,7 +289,6 @@ a7d84238cfad	402404593c37	해당없음	사람	등록부 조회 틀이고 결과�
 eda70f8a00aa	1825cdd16e50	해당없음	사람	레지스트리 조회 모양만 바뀌고 출력·제안은 같다(조합법·발전 과제 제안은 ResourceKeyArgument)
 4169e832a06d	86ceb6db0597	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
 a13b8d373e27	fe7f68620ab1	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
-de6a40f58fd4	5d43520e562c	해당없음	사람	명령 등록(/rotate 는 BuiltinCommands)·성능 기록 가져오는 법만 바뀌었다
 0326ceb0c53b	e5b7d275b316	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
 1bc33d829da9	04619b0fcd97	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
 4c26bccb6139	44ec973d682e	해당없음	사람	명령 트리 패킷은 Furnace 가 자체로 만든다(트리 대조 시험이 확인)
@@ -335,5 +335,5 @@ f15f8cbf7a52	aae8251d7dd2	해당없음	사람	직렬화·보조 틀만 바뀌었
 bb9a53ecd626	4d6dde8b98ae	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 c1296e856258	7da0252ad24e	해당없음	사람	청크 저장 표시 메서드 이름만 바뀌었다
 77e1340aa274	8018c679cbab	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
-81bd149237c0	6ea01a5534e6	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
 d3d3067859c7	947d5820a0e3	해당없음	사람	태그 순회 모양만 바뀌고 제안 결과가 같다
+de6a40f58fd4	5d43520e562c	빠짐	사람	L-06
