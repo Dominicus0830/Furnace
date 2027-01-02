@@ -56,6 +56,12 @@ type enum net.minecraft.core.Direction wire=varint : DOWN UP NORTH SOUTH WEST EA
 type enum net.minecraft.ChatFormatting wire=varint
 type enum net.minecraft.world.level.block.state.properties.StructureMode wire=varint : SAVE LOAD CORNER DATA
 type class net.minecraft.server.level.ServerPlayer
+type interface net.minecraft.nbt.Tag wire=nbt
+type interface net.minecraft.server.dialog.Dialog
+type enum net.minecraft.world.level.block.state.properties.TestBlockMode wire=varint : START LOG FAIL ACCEPT
+type class net.minecraft.world.level.block.entity.TestInstanceBlockEntity
+type record net.minecraft.world.level.block.entity.TestInstanceBlockEntity$Data
+type interface net.minecraft.world.waypoints.TrackedWaypoint
 type class net.minecraft.world.entity.Entity
 type class net.minecraft.world.entity.LivingEntity
 
@@ -228,6 +234,12 @@ packet serverbound select_known_packs ServerboundSelectKnownPacks record
 
 # ---------------------------------------------------------------- 공통 (설정·play)
 state common
+packet clientbound clear_dialog ClientboundClearDialogPacket singleton
+packet clientbound show_dialog ClientboundShowDialogPacket record custom
+  Holder<Dialog> dialog
+packet serverbound custom_click_action ServerboundCustomClickActionPacket record custom
+  ResourceLocation id
+  Optional<Tag> payload
 packet clientbound custom_payload ClientboundCustomPayloadPacket record custom
   CustomPacketPayload payload
 packet clientbound custom_report_details ClientboundCustomReportDetailsPacket record
@@ -271,6 +283,24 @@ enum ServerboundResourcePackPacket$Action : SUCCESSFULLY_LOADED DECLINED FAILED_
 
 # ---------------------------------------------------------------- play (clientbound)
 state game
+packet clientbound test_instance_block_status ClientboundTestInstanceBlockStatus record custom
+  Component status
+  Optional<Vec3i> size
+packet clientbound waypoint ClientboundTrackedWaypointPacket record custom
+  ClientboundTrackedWaypointPacket.Operation operation
+  TrackedWaypoint waypoint
+enum ClientboundTrackedWaypointPacket$Operation : TRACK UNTRACK UPDATE
+packet serverbound change_game_mode ServerboundChangeGameModePacket record
+  GameType mode
+packet serverbound set_test_block ServerboundSetTestBlockPacket record
+  BlockPos position
+  TestBlockMode mode
+  String message
+packet serverbound test_instance_block_action ServerboundTestInstanceBlockActionPacket record custom
+  BlockPos pos
+  ServerboundTestInstanceBlockActionPacket.Action action
+  TestInstanceBlockEntity.Data data
+enum ServerboundTestInstanceBlockActionPacket$Action : INIT QUERY SET RESET SAVE EXPORT RUN
 packet clientbound bundle_delimiter ClientboundBundleDelimiterPacket class custom extends=BundleDelimiterPacket<ClientGamePacketListener>
 packet clientbound add_entity ClientboundAddEntityPacket class custom
   int id get=getId
@@ -286,12 +316,6 @@ packet clientbound add_entity ClientboundAddEntityPacket class custom
   byte yRot
   byte yHeadRot
   int data get=getData
-packet clientbound add_experience_orb ClientboundAddExperienceOrbPacket class
-  int id get=getId
-  double x get=getX
-  double y get=getY
-  double z get=getZ
-  int value i16 get=getValue
 packet clientbound animate ClientboundAnimatePacket class
   int id get=getId
   int action u8 get=getAction

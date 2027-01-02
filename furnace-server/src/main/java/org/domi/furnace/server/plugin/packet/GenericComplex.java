@@ -504,6 +504,13 @@ final class GenericComplex {
     });
 
     /** 조합법 책 칸 하나에 그릴 것: {type, …}. 안에 다시 칸이 들어간다(대장장이 장식·남는 것·여럿). */
+    /** Holder&lt;TrimPattern&gt;: 등록 번호 + 1(0 = 직접 정의는 다루지 않는다 — 데이터 팩 무늬도 번호로 온다). */
+    private static final Node TRIM_PATTERN = node(String.class, b -> {
+        int id = Types.readVarInt(b) - 1;
+        if (id < 0) throw new IllegalArgumentException("inline trim pattern definitions are not supported");
+        return GenericCodec.registryName("minecraft:trim_pattern", id);
+    }, (o, v) -> Types.writeVarInt(o, GenericCodec.registryNumber("minecraft:trim_pattern", (String) v) + 1));
+
     private static Node slotDisplay(GenericCodec c) {
         Node[] self = new Node[1];
         Node inner = node(PacketStruct.class, b -> self[0].read(b), (o, v) -> self[0].write(o, v));
@@ -511,7 +518,7 @@ final class GenericComplex {
         s.put("minecraft:item", shape(List.of("item"), List.of(GenericCodec.registryId("minecraft:item"))));
         s.put("minecraft:item_stack", shape(List.of("stack"), List.of(nonEmptyItem(c))));
         s.put("minecraft:tag", shape(List.of("tag"), List.of(IDENTIFIER)));
-        s.put("minecraft:smithing_trim", shape(List.of("base", "material", "pattern"), List.of(inner, inner, inner)));
+        s.put("minecraft:smithing_trim", shape(List.of("base", "material", "pattern"), List.of(inner, inner, TRIM_PATTERN)));
         s.put("minecraft:with_remainder", shape(List.of("input", "remainder"), List.of(inner, inner)));
         s.put("minecraft:composite", shape(List.of("contents"), List.of(GenericCodec.list(inner, false))));
         self[0] = keyed("type", "slot display", SLOT_DISPLAYS, s, EMPTY);

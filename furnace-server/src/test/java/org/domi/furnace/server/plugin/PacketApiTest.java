@@ -206,7 +206,7 @@ class PacketApiTest {
                 new ClientboundForgetLevelChunkPacket(-3, 100), new ClientboundOpenBookPacket(Hand.OFF_HAND),
                 new ClientboundAwardStatsPacket(java.util.List.of(new ClientboundAwardStatsPacket.Stat("minecraft:custom", "minecraft:jump", 3))),
                 new ClientboundDeleteChatPacket(MessageSignaturePacked.cached(5)),
-                new ClientboundPlayerChatPacket(java.util.UUID.nameUUIDFromBytes(new byte[] {1}), 2, java.util.Optional.empty(), new ClientboundPlayerChatPacket.Body("hi", 5L, 6L, java.util.List.of()),
+                new ClientboundPlayerChatPacket(0, java.util.UUID.nameUUIDFromBytes(new byte[] {1}), 2, java.util.Optional.empty(), new ClientboundPlayerChatPacket.Body("hi", 5L, 6L, java.util.List.of()),
                         java.util.Optional.empty(), ChatFilterMask.PASS_THROUGH, new ChatTypeBound("minecraft:chat", Text.text("n"))), new ClientboundDisguisedChatPacket(Text.text("x"), new ChatTypeBound("minecraft:chat", Text.text("n"))),
                 new ClientboundCustomChatCompletionsPacket(ClientboundCustomChatCompletionsPacket.Action.ADD, java.util.List.of("a")),
                 new ClientboundChangeDifficultyPacket(org.domi.furnace.api.world.Difficulty.HARD, true),
