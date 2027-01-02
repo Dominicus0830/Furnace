@@ -293,7 +293,12 @@ public final class Snbt {
             case long[] a -> { b.append("[L;"); for (int k = 0; k < a.length; k++) { if (k > 0) b.append(','); b.append(a[k]).append('L'); } b.append(']'); }
             case NbtList l -> {
                 b.append('[');
-                for (int k = 0; k < l.size(); k++) { if (k > 0) b.append(','); write(l.get(k), b); }
+                for (int k = 0; k < l.size(); k++) {
+                    if (k > 0) b.append(',');
+                    // 섞인 목록을 담느라 {"":값} 으로 감싼 원소는 벗겨 쓴다(바닐라 SNBT 는 빈 키를 읽지 않는다)
+                    Object e = l.get(k);
+                    write(e instanceof NbtCompound w && w.keys().size() == 1 && w.keys().contains("") ? w.get("") : e, b);
+                }
                 b.append(']');
             }
             case NbtCompound c -> {

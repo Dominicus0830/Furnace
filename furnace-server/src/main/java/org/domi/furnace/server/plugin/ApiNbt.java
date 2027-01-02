@@ -20,7 +20,10 @@ public final class ApiNbt {
             case NbtCompound c -> toApi(c);
             case NbtList l -> {
                 var out = new org.domi.furnace.api.nbt.NbtList();
-                for (Object o : l.items()) out.add(toApiValue(o));
+                java.util.List<Object> items = l.items().stream().map(ApiNbt::toApiValue).toList();
+                // 1.21.5+: 종류가 섞인 목록은 compound 가 아닌 원소를 {"":값} 으로 감싼다(api NbtList 는 한 종류만 담는다)
+                boolean mixed = items.stream().map(org.domi.furnace.api.nbt.NbtType::of).distinct().count() > 1;
+                for (Object o : items) out.add(mixed && !(o instanceof org.domi.furnace.api.nbt.NbtCompound) ? new org.domi.furnace.api.nbt.NbtCompound().put("", o) : o);
                 yield out;
             }
             case NbtArray a -> a.toArray();

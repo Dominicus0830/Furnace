@@ -225,7 +225,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
     /** 음반 곡(바닐라 jukebox_song). */
     Registry<JukeboxSong> JUKEBOX_SONG = org.domi.furnace.compat.paper.CompatRegistries.craft(new org.domi.furnace.compat.paper.KeyedValueRegistry<>(
             JukeboxSong.class, java.util.List.of("13", "cat", "blocks", "chirp", "far", "mall", "mellohi", "stal", "strad", "ward", "11", "wait",
-            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
+            "pigstep", "otherside", "5", "relic", "precipice", "creator", "creator_music_box", "tears", "lava_chicken"), null, k -> new org.bukkit.craftbukkit.CraftJukeboxSong(k, null)));
     /** 소리. */
     Registry<Sound> SOUNDS = org.domi.furnace.compat.paper.CompatRegistries.fixed(Sound.class, java.util.List.of(Sound.values()));
 

@@ -49,7 +49,7 @@ class UnsafeItemJsonApiTest {
                 + "\"minecraft:damage\":5,"
                 + "\"minecraft:unbreakable\":{},"
                 + "\"minecraft:enchantments\":{\"minecraft:sharpness\":3},"
-                + "\"minecraft:tooltip_display\":{\"hide_tooltip\":false,\"hidden_components\":[\"minecraft:unbreakable\"]},"
+                + "\"minecraft:tooltip_display\":{\"hidden_components\":[\"minecraft:unbreakable\"]},"
                 + "\"minecraft:custom_data\":\"{a:1b,b:\\\"x y\\\"}\"},\"DataVersion\":" + v + "}");
         ItemStack item = Bukkit.getUnsafe().deserializeItemFromJson(in);
         assertEquals(Material.DIAMOND_SWORD, item.getType());
@@ -59,7 +59,7 @@ class UnsafeItemJsonApiTest {
         assertEquals(in, out);
         // JsonOps 는 불리언을 1b 가 아닌 false 로, CustomData 는 compound 가 아닌 SNBT 문자열로 쓴다
         JsonObject comps = out.getAsJsonObject("components");
-        assertTrue(comps.getAsJsonObject("minecraft:tooltip_display").get("hide_tooltip").getAsJsonPrimitive().isBoolean());
+        assertTrue(comps.getAsJsonObject("minecraft:tooltip_display").get("hidden_components").isJsonArray());
         assertTrue(comps.get("minecraft:custom_data").getAsJsonPrimitive().isString());
     }
 
