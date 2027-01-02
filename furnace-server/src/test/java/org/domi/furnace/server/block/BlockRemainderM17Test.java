@@ -158,7 +158,7 @@ class BlockRemainderM17Test {
     // ------------------------------------------------------------------ 꾸며진 항아리 섬세한 손길
 
     private static ItemStack enchanted(String item, String ench) {
-        return ItemTools.with(stack(item, 1), "minecraft:enchantments", Map.of("levels", Map.of(ench, 1)));
+        return ItemTools.with(stack(item, 1), "minecraft:enchantments", Map.of(ench, 1));
     }
 
     @Test

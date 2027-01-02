@@ -78,7 +78,7 @@ public final class Crossbow {
         return true;
     }
 
-    /** CrossbowItem.releaseUsing: 충분히 당겼고 비었으면 탄약을 장전하고 소리를 낸다. */
+    /** CrossbowItem.onUseTick 의 장전: 충분히 당겼고 비었으면 탄약을 장전하고 소리를 낸다. */
     public static void releaseUsing(Mob mob, EquipmentSlot slot, int ticksUsed) {
         ItemStack crossbow = mob.getItemBySlot(slot);
         float power = Math.min(1.0F, (float) ticksUsed / chargeDuration(crossbow));

@@ -116,7 +116,7 @@ class ItemEffectsTest {
     void openBookPacketBytes() {
         var buf = Unpooled.buffer();
         new OpenBook(1).write(buf);
-        assertEquals(0x34, OpenBook.ID);
+        assertEquals(0x33, OpenBook.ID);
         assertArrayEquals(new byte[] {1}, java.util.Arrays.copyOf(buf.array(), buf.readableBytes()));
     }
 
@@ -147,7 +147,7 @@ class ItemEffectsTest {
         Lvl level = new Lvl();
         int st = waterCauldron(level, 3);
         var a = new Stats();
-        var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", Map.of("rgb", 255));
+        var dyed = ItemTools.with(item("leather_helmet", 1), "minecraft:dyed_color", 255);
         a.hands[0] = dyed;
         var r = CauldronInteraction.WATER.get(dyed).interact(st, level, POS, a, 0, dyed);
         assertEquals(InteractionResult.SUCCESS, r);
@@ -211,7 +211,7 @@ class ItemEffectsTest {
         Lvl level = new Lvl();
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         var cow = new Cow(level, level.nextEntityId());
-        var tag = ItemTools.with(item("name_tag", 2), "minecraft:custom_name", "\"Bessie\"");
+        var tag = ItemTools.with(item("name_tag", 2), "minecraft:custom_name", "Bessie");
         int ws = p.inventory().heldWindowSlot();
         p.inventory().set(ws, tag);
         assertTrue(ItemEffects.nameTag(p, 0, tag, cow));
@@ -228,7 +228,7 @@ class ItemEffectsTest {
         Player p = new Player(1, UUID.randomUUID(), "A", new ConcurrentEmbeddedChannel());
         var cow = new Cow(level, level.nextEntityId());
         level.addFreshEntity(cow);
-        var tag = ItemTools.with(item("name_tag", 1), "minecraft:custom_name", "\"B\"");
+        var tag = ItemTools.with(item("name_tag", 1), "minecraft:custom_name", "B");
         p.inventory().set(p.inventory().heldWindowSlot(), tag);
         cow.setLeashedTo(p, true);
         assertFalse(ItemEffects.nameTag(p, 0, tag, cow), "내가 맨 몹은 이름표가 아니라 끈 풀기");

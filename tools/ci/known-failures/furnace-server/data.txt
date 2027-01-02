@@ -7,13 +7,6 @@ org.domi.furnace.server.data.DynamicRegistriesTest#jsonToNbtFollowsNbtOpsRules
 org.domi.furnace.server.data.DynamicRegistriesTest#worldDatapackAddsAndOverridesEntries
 org.domi.furnace.server.data.VanillaTagsTest#datapackTagsMatchGeneratedTags
 org.domi.furnace.server.entity.DatapackTagsDriveGameplayTest#blockShapesFollowReload
-org.domi.furnace.server.item.ItemSubPredicatesReviewTest#writtenPageBoldTrueSnbt
-org.domi.furnace.server.item.ItemSubPredicatesReviewTest#writtenPageExtraVsSibling
-org.domi.furnace.server.item.ItemSubPredicatesReviewTest#writtenPageStyleFalseOnPage
-org.domi.furnace.server.item.ItemSubPredicatesReviewTest#writtenPageStyleLootJson
-org.domi.furnace.server.item.ItemSubPredicatesTest#books
-org.domi.furnace.server.item.ItemSubPredicatesTest#enchantmentsAndStoredEnchantments
-org.domi.furnace.server.item.ItemSubPredicatesTest#lootSharesTheSameCodec
 org.domi.furnace.server.loot.ItemFunctionsTest#bookFunctions
 org.domi.furnace.server.loot.ItemFunctionsTest#setAttributesReplacesAndConsumesSlotRandomFirst
 org.domi.furnace.server.loot.ItemFunctionsTest#setAttributesReplacesSameAttributeAndIdLikeVanilla
