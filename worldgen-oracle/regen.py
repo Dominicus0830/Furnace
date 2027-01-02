@@ -54,13 +54,14 @@ def main():
     out = subprocess.run(["./gradlew", "-q", *shlex.split(o.gradle), ":worldgen-oracle:classes", ":worldgen-oracle:printClasspath"],
                          cwd=REPO, check=True, stdout=subprocess.PIPE, text=True).stdout
     classpath = re.search(r"^CLASSPATH=(.+)$", out, re.M)[1]
+    agent = re.search(r"^AGENT=(.+)$", out, re.M)[1]
     batches = [(seed, args[i:i + o.batch]) for seed, args in work.items() for i in range(0, len(args), o.batch)]
 
     def run(batch):
         seed, args = batch
         with tempfile.TemporaryDirectory() as here:                      # JVM 마다 제 폴더: 바닐라 로거가 logs/latest.log 를 다투지 않게
             os.symlink(os.path.join(REPO, "furnace-server"), os.path.join(here, "furnace-server"))
-            done = subprocess.run(["java", "-Xmx2G", f"-Doracle.resourceTag={tag}", "-cp", classpath, "org.domi.oracle.OracleMain", seed, *args],
+            done = subprocess.run(["java", "-Xmx2G", f"-javaagent:{agent}", f"-Doracle.resourceTag={tag}", "-cp", classpath, "org.domi.oracle.OracleMain", seed, *args],
                                   cwd=here, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         wrote = done.stdout.count("Wrote ")
         print(f"씨앗 {seed}: {len(args)}개 중 {wrote}개 씀" + ("" if done.returncode == 0 else "\n" + done.stdout[-3000:]), flush=True)

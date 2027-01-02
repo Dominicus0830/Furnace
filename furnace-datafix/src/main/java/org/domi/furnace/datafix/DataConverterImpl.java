@@ -51,7 +51,7 @@ public final class DataConverterImpl implements DataUpgrade.Converter {
             case MAP_DATA -> MCTypeRegistry.SAVED_DATA_MAP_DATA;
             case MAP_INDEX -> MCTypeRegistry.SAVED_DATA_MAP_INDEX;
             case COMMAND_STORAGE -> MCTypeRegistry.SAVED_DATA_COMMAND_STORAGE;
-            case FORCED_CHUNKS -> MCTypeRegistry.SAVED_DATA_FORCED_CHUNKS;
+            case FORCED_CHUNKS -> MCTypeRegistry.SAVED_DATA_TICKETS;
             case STRUCTURE -> MCTypeRegistry.STRUCTURE;
             case RANDOM_SEQUENCES -> MCTypeRegistry.SAVED_DATA_RANDOM_SEQUENCES;
         };

@@ -18,7 +18,7 @@ import org.domi.furnace.server.net.io.nbt.NbtTags;
 
 public final class NBTListType implements ListType {
 
-    private final NbtList list;
+    final NbtList list;
 
     public NBTListType() {
         this.list = new NbtList(NbtIo.TAG_END);
@@ -29,7 +29,7 @@ public final class NBTListType implements ListType {
     }
 
     @Override
-    public TypeUtil getTypeUtil() {
+    public TypeUtil<Object> getTypeUtil() {
         return Types.NBT;
     }
 
@@ -66,33 +66,33 @@ public final class NBTListType implements ListType {
         return new NBTListType(this.list.copy());
     }
 
-    protected static ObjectType getType(final byte id) {
+    static ObjectType getType(final byte id) {
         switch (id) {
-            case 0: // END
+            case NbtIo.TAG_END:
                 return ObjectType.NONE;
-            case 1: // BYTE
+            case NbtIo.TAG_BYTE:
                 return ObjectType.BYTE;
-            case 2: // SHORT
+            case NbtIo.TAG_SHORT:
                 return ObjectType.SHORT;
-            case 3: // INT
+            case NbtIo.TAG_INT:
                 return ObjectType.INT;
-            case 4: // LONG
+            case NbtIo.TAG_LONG:
                 return ObjectType.LONG;
-            case 5: // FLOAT
+            case NbtIo.TAG_FLOAT:
                 return ObjectType.FLOAT;
-            case 6: // DOUBLE
+            case NbtIo.TAG_DOUBLE:
                 return ObjectType.DOUBLE;
-            case 7: // BYTE_ARRAY
+            case NbtIo.TAG_BYTE_ARRAY:
                 return ObjectType.BYTE_ARRAY;
-            case 8: // STRING
+            case NbtIo.TAG_STRING:
                 return ObjectType.STRING;
-            case 9: // LIST
+            case NbtIo.TAG_LIST:
                 return ObjectType.LIST;
-            case 10: // COMPOUND
+            case NbtIo.TAG_COMPOUND:
                 return ObjectType.MAP;
-            case 11: // INT_ARRAY
+            case NbtIo.TAG_INT_ARRAY:
                 return ObjectType.INT_ARRAY;
-            case 12: // LONG_ARRAY
+            case NbtIo.TAG_LONG_ARRAY:
                 return ObjectType.LONG_ARRAY;
             default:
                 throw new IllegalStateException("Unknown type: " + id);
@@ -100,8 +100,19 @@ public final class NBTListType implements ListType {
     }
 
     @Override
-    public ObjectType getType() {
-        return getType(this.list.elementType());
+    public ObjectType getUniformType() {
+        ObjectType curr = null;
+
+        for (int i = 0, len = this.list.size(); i < len; ++i) {
+            final ObjectType tagType = getType(NbtTags.typeOf(this.tag(i)));
+            if (curr == null) {
+                curr = tagType;
+            } else if (tagType != curr) {
+                return ObjectType.MIXED;
+            }
+        }
+
+        return curr == null ? ObjectType.NONE : curr;
     }
 
     @Override
@@ -115,21 +126,44 @@ public final class NBTListType implements ListType {
     }
 
     @Override
+    public Object getGeneric(final int index) {
+        return Types.NBT.baseToGeneric(this.tag(index));
+    }
+
+    @Override
     public Number getNumber(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return n;
+        return numericTag;
+    }
+
+    @Override
+    public Number getNumber(final int index, final Number dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return numericTag;
     }
 
     @Override
     public byte getByte(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return NbtTags.asByte(n);
+        return NbtTags.asByte(numericTag);
+    }
+
+    @Override
+    public byte getByte(final int index, final byte dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return NbtTags.asByte(numericTag);
     }
 
     @Override
@@ -139,11 +173,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public short getShort(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return asShort(n);
+        return asShort(numericTag);
+    }
+
+    @Override
+    public short getShort(final int index, final short dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return asShort(numericTag);
     }
 
     @Override
@@ -153,11 +196,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public int getInt(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return NbtTags.asInt(n);
+        return NbtTags.asInt(numericTag);
+    }
+
+    @Override
+    public int getInt(final int index, final int dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return NbtTags.asInt(numericTag);
     }
 
     @Override
@@ -167,11 +219,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public long getLong(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return NbtTags.asLong(n);
+        return NbtTags.asLong(numericTag);
+    }
+
+    @Override
+    public long getLong(final int index, final long dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return NbtTags.asLong(numericTag);
     }
 
     @Override
@@ -181,11 +242,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public float getFloat(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return n.floatValue();
+        return numericTag.floatValue();
+    }
+
+    @Override
+    public float getFloat(final int index, final float dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return numericTag.floatValue();
     }
 
     @Override
@@ -195,11 +265,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public double getDouble(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof Number n)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
             throw new IllegalStateException();
         }
-        return n.doubleValue();
+        return numericTag.doubleValue();
+    }
+
+    @Override
+    public double getDouble(final int index, final double dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof Number numericTag)) {
+            return dfl;
+        }
+        return numericTag.doubleValue();
     }
 
     @Override
@@ -209,11 +288,21 @@ public final class NBTListType implements ListType {
 
     @Override
     public byte[] getBytes(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof byte[] a)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof byte[] bytes)) {
             throw new IllegalStateException();
         }
-        return a;
+        return bytes;
+    }
+
+
+    @Override
+    public byte[] getBytes(final int index, final byte[] dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof byte[] bytes)) {
+            return dfl;
+        }
+        return bytes;
     }
 
     @Override
@@ -228,17 +317,32 @@ public final class NBTListType implements ListType {
     }
 
     @Override
+    public short[] getShorts(final int index, final short[] dfl) {
+        // NBT does not support shorts
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
     public void setShorts(final int index, final short[] to) {
         throw new UnsupportedOperationException();
     }
 
     @Override
     public int[] getInts(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof int[] a)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof int[] ints)) {
             throw new IllegalStateException();
         }
-        return a;
+        return ints;
+    }
+
+    @Override
+    public int[] getInts(final int index, final int[] dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof int[] ints)) {
+            return dfl;
+        }
+        return ints;
     }
 
     @Override
@@ -248,11 +352,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public long[] getLongs(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof long[] a)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof long[] longs)) {
             throw new IllegalStateException();
         }
-        return a;
+        return longs;
+    }
+
+    @Override
+    public long[] getLongs(final int index, final long[] dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof long[] longs)) {
+            return dfl;
+        }
+        return longs;
     }
 
     @Override
@@ -262,11 +375,20 @@ public final class NBTListType implements ListType {
 
     @Override
     public ListType getList(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof NbtList)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof NbtList list)) {
             throw new IllegalStateException();
         }
-        return new NBTListType((NbtList)tag);
+        return new NBTListType(list);
+    }
+
+    @Override
+    public ListType getList(final int index, final ListType dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof NbtList list)) {
+            return dfl;
+        }
+        return new NBTListType(list);
     }
 
     @Override
@@ -275,26 +397,45 @@ public final class NBTListType implements ListType {
     }
 
     @Override
-    public MapType<String> getMap(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof NbtCompound)) {
+    public MapType getMap(final int index) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof NbtCompound compoundTag)) {
             throw new IllegalStateException();
         }
-        return new NBTMapType((NbtCompound)tag);
+        return new NBTMapType(compoundTag);
     }
 
     @Override
-    public void setMap(final int index, final MapType<?> to) {
+    public MapType getMap(final int index, final MapType dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof NbtCompound compoundTag)) {
+            return dfl;
+        }
+        return new NBTMapType(compoundTag);
+    }
+
+    @Override
+    public void setMap(final int index, final MapType to) {
         this.set(index, ((NBTMapType)to).getTag());
     }
 
     @Override
     public String getString(final int index) {
-        final Object tag = this.list.get(index); // does bound checking for us
-        if (!(tag instanceof String s)) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof String stringTag)) {
             throw new IllegalStateException();
         }
-        return s;
+        return stringTag;
+    }
+
+
+    @Override
+    public String getString(final int index, final String dfl) {
+        final Object tag = this.tag(index); // does bound checking for us
+        if (!(tag instanceof String stringTag)) {
+            return dfl;
+        }
+        return stringTag;
     }
 
     @Override
@@ -415,12 +556,12 @@ public final class NBTListType implements ListType {
     }
 
     @Override
-    public void addMap(final MapType<?> map) {
+    public void addMap(final MapType map) {
         this.add(((NBTMapType)map).getTag());
     }
 
     @Override
-    public void addMap(final int index, final MapType<?> map) {
+    public void addMap(final int index, final MapType map) {
         this.add(index, ((NBTMapType)map).getTag());
     }
 
@@ -434,12 +575,55 @@ public final class NBTListType implements ListType {
         this.add(index, string);
     }
 
-    // ---- 바닐라 ListTag 의 종류 규칙: 종류가 다른 것을 넣으면 거절한다.
+    // ---- 1.21.5 부터의 ListTag: 종류가 섞일 수 있다. NbtList 는 한 종류만 담으므로 섞이면 저장 꼴(모두 컴파운드, 컴파운드가 아닌 것은 {"": 값})로 바꿔 담는다.
+
+    private Object tag(final int index) {
+        return unwrap(this.list.get(index));
+    }
+
+    static Object unwrap(final Object tag) {
+        if (tag instanceof NbtCompound c && c.tags().size() == 1) {
+            final Object inner = c.tags().get("");
+            if (inner != null) {
+                return inner;
+            }
+        }
+        return tag;
+    }
+
+    /** 섞인 목록에 담는 꼴: 컴파운드가 아닌 것과 포장처럼 보이는 컴파운드는 {"": 값}. */
+    private static NbtCompound wrapper(final Object value) {
+        if (value instanceof NbtCompound c && !(c.tags().size() == 1 && c.tags().containsKey(""))) {
+            return c;
+        }
+        final NbtCompound ret = new NbtCompound();
+        ret.put("", value);
+        return ret;
+    }
+
+    private void mix() {
+        if (this.list.elementType() == NbtIo.TAG_COMPOUND) {
+            return;
+        }
+        final Object[] old = this.list.items().toArray();
+        this.list.clear();
+        for (final Object o : old) {
+            this.list.addTag(this.list.size(), wrapper(o), NbtIo.TAG_COMPOUND);
+        }
+    }
+
+    private boolean fits(final Object value) {
+        return this.list.size() == 0 || this.list.elementType() == NbtTags.typeOf(value)
+                && !(value instanceof NbtCompound c && c.tags().size() == 1 && c.tags().containsKey(""));
+    }
 
     private void set(final int index, final Object value) {
-        if (!this.list.setTag(index, value, NbtTags.typeOf(value))) {
-            throw mismatch(value);
+        if (this.list.elementType() != NbtTags.typeOf(value) || !this.fits(value)) {
+            this.mix();
+            this.list.setTag(index, wrapper(value), NbtIo.TAG_COMPOUND);
+            return;
         }
+        this.list.setTag(index, value, NbtTags.typeOf(value));
     }
 
     private void add(final Object value) {
@@ -447,28 +631,16 @@ public final class NBTListType implements ListType {
     }
 
     private void add(final int index, final Object value) {
-        if (!this.list.addTag(index, value, NbtTags.typeOf(value))) {
-            throw mismatch(value);
+        if (!this.fits(value)) {
+            this.mix();
+            this.list.addTag(index, wrapper(value), NbtIo.TAG_COMPOUND);
+            return;
         }
-    }
-
-    private UnsupportedOperationException mismatch(final Object value) {
-        return new UnsupportedOperationException("Trying to add tag of type " + NbtTags.typeOf(value) + " to list of " + this.list.elementType());
+        this.list.addTag(index, value, NbtTags.typeOf(value));
     }
 
     static short asShort(final Number n) {
         return n instanceof Float || n instanceof Double ? (short)(NbtTags.asInt(n) & 0xFFFF) : n.shortValue();
-    }
-
-    /** MapType.getGeneric 이 돌려주는 꼴. */
-    static Object wrap(final Object tag) {
-        if (tag instanceof NbtCompound c) {
-            return new NBTMapType(c);
-        }
-        if (tag instanceof NbtList l) {
-            return new NBTListType(l);
-        }
-        return tag;
     }
 
     /** NbtTags.equal 과 맞는 깊은 해시. */

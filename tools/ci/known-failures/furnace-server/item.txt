@@ -39,7 +39,6 @@ org.domi.furnace.server.plugin.ItemComponentsApiTest#componentPatchValuesKeepBoo
 org.domi.furnace.server.plugin.ItemFormReuseTest#bigFormsAndOtherRegistriesAreNotReused
 org.domi.furnace.server.plugin.ItemFormReuseTest#readAndPutBackSettles
 org.domi.furnace.server.plugin.ItemFormReuseTest#reusedPatchEqualsFreshOne
-org.domi.furnace.server.plugin.ItemSerializationApiTest#itemsSavedBy1211AreUpgraded
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#apiFormIsReadOnlyAndShared
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 1 of 20
 org.domi.furnace.server.plugin.LazySnapshotIdentityTest#repetition 10 of 20
