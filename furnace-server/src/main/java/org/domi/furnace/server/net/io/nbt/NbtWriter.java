@@ -76,9 +76,10 @@ public final class NbtWriter {
             case TAG_LONG_ARRAY -> writeLongArrayPayload((long[]) v);
             case TAG_LIST -> {
                 NbtList l = (NbtList) v;
-                buf.writeByte(l.size() == 0 ? TAG_END : l.elementType());
+                byte raw = l.rawType();
+                buf.writeByte(raw);
                 buf.writeInt(l.size());
-                for (Object item : l.items()) writePayload(l.elementType(), item);
+                for (Object item : l.items()) writePayload(raw, NbtList.wrap(raw, item));
             }
             case TAG_COMPOUND -> { writeCompoundEntries((NbtCompound) v); buf.writeByte(TAG_END); }
             default -> throw new IllegalArgumentException("unsupported tag: " + type);

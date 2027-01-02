@@ -70,7 +70,7 @@ public final class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPa
                 reader.skip();
                 char c = reader.peek();
                 if (c == '{') {
-                    NbtCompound pattern = new TagParser(reader).readStruct();
+                    NbtCompound pattern = TagParser.parseCompoundAsArgument(reader);
                     reader.expect(']');
                     yield new MatchElementNode(pattern);
                 } else if (c == ']') {
@@ -84,14 +84,15 @@ public final class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPa
             }
             case '{' -> {
                 if (!root) throw ERROR_INVALID_NODE.createWithContext(reader);
-                yield new MatchRootObjectNode(new TagParser(reader).readStruct());
+                yield new MatchRootObjectNode(TagParser.parseCompoundAsArgument(reader));
             }
             default -> readObjectNode(reader, readUnquotedName(reader));
         };
     }
 
     private static Node readObjectNode(StringReader reader, String name) throws CommandSyntaxException {
-        if (reader.canRead() && reader.peek() == '{') return new MatchObjectNode(name, new TagParser(reader).readStruct());
+        if (name.isEmpty()) throw ERROR_INVALID_NODE.createWithContext(reader);
+        if (reader.canRead() && reader.peek() == '{') return new MatchObjectNode(name, TagParser.parseCompoundAsArgument(reader));
         return new CompoundChildNode(name);
     }
 
@@ -142,13 +143,6 @@ public final class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPa
     private static void clear(Object c) {
         if (c instanceof NbtList l) l.clear();
         else ((NbtArray) c).clear();
-    }
-
-    /** ListTag.add(tag): 종류가 다르면 바닐라처럼 UnsupportedOperationException. */
-    private static void listAdd(NbtList l, Object v) {
-        if (!l.addTag(l.size(), v, NbtTags.typeOf(v))) {
-            throw new UnsupportedOperationException("Trying to add tag of type " + NbtTags.typeOf(v) + " to list of " + l.elementType());
-        }
     }
 
     // ------------------------------------------------------------------ 마디
@@ -326,7 +320,7 @@ public final class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPa
             }
             if (!found) {
                 Object c = NbtTags.copy(pattern);
-                listAdd(l, c);
+                l.add(c);
                 out.add(c);
             }
         }
@@ -338,7 +332,7 @@ public final class NbtPathArgument implements ArgumentType<NbtPathArgument.NbtPa
             if (tag instanceof NbtList l) {
                 int size = l.size();
                 if (size == 0) {
-                    listAdd(l, value.get());
+                    l.add(value.get());
                     n++;
                 } else {
                     for (int i = 0; i < size; i++) {

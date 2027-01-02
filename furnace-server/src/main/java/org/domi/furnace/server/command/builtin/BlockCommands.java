@@ -172,19 +172,22 @@ public final class BlockCommands {
         if (!level.isInWorldBounds(pos)) throw BlockPosArgument.ERROR_OUT_OF_WORLD.create();
     }
 
-    /** BlockInput.place(level, pos, flags): 이웃 모양으로 맞춘 상태(공기가 되면 원래 상태)를 놓는다. */
+    /** BlockInput.place(level, pos, flags): 이웃 모양으로 맞춘 상태(공기가 되면 원래 상태)를 놓는다. 블록이 그대로여도 블록 엔티티 내용이 바뀌면 성공(1.21.5). */
     private static boolean place(BlockLevel level, Pos pos, BlockStateArgument.BlockInput input, int flags) {
-        int s = B.updateFromNeighbourShapes(input.state(), level, pos);
+        int s = (flags & 16) != 0 ? input.state() : B.updateFromNeighbourShapes(input.state(), level, pos);   // 16 = 모양 갱신 안 함(1.21.5)
         if (B.isAir(s)) s = input.state();
         s = input.overwriteWithDefined(s);
-        if (!level.setBlock(pos, s, flags)) return false;
-        if (input.nbt() instanceof NbtCompound tag) {
-            // loadWithComponents(바닐라는 setChanged 없이 불러오기만)
-            if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be) {
-                NbtCompound t = (NbtCompound) NbtTags.freeze(NbtTags.copy(tag));
-                be.loadWithComponentsInLevel(level, t);
+        boolean placed = level.setBlock(pos, s, flags);
+        if (input.nbt() instanceof NbtCompound tag && level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.BlockEntity be) {
+            // loadWithComponents(바닐라는 불러온 뒤 저장 내용이 달라졌을 때만 setChanged·blockChanged)
+            String before = org.domi.furnace.server.item.Snbt.write(be.saveWithoutMetadata());
+            be.loadWithComponentsInLevel(level, (NbtCompound) NbtTags.freeze(NbtTags.copy(tag)));
+            if (!before.equals(org.domi.furnace.server.item.Snbt.write(be.saveWithoutMetadata()))) {
+                placed = true;
+                be.setChanged(level);
+                level.sendBlockUpdated(pos);
             }
         }
-        return true;
+        return placed;
     }
 }

@@ -1,5 +1,4 @@
-// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
-org.domi.furnace.server.chat.SignedChatFlowTest#chatFlow
+// 1.21.8 뼈대(942ab15ee)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다. "(매개변수 시험)"은 이름이 안 남은 줄이라 뼈대 PR 때 정확한 이름으로 바꾼다.
 org.domi.furnace.server.command.TextSoundBossBarCommandsTest#stopSoundPacketBytes
 org.domi.furnace.server.entity.EntityInventoryMenuTest#horseScreenOpenBytes
 org.domi.furnace.server.entity.EntityTrackerPacketsTest#hangingEntitiesSpawnAtTheirBlock
@@ -13,7 +12,6 @@ org.domi.furnace.server.net.ConnectionInputTest#doubleChest_isOneNineBySixMenu_r
 org.domi.furnace.server.net.ConnectionInputTest#invalidItems_areRejected_inCreativeSlotAndContainerClick
 org.domi.furnace.server.net.ConnectionInputTest#inventoryClick_isReplayedByServer_andReportsOnlyCorrect
 org.domi.furnace.server.net.ConnectionInputTest#itemValidation_longCustomName_kicksOnlyWhenEnabled
-org.domi.furnace.server.net.ConnectionLimitsTest#malformedTextComponents_neverEscapeAsOtherExceptions
 org.domi.furnace.server.net.ContainerClickNbtBombTest#survivalContainerClickWithNegativeListDoesNotAllocate
 org.domi.furnace.server.net.protocol.play.BorderPacketsTest#ids
 org.domi.furnace.server.net.protocol.play.ClientboundMiscPacketsTest#ids_matchPacketsJson

@@ -34,30 +34,10 @@ public final class NbtVals {
         throw new IllegalArgumentException("not an NBT value: " + (v == null ? "null" : v.getClass()));
     }
 
-    /**
-     * NbtOps 리스트 수집 규칙(1.21.5 부터 수만 있어도 배열 태그가 되지 않는다): 같은 종류면 그 종류의 리스트,
-     * 섞이면 바닐라는 메모리에 그대로 두고 쓸 때 감싸므로 여기서 미리 감싼다(compound 가 아니거나 {"":…} 꼴이면 {"": 값}).
-     */
+    /** NbtOps 리스트 수집 규칙(1.21.5 부터 수만 있어도 배열 태그가 되지 않는다). 종류가 섞여도 그대로 두고 바이트로 적을 때 감싼다. */
     public static Object list(List<Object> tags) {
-        if (tags.isEmpty()) return new NbtList(NbtIo.TAG_END);
-        Object first = tags.get(0);
-        byte t = typeOf(first);
-        boolean homogeneous = true;
-        for (Object o : tags) if (typeOf(o) != t) { homogeneous = false; break; }
-        if (homogeneous) {
-            NbtList l = new NbtList(t);
-            for (Object o : tags) l.add(o);
-            return l;
-        }
-        NbtList l = new NbtList(NbtIo.TAG_COMPOUND);
-        for (Object o : tags) {
-            if (o instanceof NbtCompound c && !isWrapper(c)) l.add(c);
-            else {
-                NbtCompound w = new NbtCompound();
-                w.put("", o);
-                l.add(w);
-            }
-        }
+        NbtList l = new NbtList(NbtIo.TAG_END);
+        for (Object o : tags) l.add(o);
         return l;
     }
 
@@ -153,7 +133,7 @@ public final class NbtVals {
                 if (et == NbtIo.TAG_END && n > 0) throw new CodecException("Missing type on ListTag");
                 account(q, 4L * n);
                 NbtList l = new NbtList(et);
-                for (int i = 0; i < n; i++) l.add(readPayload(in, et, q, depth + 1));
+                for (int i = 0; i < n; i++) l.addAndUnwrap(readPayload(in, et, q, depth + 1));
                 return l;
             }
             case NbtIo.TAG_COMPOUND -> {
@@ -209,9 +189,10 @@ public final class NbtVals {
             case NbtIo.TAG_STRING -> writeUtf(buf, NbtIo.writable((String) v));
             case NbtIo.TAG_LIST -> {
                 NbtList l = (NbtList) v;
-                buf.writeByte(l.size() == 0 ? NbtIo.TAG_END : l.elementType());
+                byte raw = l.rawType();
+                buf.writeByte(raw);
                 buf.writeInt(l.size());
-                for (Object o : l.items()) writePayload(buf, l.elementType(), o);
+                for (Object o : l.items()) writePayload(buf, raw, NbtList.wrap(raw, o));
             }
             case NbtIo.TAG_COMPOUND -> {
                 // 바닐라 CompoundTag 는 HashMap — 같은 순서로 넣은 HashMap 의 순회 순서로 쓴다.
