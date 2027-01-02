@@ -60,7 +60,7 @@ public final class BiomeFeatureData {
     public static final Set<String> HANDLED_CONFIGURED_FEATURE_TYPES = Set.of(
         "minecraft:ore", "minecraft:scattered_ore", "minecraft:spring_feature", "minecraft:disk",
         "minecraft:random_patch", "minecraft:flower", "minecraft:no_bonemeal_flower", "minecraft:simple_block", "minecraft:seagrass",
-        "minecraft:kelp", "minecraft:freeze_top_layer", "minecraft:geode", "minecraft:tree",
+        "minecraft:kelp", "minecraft:freeze_top_layer", "minecraft:geode", "minecraft:tree", "minecraft:fallen_tree",
         "minecraft:random_selector", "minecraft:random_boolean_selector", "minecraft:simple_random_selector",
         "minecraft:underwater_magma", "minecraft:multiface_growth", "minecraft:forest_rock", "minecraft:vines",
         "minecraft:vegetation_patch", "minecraft:waterlogged_vegetation_patch", "minecraft:block_column",
@@ -505,6 +505,9 @@ public final class BiomeFeatureData {
             if (type.equals("minecraft:tree")) {
                 return parseTree(config);
             }
+            if (type.equals("minecraft:fallen_tree")) {
+                return parseFallenTree(config);
+            }
             if (type.equals("minecraft:random_selector")) {
                 return parseRandomSelector(config);
             }
@@ -715,7 +718,7 @@ public final class BiomeFeatureData {
                     return true;
                 };
             }
-            // 바닐라 1.21.1 의 형식은 모두 위에 있다 — 남는 것은 모드 전용이거나 다른 판의 형식이다
+            // 바닐라의 형식은 모두 위에 있다 — 남는 것은 모드 전용이거나 다른 판의 형식이다
             if (fromPacks) throw new IllegalArgumentException("unknown feature type " + type);
             return NoopFeature.INSTANCE;
         }
@@ -1091,6 +1094,25 @@ public final class BiomeFeatureData {
                 buildBeeNestState()));
         }
 
+        private ConfiguredFeature parseFallenTree(JsonObject config) {
+            // 장식(decorator)은 나무 설정의 상태표만 읽으므로 배치기 없이 그 표만 채운다.
+            TreeConfig states = new TreeConfig(parseToPlaceProvider(config.getAsJsonObject("trunk_provider")), null, null, props,
+                null, null, null, null, List.of(), false, false, buildTreeDirtStates(), buildTreeDirtReplaceExemptStates(),
+                buildReplaceableByTreesStates(), buildLogStates(), buildCocoaStates(), buildVineStates(), buildBeeNestState());
+            return new FallenTreeFeature(treeIntProvider(config.get("log_length"), 0),
+                parseTreeDecorators(config.getAsJsonArray("stump_decorators")),
+                parseTreeDecorators(config.getAsJsonArray("log_decorators")), states, registry);
+        }
+
+        private org.domi.furnace.server.world.gen.feature.decorator.AttachedToLogsDecorator parseAttachedToLogs(JsonObject obj) {
+            ArrayList<TreeFeature.Direction> directions = new ArrayList<>();
+            for (JsonElement d : obj.getAsJsonArray("directions")) {
+                directions.add(TreeFeature.Direction.valueOf(d.getAsString().toUpperCase(java.util.Locale.ROOT)));
+            }
+            return new org.domi.furnace.server.world.gen.feature.decorator.AttachedToLogsDecorator(
+                obj.get("probability").getAsFloat(), parseToPlaceProvider(obj.getAsJsonObject("block_provider")), List.copyOf(directions));
+        }
+
         private int[] buildCocoaStates() {
             int[] ids = new int[12];
             int idx = 0;
@@ -1138,37 +1160,7 @@ public final class BiomeFeatureData {
         }
 
         private Set<Integer> buildReplaceableByTreesStates() {
-            return unionBlockStates(
-                "minecraft:short_grass",
-                "minecraft:fern",
-                "minecraft:dead_bush",
-                "minecraft:vine",
-                "minecraft:glow_lichen",
-                "minecraft:sunflower",
-                "minecraft:lilac",
-                "minecraft:rose_bush",
-                "minecraft:peony",
-                "minecraft:tall_grass",
-                "minecraft:large_fern",
-                "minecraft:hanging_roots",
-                "minecraft:pitcher_plant",
-                "minecraft:water",
-                "minecraft:seagrass",
-                "minecraft:tall_seagrass",
-                "minecraft:warped_roots",
-                "minecraft:nether_sprouts",
-                "minecraft:crimson_roots",
-                "minecraft:oak_leaves",
-                "minecraft:spruce_leaves",
-                "minecraft:birch_leaves",
-                "minecraft:jungle_leaves",
-                "minecraft:acacia_leaves",
-                "minecraft:dark_oak_leaves",
-                "minecraft:mangrove_leaves",
-                "minecraft:cherry_leaves",
-                "minecraft:azalea_leaves",
-                "minecraft:flowering_azalea_leaves",
-                "minecraft:pale_oak_leaves");
+            return Set.copyOf(tagStates("minecraft:replaceable_by_trees"));
         }
 
         private Set<Integer> buildLogStates() {
@@ -1316,6 +1308,12 @@ public final class BiomeFeatureData {
                     case "minecraft:alter_ground" -> decorators.add(new AlterGroundDecorator(
                         parseToPlaceProvider(obj.getAsJsonObject("provider"))));
                     case "minecraft:attached_to_leaves" -> decorators.add(parseAttachedToLeaves(obj));
+                    case "minecraft:attached_to_logs" -> decorators.add(parseAttachedToLogs(obj));
+                    case "minecraft:place_on_ground" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.PlaceOnGroundDecorator(
+                        obj.has("tries") ? obj.get("tries").getAsInt() : 128,
+                        obj.has("radius") ? obj.get("radius").getAsInt() : 2,
+                        obj.has("height") ? obj.get("height").getAsInt() : 1,
+                        parseToPlaceProvider(obj.getAsJsonObject("block_state_provider"))));
                     case "minecraft:creaking_heart" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.CreakingHeartDecorator(
                         obj.get("probability").getAsFloat()));
                     case "minecraft:pale_moss" -> decorators.add(new org.domi.furnace.server.world.gen.feature.decorator.PaleMossDecorator(
