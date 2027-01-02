@@ -2106,6 +2106,19 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     @Override
+    public boolean anyPlayerCloseEnoughForSpawning(Pos pos) {
+        int cx = pos.x() >> 4, cz = pos.z() >> 4;
+        double mx = cx * 16 + 8, mz = cz * 16 + 8, r = 128 + NEAR_MARGIN;
+        boolean[] found = {false};
+        forEachPlayerNear(mx - r, mz - r, mx + r, mz + r, p -> {
+            if (found[0] || p.isDisconnected() || p.isSpectator()) return;
+            double dx = p.x() - mx, dz = p.z() - mz;
+            if (dx * dx + dz * dz < 128.0 * 128.0 && Math.abs(((int) Math.floor(p.x()) >> 4) - cx) <= 8 && Math.abs(((int) Math.floor(p.z()) >> 4) - cz) <= 8) found[0] = true;
+        });
+        return found[0];
+    }
+
+    @Override
     public void sendBlockUpdated(Pos pos) {
         if (hasChunkAt(pos)) markChanged(pos);
     }

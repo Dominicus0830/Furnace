@@ -260,8 +260,11 @@ public final class DispenseBehaviors {
                         setSuccess(false);
                         return stack;
                     }
-                    TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null);
-                    level.removeBlock(p, false);
+                    if (TntBlock.prime(level, p, org.domi.furnace.server.plugin.Causes.tracking(level) ? org.domi.furnace.server.plugin.Causes.block(level.dimension(), s.pos(), s.state(), org.domi.furnace.api.event.cause.CauseEntry.DISPENSE, null) : null)) {
+                        level.removeBlock(p, false);
+                    } else {
+                        setSuccess(false);
+                    }
                 } else {
                     setSuccess(false);
                 }

@@ -413,6 +413,9 @@ public interface BlockLevel {
     /** 게임룰 값(불리언). */
     boolean gameRule(String name);
 
+    /** ServerLevel.anyPlayerCloseEnoughForSpawning: 관전자 아닌 플레이어가 이 칸의 청크 가까이(8청크 안, 청크 가운데에서 128블록 안) 있는가. */
+    default boolean anyPlayerCloseEnoughForSpawning(Pos pos) { return true; }
+
     int gameRuleInt(String name);
 
     /** 0 평화 .. 3 어려움. */
