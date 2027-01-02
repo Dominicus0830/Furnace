@@ -39,8 +39,6 @@ org.domi.furnace.compat.shimgen.o3.EntityRestShellTest#remainingEntityMethodsWor
 org.domi.furnace.compat.shimgen.o3.EntityVirtualsShellTest#entityVirtualsRunOnTheServerEntity
 org.domi.furnace.compat.shimgen.o3.EnumBodiesShellTest#enumConstantsAnswerLikeVanilla
 org.domi.furnace.compat.shimgen.o3.EnumConstOracleTest#paperBuiltEnumConstantsMatchVanilla
-org.domi.furnace.compat.shimgen.o3.ExplosionBridgeShimTest#levelExplodeReachesTheServerExplosion
-org.domi.furnace.compat.shimgen.o3.ExplosionShellTest#explosionBreaksBlocksAndHurts
 org.domi.furnace.compat.shimgen.o3.FilledMembersShellTest#filledMembersReadAndWriteServerState
 org.domi.furnace.compat.shimgen.o3.FurnaceShellTest#furnaceFieldsFollowTheServer
 org.domi.furnace.compat.shimgen.o3.GoalSubclassShellTest#pluginGoalsThatExtendVanillaGoalsRunPaperBodies
