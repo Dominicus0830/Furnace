@@ -68,7 +68,7 @@ class DecorationSupportTest {
     void vinesAndGlowLichenNeedAFullFace() {
         assertTrue(SHAPES.canAttachTo(id("stone"), BlockShapes.NORTH));
         assertTrue(SHAPES.canAttachTo(id("oak_leaves"), BlockShapes.NORTH));
-        for (String b : new String[] {"wall_torch", "lava", "oak_fence", "chain", "water", "air"}) {
+        for (String b : new String[] {"wall_torch", "lava", "oak_fence", "iron_chain", "water", "air"}) {
             assertFalse(SHAPES.canAttachTo(id(b), BlockShapes.NORTH), b);
         }
         MultifaceSpreader.Env env = new MultifaceSpreader.Env(REG);
