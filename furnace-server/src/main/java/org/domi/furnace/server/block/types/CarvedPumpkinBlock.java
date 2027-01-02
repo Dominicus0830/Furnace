@@ -19,7 +19,8 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
         if (!B.is(oldState, B.block(state))) trySpawnGolem(level, pos);
     }
 
-    private static final String[] SNOW_GOLEM = {"^", "#", "#"}, IRON_GOLEM = {"~^~", "###", "~#~"};
+    private static final String[] SNOW_GOLEM = {"^", "#", "#"}, IRON_GOLEM = {"~^~", "###", "~#~"},
+            COPPER_GOLEM = {"^", "#"};
 
     private static boolean isPumpkin(int state) { return B.is(state, "minecraft:carved_pumpkin") || B.is(state, "minecraft:jack_o_lantern"); }
 
@@ -31,7 +32,24 @@ public class CarvedPumpkinBlock extends HorizontalDirectionalBlock {
             return;
         }
         BlockPatternFind.Match iron = BlockPatternFind.find(level, pos, IRON_GOLEM, st -> B.is(st, "minecraft:iron_block"), CarvedPumpkinBlock::isPumpkin);
-        if (iron != null) spawn(level, true, iron.cell(1, 2), iron.cells());
+        if (iron != null) {
+            spawn(level, true, iron.cell(1, 2), iron.cells());
+            return;
+        }
+        BlockPatternFind.Match copper = BlockPatternFind.find(level, pos, COPPER_GOLEM, st -> B.isTag(st, "minecraft:copper"), CarvedPumpkinBlock::isPumpkin);
+        if (copper != null) spawnCopper(level, copper.cell(0, 0), copper.cell(0, 1), copper.cells());
+    }
+
+    private static void spawnCopper(BlockLevel level, Pos pumpkin, Pos copper, Pos[] cells) {
+        int block = B.block(level.getBlockState(copper));
+        int facing = Dir.byName(FACING.valueName(level.getBlockState(pumpkin)));
+        String name = B.BLOCKS.name(block);
+        int unwaxed = name.contains("waxed_") ? B.id(name.replace("waxed_", "")) : block;
+        int weather = Math.max(0, WeatheringCopper.age(unwaxed));
+        level.spawnCopperGolem(pumpkin, weather, () -> {
+            clear(level, cells);
+            update(level, cells);
+        }, () -> level.setBlock(copper, CopperChestBlock.fromCopperBlock(block, facing, level, copper), 2));
     }
 
     private static void spawn(BlockLevel level, boolean iron, Pos at, Pos[] cells) {

@@ -66,7 +66,7 @@ public class LightningRodBlock extends DirectionalBlock {
     @Override
     public void onPlace(int state, BlockLevel level, Pos pos, int oldState, boolean moved) {
         if (!B.is(oldState, block) && POWERED.is(state) && !level.hasScheduledTick(pos, block)) {
-            level.setBlock(pos, POWERED.with(state, false), 18);
+            level.scheduleTick(pos, block, 8);
         }
     }
 

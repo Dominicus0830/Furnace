@@ -317,9 +317,14 @@ final class GameRegistriesImpl implements GameRegistries {
             if (be != null) t[b] = be.type();
         }
         // 상자는 Furnace 에서 자기 틀(ChestBlockEntity)로 만들고, 움직이는 피스톤의 블록 엔티티는 피스톤이 밀 때만 생긴다(바닐라 newBlockEntity 도 null).
-        t[blocks.block("minecraft:chest")] = "minecraft:chest";
-        t[blocks.block("minecraft:trapped_chest")] = "minecraft:trapped_chest";
+        for (int b = 0; b < t.length; b++) {
+            String chestType = org.domi.furnace.server.world.ChestBlockEntity.typeFor(blocks.defaultState(b));
+            if (chestType != null) t[b] = chestType;
+        }
         t[blocks.block("minecraft:moving_piston")] = "minecraft:piston";
+        // 시험 블록은 블록 엔티티를 아직 옮기지 않았다 — 표(바닐라 getValidBlocks)만 맞춘다
+        t[blocks.block("minecraft:test_block")] = "minecraft:test_block";
+        t[blocks.block("minecraft:test_instance_block")] = "minecraft:test_instance_block";
         return BE_TYPES = t;
     }
 

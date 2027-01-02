@@ -494,6 +494,62 @@ dcddb205476c	02ec6a2b61fd	옮김	사람	entity.Chicken#getExperienceReward
 417cddb1a02d	1f3931b92e0d	옮김	이름	entity.Chicken#readAdditionalSaveData
 a6b9f5d0ceb4	cf3f3b7f0d6d	옮김	사람	entity.ContainerEntity
 2447383a832b	bd5ff5badf69	옮김	사람	entity.ContainerEntity#interactWithContainerVehicle
+09eb6b7c6ab8	80305400d587	옮김	사람	entity.CopperGolem
+0b9a3fd1ce6c	5a4dffdcc5c4	옮김	사람	entity.CopperGolem
+0cfeee4e61f4	31da21f438d9	옮김	사람	entity.CopperGolem
+16266f3fac80	801c14cb3ff7	옮김	사람	entity.CopperGolem
+19aaa2a08f1a	514a0715e6a6	옮김	사람	entity.CopperGolem
+19c514d99cf1	62f3dc04f179	옮김	사람	entity.CopperGolem
+203e917a75d1	4ec882818489	옮김	사람	entity.CopperGolem
+210e36fcd4a2	213e35ef0a07	옮김	사람	entity.CopperGolem
+26353f04c67c	bc4c2928da2e	옮김	사람	entity.CopperGolem
+27657afb83e8	1ccc2ba44bd3	옮김	사람	entity.CopperGolem
+296501cb5967	739eec61ce85	옮김	사람	entity.CopperGolem
+30a9885c158d	845b4779d671	옮김	사람	entity.CopperGolem
+318f67996157	532ee92084e5	옮김	사람	entity.CopperGolem
+34d55676fbf3	1c9fa824e12b	옮김	사람	entity.CopperGolem
+3c40806ae911	b69894287724	옮김	사람	entity.CopperGolem
+45c55da80cf1	ea27d309084e	옮김	사람	entity.CopperGolem
+5bbd88e6fa04	39524b9542e7	옮김	사람	entity.CopperGolem
+5c0e30df8312	025bb07f96c1	옮김	사람	entity.CopperGolem
+5e6ae854dd71	989a0714633e	옮김	사람	entity.CopperGolem
+6039ec640431	204969000b77	옮김	사람	entity.CopperGolem
+618adaf3fc25	e44a3d48493a	옮김	사람	entity.CopperGolem
+61d0753b2ce7	def9b6617e6e	옮김	사람	entity.CopperGolem
+62c1e60cda06	022a2d67a9cc	옮김	사람	entity.CopperGolem
+63ce72119cc4	e128a3fba100	옮김	사람	entity.CopperGolem
+6af7a406ebfc	5d903b0d054b	옮김	사람	entity.CopperGolem
+6e82ae0e6218	c0785e4eb939	옮김	사람	entity.CopperGolem
+95eaf3439aa3	c6a59f9f1ec9	옮김	사람	entity.CopperGolem
+9f93bcfbc36b	fc70836ba054	옮김	사람	entity.CopperGolem
+a3fd39cb3ffe	5393e9668e9c	옮김	사람	entity.CopperGolem
+a5c86313191d	7d28ca281cfc	옮김	사람	entity.CopperGolem
+a89637c99e98	9a1c97b8193a	옮김	사람	entity.CopperGolem
+b11ac6cec301	189874a2a66d	옮김	사람	entity.CopperGolem
+ba78f0ef7b72	7fe769d8e874	옮김	사람	entity.CopperGolem
+cfa67ee066fe	8da53ede6f81	옮김	사람	entity.CopperGolem
+df2eec1b54bb	78a850d883d9	옮김	사람	entity.CopperGolem
+e395cf63acfd	44ec973d682e	옮김	사람	entity.CopperGolem
+e86c7de799a2	fb2f5699e52f	옮김	사람	entity.CopperGolem
+ec7072f033e9	994da8527862	옮김	사람	entity.CopperGolem
+f0377dea2cca	a0ae27bb6022	옮김	사람	entity.CopperGolem
+fb891187283b	ed1d0adee702	옮김	사람	entity.CopperGolem
+fbcdddecf9ed	dda2fc343b5a	옮김	사람	entity.CopperGolem
+0ebb839064a7	e128a3fba100	옮김	사람	entity.CopperGolemAi
+30bf5dd2404a	682113fa556f	옮김	사람	entity.CopperGolemAi
+38a542a97371	f0acb0f8dfb9	옮김	사람	entity.CopperGolemAi
+57caa37b42e2	508b6e0f46e8	옮김	사람	entity.CopperGolemAi
+69f0e6337acc	cb8c5a2cf0e9	옮김	사람	entity.CopperGolemAi
+7077b5657a5c	c0ae0e2b7bb4	옮김	사람	entity.CopperGolemAi
+8191e0c3552f	6dcff67c0639	옮김	사람	entity.CopperGolemAi
+c21e9eef3435	00c776a4a0b5	옮김	사람	entity.CopperGolemAi
+d659e1630d31	f201b9a5d9d4	옮김	사람	entity.CopperGolemAi
+ec8fd45cc46f	2aa4f2446add	옮김	사람	entity.CopperGolemAi
+f070164bc655	fa832267a409	옮김	사람	entity.CopperGolemAi
+2b0a8fe9a5d2	3f4636821646	옮김	사람	entity.CopperGolemAi#makeBrain
+9fd51fb07113	fdfc7cb2060f	옮김	사람	entity.CopperGolemAi#makeBrain
+c611ba68198c	321bcc41cb0e	옮김	사람	entity.CopperGolemAi#makeBrain
+fb28a060006a	238323224d8b	옮김	사람	entity.CopperGolemAi#makeBrain
 4cbf73ba2890	eb40e64e287e	옮김	사람	entity.Cow#createAttributes
 52936a915f7b	4b075571a390	옮김	이름	entity.Cow#getAmbientSound
 e7e71a80b2e5	b00dbc77b2da	옮김	이름	entity.Cow#getBreedOffspring
@@ -2064,6 +2120,82 @@ a53fa1ee8e54	3b9a3ae78ee5	옮김	사람	entity.ai.behavior.StopAttackingIfTarget
 3f3cc93af9ab	2e46cb3e90de	옮김	사람	entity.ai.behavior.StopHoldingItemIfNoLongerAdmiring#create
 5959d31a2739	c4e65df4d867	옮김	이름	entity.ai.behavior.TradeWithVillager#figureOutWhatIAmWillingToTrade
 9ce84a968e2a	25e063c3fa18	옮김	이름	entity.ai.behavior.TradeWithVillager#tick
+012b152be6fc	11feae8d5b24	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+098b29589c16	fd1541524c29	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+0a020e66d680	a1a48c824c4f	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+0c1f16e412fe	49224becc38e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+0e295d23c0d8	e5eaa0c39c18	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+0e8bb39a1687	8e2c855a3dc3	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+1036f57d3d17	4d388669f153	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+12df45163c50	aa3826b34be1	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+14a7e90edaf1	4359a1b1cc14	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+1c5117c3d2be	dde448dc66d2	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+1cde4b80b001	6ca9a79fb11c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+21751145db95	3e006bc264bf	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+25bd7ac3f079	f1e266f3307e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+28764940836f	c473c6087293	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+2dd666904f3d	2e7a3ff8d8fd	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+314b1fd2dc33	11c5da139a87	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+35763d75e0c4	fcc4a8b7a434	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+362499d847e6	043596591400	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+369c5b9e3755	40e758df3de4	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+3845098f28fa	76ee1f2d41be	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+3a287994d0ce	318c937d332f	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+3c6cc63ca213	ccb67b04475d	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+3f08e5e9206a	8d8199135f08	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+4a23c507bd5f	d91d00272ffd	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+5bb99dea8d64	d325eba13e0f	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+5cf099db7220	c0279e5f4978	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+634863b735ed	fe038de2ea3c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+6bdfcf735d71	a25c4e2bd26b	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+6c23ba8c43f2	2b9253f1f2ca	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+6d6c332398d6	a37eb5a0c9d7	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+6ee509fac633	ee14c1923d86	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+70beb8ab1666	cfe11234324e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+7993e1361561	fe885f57e45d	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+7cfe94a5d89b	e2c3fbb25bf5	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+7e244a39eceb	d1f9df800200	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+80f14dcacb9c	a8a92be729c3	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+81ef782f7438	7e8720e0c96e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+86990768c803	26ca0358c1cb	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+87b3c82c19b7	282d9e6b36b5	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+952c8903de54	e3cea34d9c66	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+980f08b48617	4c64b089a769	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+9a46815f4cec	26a171838d2a	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+9c9034e0716f	5b0cb2da8be7	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+9c952a012786	2a98b3212a97	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+9de9ab8b398d	e5c5dcd9dfa8	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+9eac450db749	5f28e1e9fb5e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+a57a915bfca5	fd586f3c16c3	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+adf06581902c	da1a0ae0f306	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+ae5ae09c4a79	1cc59d1c390c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+aebd42f154ac	88e441207d35	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+b3b49794405a	fd1541524c29	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+b5568e40d81f	fe771e8578da	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+b7f94ee2dcb8	0e9e3f47977e	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+b877d6520761	4199d2cd6cec	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+bb5ee85a9fc7	bc2f73afe281	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+bcd08a2bf21d	737d79986aea	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+bcf5d03c5fb5	3002ad59d5fb	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+bd766cb57712	f7a42b1f647c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+bddb0deb102e	41cf48b6b916	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+c2c9596b4f6c	8ba656aadd91	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+c44fc049f1cc	bec413370b59	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+c73726af27e5	01e64011536a	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+c77930069ab0	00fb445b5337	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+d8463720bb0f	075bd051bdd4	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+d995a22f6672	01e3d9e14cef	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+da27f2f325a7	c0a8daa5b3ee	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+dced8637ad15	d9773d177b07	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+e10e9f40ef0c	4b6add127164	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+e17740aa723b	82da671d9a9c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+e242dee2fb58	a61bd780ef39	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+e5be21355fb0	ee4f98918a06	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+ebbcdfa996af	df07ccb5bfa9	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+f66ac71d820f	aa546ddd39d4	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+f7148f3ba8f2	5483e48f0e41	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+f8973657bfc6	d1bac7dda03c	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
+ff706527a0d5	44de27bc8d58	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
 02c9fe3aecd7	e9b488c64cb1	옮김	사람	entity.ai.behavior.ValidateNearbyPoi
 1fe2f8fe14fe	501f34078ce1	옮김	사람	entity.ai.behavior.ValidateNearbyPoi#bedIsOccupiedByVillager
 818ca19aa358	1a82c532b092	옮김	이름	entity.ai.behavior.VillagerMakeLove#breed
@@ -2425,6 +2557,7 @@ f2d3f5c2fec7	14e20de7f5c7	해당없음	사람	Paper 시험용 접근자
 11948267fbff	8964a9d65145	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 8151f6fb1d89	ef1ef1ed4e80	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
 daabc990a9e1	c43fb03dd79e	해당없음	사람	엔드에서 돌아올 때만 쓴다. Furnace 는 그때 플레이어 객체를 그대로 둔다
+8bcdc57857d0	17ca7df6f34c	해당없음	사람	컴파일러가 만든 switch 표
 84572fd7de78	1d5fe31f2efc	해당없음	사람	클라이언트 그리기 전용
 252d34a4f73c	fd1541524c29	해당없음	사람	클라이언트 애니메이션
 46d2116dcc70	9020108b7920	해당없음	사람	클라이언트 애니메이션
@@ -2446,6 +2579,17 @@ a112c0217cd1	f81925874adb	해당없음	사람	클라이언트 전용(화면 보�
 bee1a4dd8965	a9c830c1d79f	해당없음	사람	클라이언트 전용(화면 보간·효과)
 e3940dc82fab	d7a495213c80	해당없음	사람	클라이언트 전용(화면 보간·효과)
 f3aeaed34834	64424a020235	해당없음	사람	클라이언트 전용(화면 보간·효과)
+12684091f263	95972564d49e	해당없음	사람	클라이언트 표시 전용
+235bcd634ce4	e064564638fc	해당없음	사람	클라이언트 표시 전용
+33e18d43ce67	01ff72d7a7e4	해당없음	사람	클라이언트 표시 전용
+364aa6d66cc5	f2843ce61ebb	해당없음	사람	클라이언트 표시 전용
+3e5656883768	2fce0c43ca05	해당없음	사람	클라이언트 표시 전용
+540d99fbab4a	e5c67126692d	해당없음	사람	클라이언트 표시 전용
+5f6785407ffa	ecf5cdfeb5eb	해당없음	사람	클라이언트 표시 전용
+835c1215b994	ac35f58736e7	해당없음	사람	클라이언트 표시 전용
+8758ef8e9696	6b7e413e068c	해당없음	사람	클라이언트 표시 전용
+a8f8d2edbd08	fbd8e0ed9546	해당없음	사람	클라이언트 표시 전용
+ac34204932f6	3e3570b648c1	해당없음	사람	클라이언트 표시 전용
 034c3770965e	7b3c4eb4cef1	해당없음	사람	클라이언트 화면에서만 쓴다
 041930b7a0f9	db2b04eeefde	해당없음	사람	클라이언트 화면에서만 쓴다
 0770bb14e701	41cf48b6b916	해당없음	사람	클라이언트 화면에서만 쓴다
@@ -2553,3 +2697,4 @@ fe7429959552	992ffcc3357e	해당없음	사람	클라이언트 화면에서만 �
 c4e1994b0bdd	f6f3a2de2842	해당없음	사람	클라이언트에서만 쓴다
 c64ec7e910ac	2d9403799698	해당없음	사람	클라이언트에서만 쓴다
 d27850298d59	63baf9f8f9e7	해당없음	사람	클라이언트에서만 쓴다
+ac936430ea33	91c718e253b2	빠짐	사람	1.21.6 부터의 줄 매듭 위치·줄 물리 — 엔티티 쪽 줄 이식 때 함께

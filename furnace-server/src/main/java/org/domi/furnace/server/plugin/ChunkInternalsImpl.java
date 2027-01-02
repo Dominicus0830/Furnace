@@ -4534,10 +4534,10 @@ final class ChunkInternalsImpl implements ChunkInternals {
     /** 월드에 붙지 않은 서버 블록 엔티티(그 상태의 newBlockEntity + 저장 꼴 싣기). 블록 엔티티가 없는 상태면 null. */
     static org.domi.furnace.server.block.entity.BlockEntity detachedBlockEntity(int stateId, Pos pos, org.domi.furnace.api.nbt.NbtCompound tag) {
         String name = org.domi.furnace.server.block.Blocks.get().nameOfState(stateId);
-        org.domi.furnace.server.block.entity.BlockEntity be = switch (name) {
-            case "minecraft:chest", "minecraft:trapped_chest" -> org.domi.furnace.server.world.ChestBlockEntity.empty(name, pos.x(), pos.y(), pos.z());
-            default -> org.domi.furnace.server.block.BlockBehaviors.of(stateId).newBlockEntity(pos, stateId);
-        };
+        String chestType = org.domi.furnace.server.world.ChestBlockEntity.typeFor(stateId);
+        org.domi.furnace.server.block.entity.BlockEntity be = chestType != null
+                ? org.domi.furnace.server.world.ChestBlockEntity.empty(chestType, pos.x(), pos.y(), pos.z())
+                : org.domi.furnace.server.block.BlockBehaviors.of(stateId).newBlockEntity(pos, stateId);
         if (be == null) return null;
         var t = (org.domi.furnace.server.net.io.nbt.NbtCompound) org.domi.furnace.server.net.io.nbt.NbtTags.freeze(ApiNbt.toServer(tag));
         be.loadWithBukkitValues(t);

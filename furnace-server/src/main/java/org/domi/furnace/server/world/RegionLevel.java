@@ -17,7 +17,6 @@ public final class RegionLevel extends ChunkLevel {
 
     private final Region region;
     private final World world;
-    private final int chest, trappedChest;
     /** 이번 틱에 ack 할 플레이어 → 가장 큰 sequence(바닐라 ackBlockChangesUpTo). */
     private final Map<Player, Integer> pendingAcks = new LinkedHashMap<>();
     // 같은 청크 연속 조회를 싸게(퇴출·주인 변경 때 비운다)
@@ -41,8 +40,6 @@ public final class RegionLevel extends ChunkLevel {
         this.minY = world.dimensionType().minY();
         this.maxY = world.dimensionType().maxY();
         this.voidAir = blocks.defaultState("minecraft:void_air");
-        this.chest = blocks.block("minecraft:chest");
-        this.trappedChest = blocks.block("minecraft:trapped_chest");
     }
 
     @Override
@@ -345,10 +342,9 @@ public final class RegionLevel extends ChunkLevel {
     @Override
     protected void createBlockEntity(ChunkColumn col, Pos p, int state) {
         // 상자는 아직 자기 틀(ChestBlockEntity)로 — 나머지는 블록의 newBlockEntity
-        if (blocks.blockOf(state) == chest || blocks.blockOf(state) == trappedChest) {
-            if (col.chestAt(p.x(), p.y(), p.z()) == null) {
-                col.putChest(ChestBlockEntity.empty(blocks.blockOf(state) == chest ? "minecraft:chest" : "minecraft:trapped_chest", p.x(), p.y(), p.z()));
-            }
+        String chestType = ChestBlockEntity.typeFor(state);
+        if (chestType != null) {
+            if (col.chestAt(p.x(), p.y(), p.z()) == null) col.putChest(ChestBlockEntity.empty(chestType, p.x(), p.y(), p.z()));
             return;
         }
         super.createBlockEntity(col, p, state);
@@ -371,6 +367,12 @@ public final class RegionLevel extends ChunkLevel {
         for (var pl : region.playersView()) {
             if (!(pl.containerMenu() instanceof org.domi.furnace.server.menu.ContainerBackedMenu m) || !owns(m.container(), container)) continue;
             if (pl.boundingBox().intersects(x0, y0, z0, x1, y1, z1)) n++;
+        }
+        if (container instanceof org.domi.furnace.server.block.entity.BlockEntity be) {   // 플레이어가 아닌 ContainerUser(구리 골렘)
+            n += getEntities(null, new org.domi.furnace.server.entity.AABB(x0, y0, z0, x1, y1, z1),
+                    e -> e instanceof org.domi.furnace.server.entity.ContainerUser u && u.hasContainerOpen(be.pos())
+                            && e.boundingBox().intersects(new org.domi.furnace.server.entity.AABB(pos.x(), pos.y(), pos.z(), pos.x() + 1, pos.y() + 1, pos.z() + 1)
+                                    .inflate(u.getContainerInteractionRange() + 4.0))).size();
         }
         return n;
     }

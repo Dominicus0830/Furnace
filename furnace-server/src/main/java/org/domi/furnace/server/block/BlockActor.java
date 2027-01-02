@@ -39,6 +39,13 @@ public interface BlockActor {
 
     ItemStack itemInHand(int hand);
 
+    /** Inventory.getSelectedSlot / getItem / setItem(0..35): 선반이 핫바와 맞바꾼다. 플레이어가 아니면 빈 인벤토리. */
+    default int selectedSlot() { return 0; }
+
+    default ItemStack inventoryItem(int index) { return ItemStack.EMPTY; }
+
+    default void setInventoryItem(int index, ItemStack stack) {}
+
     void setItemInHand(int hand, ItemStack stack);
 
     /** 행위자 본체(소리 등에서 "이 플레이어는 빼고" 판단용). */

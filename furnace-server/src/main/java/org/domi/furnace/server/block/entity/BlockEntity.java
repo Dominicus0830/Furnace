@@ -13,7 +13,7 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @VanillaPort("net.minecraft.world.level.block.entity.BlockEntity")
 public abstract class BlockEntity {
 
-    /** block_entity_type 프로토콜 순서(1.21.3 등록 순서). */
+    /** block_entity_type 프로토콜 순서(1.21.10 등록 순서). */
     public static final String[] TYPES = {
             "minecraft:furnace", "minecraft:chest", "minecraft:trapped_chest", "minecraft:ender_chest", "minecraft:jukebox",
             "minecraft:dispenser", "minecraft:dropper", "minecraft:sign", "minecraft:hanging_sign", "minecraft:mob_spawner",
@@ -22,8 +22,9 @@ public abstract class BlockEntity {
             "minecraft:structure_block", "minecraft:end_gateway", "minecraft:command_block", "minecraft:shulker_box", "minecraft:bed",
             "minecraft:conduit", "minecraft:barrel", "minecraft:smoker", "minecraft:blast_furnace", "minecraft:lectern",
             "minecraft:bell", "minecraft:jigsaw", "minecraft:campfire", "minecraft:beehive", "minecraft:sculk_sensor",
-            "minecraft:calibrated_sculk_sensor", "minecraft:sculk_catalyst", "minecraft:sculk_shrieker", "minecraft:chiseled_bookshelf",
-            "minecraft:brushable_block", "minecraft:decorated_pot", "minecraft:crafter", "minecraft:trial_spawner", "minecraft:vault"};
+            "minecraft:calibrated_sculk_sensor", "minecraft:sculk_catalyst", "minecraft:sculk_shrieker", "minecraft:chiseled_bookshelf", "minecraft:shelf",
+            "minecraft:brushable_block", "minecraft:decorated_pot", "minecraft:crafter", "minecraft:trial_spawner", "minecraft:vault",
+            "minecraft:test_block", "minecraft:test_instance_block", "minecraft:copper_golem_statue"};
     private static final Map<String, Integer> TYPE_IDS = new HashMap<>();
 
     static {

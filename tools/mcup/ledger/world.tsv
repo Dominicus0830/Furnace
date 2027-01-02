@@ -7,6 +7,7 @@ be261ff21fed	41cf48b6b916	옮김	사람	ServerCore
 e612298e1956	3fbbf3f535e9	옮김	사람	ServerCore
 4b3797401697	9a31ebb2a15c	옮김	주석	ServerCore#mayInteract
 bc41762f61ae	cbf6d8b9c826	옮김	주석	block.BlockActor#respawnPointIs
+d4089d0a6b16	a2690e4796f5	옮김	사람	block.BlockBehavior#onRemove
 6881795ec686	03c06ffc2160	옮김	이름	block.BlockBreaking#<init>
 bd5eb09daa40	6197a96ecfc6	옮김	이름	block.BlockBreaking#destroyBlock
 3ff3e3e87ba3	0ebb7fe6f0e9	옮김	사람	block.BlockLevel
@@ -151,6 +152,8 @@ f8d0bfb224b3	348a7c39ca0a	옮김	이름	block.entity.BaseSpawner#save
 7a7ae04b74b8	d11ae1bb6b6e	옮김	사람	block.entity.BaseSpawner#serverTick
 39a40915a2c9	066e9eb6ca67	옮김	이름	block.entity.Clearables#tryClear
 910556ed5c43	399c5757c870	옮김	사람	block.entity.ContainerBlockEntity
+5939b0ce57e5	d53cdcbf204e	옮김	사람	block.entity.OpenersBlockEntity#startOpen
+be9a927f5146	d53cdcbf204e	옮김	사람	block.entity.OpenersBlockEntity#stopOpen
 a7d1b7de7803	7569b4d00b14	옮김	사람	block.entity.StructureBlockEntity
 4094275985ba	927b22132827	옮김	주석	block.entity.StructureBlockEntity#fillFromWorld
 a8cdaedc482f	4d43b8c35a26	옮김	사람	block.entity.StructureBlockEntity#fillFromWorld
@@ -200,7 +203,7 @@ abc2395c39c2	bc0da97d2b5a	옮김	사람	entity.EntityTracker#sendMinecartSteps
 3c1d2423121e	f378377eb440	옮김	사람	entity.ItemUser#giveExtra
 42d0a382eb8c	9cb29b74908a	옮김	사람	entity.KillCredit#award
 b9417e5e2fd3	e15b3de865f9	옮김	사람	entity.LandingParticles
-b4d28dcc16f5	5df012fa215a	옮김	주석	entity.MobInventory#countItem
+b4d28dcc16f5	f8f194c2dce6	옮김	사람	entity.MobInventory#countItem
 4a50590abe71	723446cdb07e	옮김	사람	entity.Player#<init>
 2eba08c70d3f	29437455d495	옮김	사람	entity.Player#clientInput
 18c0397f8fad	c6e88c2154fd	옮김	사람	entity.Player#deregisterEnderPearl
@@ -265,6 +268,7 @@ dba8af81a563	095b4061f6c3	옮김	사람	entity.TeleportTransition
 36f8c615fb06	2e2e079d5052	옮김	사람	entity.ThrownEnderpearl#holdChunks
 c4e8ff242015	9c5f1d30ec47	옮김	사람	entity.ThrownEnderpearl#holdChunks
 1b162cac15af	089ab2fe9ad1	옮김	사람	entity.Vec3
+a870c5e824b2	78e48830f6d9	옮김	사람	entity.ai.behavior.TransportItemsBetweenContainers
 4f4df8a01c92	f2ff1511b3ef	옮김	이름	entity.ai.navigation.FlyNodeEvaluator#getPathType
 5a4f9ab8ae1e	7aa7ad9975ff	옮김	사람	entity.ai.navigation.NodeEvaluator
 5be3f3d8f15d	336eb9ded444	옮김	사람	entity.ai.navigation.PathFinder#findPath
@@ -722,6 +726,7 @@ e6c0cac56800	4637eb2df659	옮김	사람	world.Region,block.ChunkLevel
 fcd7cdf9d415	052e7dac6142	옮김	사람	world.Region,block.ChunkLevel
 56eaf78adf3a	c4bf49bd6739	옮김	사람	world.RegionLevel
 b8bbfeeb004f	4d820f9122b1	옮김	사람	world.RegionLevel
+cb092b14923f	3b27c8a451fe	옮김	사람	world.RegionLevel#countContainerOpeners
 40e7aaede491	33c72c961826	옮김	사람	world.RespawnFinder
 8656da1a26b5	9b54e5aa7f2a	옮김	사람	world.RespawnFinder
 76d56c9ba28d	6274f408b6d1	옮김	사람	world.RespawnFinder#find
@@ -1248,6 +1253,7 @@ cc7f397d3166	e53f60d3d864	해당없음	사람	1.13 이전 청크를 올릴 때�
 d4cc764b86ae	b4b6a94c4fce	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 d7e79982548a	76e615efb85f	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
 e27b2ea60f0b	46bcd74532a0	해당없음	사람	1.13 이전 청크를 올릴 때만 쓴다
+f26940457e1c	-	해당없음	사람	1.21.10 에서 사라져 정리함
 0801db19b92f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 099cb3b0142f	-	해당없음	사람	1.21.8 에서 사라져 정리함
 0b0af78ae638	-	해당없음	사람	1.21.8 에서 사라져 정리함
@@ -1508,6 +1514,9 @@ fcb46e1dddc8	034466b6eacd	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/
 fd4066cbcfbc	91f422eaa04b	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/ValueOutput). Furnace 는 NbtCompound 를 직접 읽고 쓴다
 fdd75f8dd7b5	86a987f70480	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/ValueOutput). Furnace 는 NbtCompound 를 직접 읽고 쓴다
 fe77d7ce31fa	adae4e565d62	해당없음	사람	NBT 읽기·쓰기 틀(ValueInput/ValueOutput). Furnace 는 NbtCompound 를 직접 읽고 쓴다
+2c18b4b8b4c1	e267c3c82874	해당없음	사람	ValueInput/ValueOutput 로 바뀐 인자 — Furnace 는 NBT 를 직접 읽고 쓴다
+36f33e183a04	2729be3f204c	해당없음	사람	ValueInput/ValueOutput 로 바뀐 인자 — Furnace 는 NBT 를 직접 읽고 쓴다
+efe020191c1e	4d89b9eb0a15	해당없음	사람	ValueInput/ValueOutput 로 바뀐 인자 — Furnace 는 NBT 를 직접 읽고 쓴다
 93ba3b9f3660	cfe330832f47	해당없음	사람	개발용 검사
 a476733a3c29	5e6fd631321d	해당없음	사람	개발용 검사
 5221949dd11a	14debd9d0841	해당없음	사람	게임 시험 전용 템플릿 목록
@@ -1609,6 +1618,11 @@ e69dc92bf8fe	5cbebbdd1fbc	해당없음	사람	시작할 때 진행률 글자만 
 a3b5456d9abc	0237847ac97d	해당없음	사람	자료를 읽을 때 경고만 남긴다
 b654d367dfdd	f1b9715a3038	해당없음	사람	자료를 읽을 때 경고만 남긴다
 d823af7a9cff	da2e7dbe1629	해당없음	사람	자료를 읽을 때 경고만 남긴다
+297b37c57e78	8ddd5c252bd9	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
+5adaa7049e60	8929394d0c74	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
+6453aa996528	65fab05aae45	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
+a138c21cf951	941f0785e584	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
+a8e6f54ba946	bf466001c4f1	해당없음	사람	자바 반복자 편의 — 서버 동작 없음(호환 표면은 compat 묶음)
 15b64f18b44f	cfa00640fd8d	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
 163d7499545c	398277973be0	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
 1d9049e5503e	e3158de0397f	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
@@ -1623,6 +1637,11 @@ dafeced4a347	d45099cae007	해당없음	사람	저장 틀. Furnace 는 저장소�
 ea138da30255	455e9eddff16	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
 f16a19421f05	019de86e5fbd	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
 f72dfb42be84	4af146be3002	해당없음	사람	저장 틀. Furnace 는 저장소마다 직접 읽고 쓴다
+0afe7fdd5c12	e5570f7a67e5	해당없음	사람	저장용 레코드 — Furnace 는 Slot 항목을 NBT 로 직접 읽고 쓴다
+38cc7784cd88	6b2fdf785e9e	해당없음	사람	저장용 레코드 — Furnace 는 Slot 항목을 NBT 로 직접 읽고 쓴다
+413f83650be2	4db68f60ce7a	해당없음	사람	저장용 레코드 — Furnace 는 Slot 항목을 NBT 로 직접 읽고 쓴다
+521f83aa0737	ba8072b099ea	해당없음	사람	저장용 레코드 — Furnace 는 Slot 항목을 NBT 로 직접 읽고 쓴다
+926d1f0effbf	5daee3e3b20d	해당없음	사람	저장용 레코드 — Furnace 는 Slot 항목을 NBT 로 직접 읽고 쓴다
 18927bf15fec	41cf48b6b916	해당없음	사람	저장할 청크 표시는 Furnace 가 자체로 한다
 1a9cc7842d60	6f7628f34ccc	해당없음	사람	저장할 청크 표시는 Furnace 가 자체로 한다
 34e85ef536b7	9ca58382c0a9	해당없음	사람	저장할 청크 표시는 Furnace 가 자체로 한다

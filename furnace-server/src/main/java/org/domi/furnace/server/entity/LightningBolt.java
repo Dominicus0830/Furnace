@@ -167,28 +167,18 @@ public class LightningBolt extends Entity {
 
     /** lightning: Paper 가 구리를 벗길 때마다 묻는 EntityChangeBlockEvent 의 주체(막은 칸은 그대로 — 난수·입자는 바닐라대로). */
     private static void clearCopperOnLightningStrike(ChunkLevel level, Pos pos, LightningBolt lightning) {
-        int s = level.getBlockState(pos);
-        Pos target;
-        int state;
-        if (B.behavior(s) instanceof LightningRodBlock rod) {
-            target = pos.relative(rod.attachedDirection(s));
-            state = level.getBlockState(target);
-        } else {
-            target = pos;
-            state = s;
-        }
-        if (WeatheringCopper.age(B.block(state)) >= 0) {
-            int first = WeatheringCopper.first(level.getBlockState(target));
-            if (B.entityChange(level, lightning, target, first)) level.setBlockAndUpdate(target, first);
-            int n = level.random().nextInt(3) + 3;
-            for (int i = 0; i < n; i++) {
-                int steps = level.random().nextInt(8) + 1;
-                Pos cur = target;
-                for (int k = 0; k < steps; k++) {
-                    Pos next = randomWalkCleaningCopper(level, cur, lightning);
-                    if (next == null) break;
-                    cur = next;
-                }
+        int state = level.getBlockState(pos);
+        if (WeatheringCopper.age(B.block(state)) < 0) return;
+        int first = WeatheringCopper.first(state);
+        if (B.entityChange(level, lightning, pos, first)) level.setBlockAndUpdate(pos, first);
+        int n = level.random().nextInt(3) + 3;
+        for (int i = 0; i < n; i++) {
+            int steps = level.random().nextInt(8) + 1;
+            Pos cur = pos;
+            for (int k = 0; k < steps; k++) {
+                Pos next = randomWalkCleaningCopper(level, cur, lightning);
+                if (next == null) break;
+                cur = next;
             }
         }
     }

@@ -69,23 +69,7 @@ public class ChiseledBookShelfBlock extends BaseEntityBlock {
     }
 
     /** getHitSlot: 앞면을 맞혔으면 그 칸 번호(0..5), 아니면 -1. */
-    static int getHitSlot(Hit hit, int state) {
-        int facing = Dir.byName(FACING.valueName(state));
-        if (hit.face() != facing) return -1;
-        Pos rel = hit.pos().relative(facing);
-        double x = hit.x() - rel.x(), y = hit.y() - rel.y(), z = hit.z() - rel.z();
-        float u, v = (float) y;
-        switch (facing) {
-            case Dir.NORTH -> u = (float) (1.0 - x);
-            case Dir.SOUTH -> u = (float) x;
-            case Dir.WEST -> u = (float) z;
-            case Dir.EAST -> u = (float) (1.0 - z);
-            default -> { return -1; }
-        }
-        int row = v >= 0.5F ? 0 : 1;
-        int col = u < 0.375F ? 0 : u < 0.6875F ? 1 : 2;
-        return col + row * 3;
-    }
+    static int getHitSlot(Hit hit, int state) { return SelectableSlot.hitSlot(hit, Dir.byName(FACING.valueName(state)), 2, 3); }
 
     @Override
     public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {

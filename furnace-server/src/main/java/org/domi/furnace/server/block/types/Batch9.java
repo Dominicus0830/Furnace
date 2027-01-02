@@ -7,6 +7,11 @@ final class Batch9 {
     static void register() {
         Reg.type("minecraft:chest", ChestBlock::new);
         Reg.type("minecraft:trapped_chest", TrappedChestBlock::new);
+        Reg.type("minecraft:copper_chest", CopperChestBlock::new);
+        Reg.type("minecraft:shelf", ShelfBlock::new);
+        Reg.type("minecraft:weathering_copper_chest", WeatheringCopperChestBlock::new);
+        Reg.type("minecraft:copper_golem_statue", CopperGolemStatueBlock::new);
+        Reg.type("minecraft:weathering_copper_golem_statue", WeatheringCopperGolemStatueBlock::new);
         Reg.type("minecraft:ender_chest", EnderChestBlock::new);
         Reg.type("minecraft:redstone_wire", RedStoneWireBlock::new);
         Reg.type("minecraft:campfire", CampfireBlock::new);

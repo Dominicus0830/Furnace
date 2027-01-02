@@ -97,7 +97,7 @@ class ChiseledBookShelfTest {
         var noSlot = new org.domi.furnace.server.net.io.nbt.NbtCompound();
         var back = new ChiseledBookShelfBlockEntity(POS, northState());
         back.load(noSlot);
-        assertEquals(0, back.lastInteractedSlot(), "없으면 getInt 기본 0");
+        assertEquals(-1, back.lastInteractedSlot(), "1.21.5 부터 없으면 -1");
         Lvl level = new Lvl();
         level.setBlock(POS, northState(), 3);
         var live = (ChiseledBookShelfBlockEntity) level.getBlockEntity(POS);
