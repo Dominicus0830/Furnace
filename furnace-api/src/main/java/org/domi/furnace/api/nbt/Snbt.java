@@ -295,9 +295,10 @@ public final class Snbt {
                 b.append('[');
                 for (int k = 0; k < l.size(); k++) {
                     if (k > 0) b.append(',');
-                    // 섞인 목록을 담느라 {"":값} 으로 감싼 원소는 벗겨 쓴다(바닐라 SNBT 는 빈 키를 읽지 않는다)
+                    // 섞인 목록을 담느라 {"":값} 으로 감싼 원소는 벗겨 쓴다(바닐라 SNBT 는 빈 키를 읽지 않는다).
+                    // 글 쓰기 전용 리스트(forPrinting, 원소 종류 END)는 담긴 그대로 찍는다
                     Object e = l.get(k);
-                    write(e instanceof NbtCompound w && w.keys().size() == 1 && w.keys().contains("") ? w.get("") : e, b);
+                    write(l.elementType() != NbtType.END && e instanceof NbtCompound w && w.keys().size() == 1 && w.keys().contains("") ? w.get("") : e, b);
                 }
                 b.append(']');
             }
