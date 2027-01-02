@@ -509,6 +509,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
             ItemEntity dropped = new ItemEntity(level, level.nextEntityId(), x(), y() + bbHeight(), z(), worn);
             dropped.setDefaultPickUpDelay();
             level.addFreshEntity(dropped);
+            var item = org.domi.furnace.server.ServerCore.lootStackOf(worn);
+            var ent = KillCredit.lootOf(this);
+            p.triggerAdvancement(a -> a.triggerItemEntity("minecraft:player_sheared_equipment", item, ent));
             return true;
         }
         return false;

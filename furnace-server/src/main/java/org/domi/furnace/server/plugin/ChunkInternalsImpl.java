@@ -6305,7 +6305,7 @@ final class ChunkInternalsImpl implements ChunkInternals {
                     yield adv -> adv.triggerTargetHit(projectile, a.value());
                 }
                 case "minecraft:player_generates_container_loot" -> adv -> adv.triggerContainerLoot(a.id());
-                case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player", "minecraft:player_interacted_with_entity" -> {
+                case "minecraft:thrown_item_picked_up_by_entity", "minecraft:thrown_item_picked_up_by_player", "minecraft:player_interacted_with_entity", "minecraft:player_sheared_equipment" -> {
                     LootStack s = stack(a.item());
                     LootEntity e = entity(a.entity());
                     yield adv -> adv.triggerItemEntity(t, s, e);
