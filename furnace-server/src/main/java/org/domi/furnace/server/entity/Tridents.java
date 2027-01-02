@@ -68,18 +68,19 @@ public final class Tridents {
         BlockBreaking.hurtWithoutBreaking(level, actor, hand, s, 1, org.domi.furnace.api.event.entity.ItemDamageCause.RANGED_WEAPON);
         ItemStack cur = actor.itemInHand(hand);
         if (spin == 0.0F) {
-            var t = new ThrownTrident(level, level.nextEntityId(), p, cur);
+            ItemStack one = cur.withCount(1);   // consumeAndReturn(1): 겹친 삼지창도 하나만 던진다
+            var t = new ThrownTrident(level, level.nextEntityId(), p, one);
             t.shootFromRotation(p.pitch(), p.yaw(), 0.0F, SHOOT_POWER, 1.0F, p.knownMovement(), p.onGround());
             if (p.hasInfiniteMaterials()) t.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
             var launch = level.gameEvents().playerLaunchProjectile(p, original, t);   // Paper PlayerLaunchProjectileEvent: 월드에 넣기 전
-            if (launch.cancelled() || !t.spawnInto(level, cur)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
+            if (launch.cancelled() || !t.spawnInto(level, one)) {   // 플러그인이 던지기를 취소: 내구도도 쓰지 않는다
                 actor.setItemInHand(hand, original);
                 org.domi.furnace.server.plugin.ClientResync.inventory(p);
                 return false;
             }
             level.playSound(null, t, sound, "players", 1.0F, 1.0F);
             if (!launch.consume()) actor.setItemInHand(hand, original);   // consumeItem 을 끄면 내구도도 쓰지 않고 손에 그대로
-            else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, ItemStack.EMPTY);
+            else if (!p.hasInfiniteMaterials()) actor.setItemInHand(hand, cur.count() > 1 ? cur.withCount(cur.count() - 1) : ItemStack.EMPTY);
             return true;   // 1.21.3: 던지면 사용 통계가 오르지 않는다
         }
         p.awardStat("minecraft:used:minecraft:trident", 1);

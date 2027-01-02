@@ -29,8 +29,11 @@ public interface DamagePreview {
     /** 머리 칸이 비어 있지 않은가. */
     boolean wearsHelmet();
 
-    /** 방패가 이 피해를 막는가(바닐라 isDamageSourceBlocked). */
+    /** 막는 아이템이 이 피해를 막는가. */
     boolean blocked();
+
+    /** amount 가운데 막는 아이템이 덜어 내는 양(바닐라 applyItemBlocking). */
+    default float blockedAmount(float amount) { return blocked() ? amount : 0.0F; }
 
     /** 바닐라 getDamageAfterArmorAbsorb: 방어력·강인함(관통 포함) 뒤 값. bypasses_armor 면 그대로. 내구도는 깎지 않는다. */
     float afterArmor(float amount);
@@ -62,7 +65,7 @@ public interface DamagePreview {
             }
             case FREEZING: return freezeExtra() ? -(f - f * 5.0) : -0.0;
             case HARD_HAT: return helmetType() && wearsHelmet() ? -(f - f * 0.75) : -0.0;
-            case BLOCKING: return -(blocked() ? f : 0.0);
+            case BLOCKING: return -(double) blockedAmount((float) f);
             case ARMOR: return -(f - (double) afterArmor((float) f));
             case RESISTANCE: {
                 if (!resistanceApplies()) return -0.0;
@@ -93,7 +96,7 @@ public interface DamagePreview {
 
     /**
      * 받은 피해 raw 의 처음 단계 값 9칸(Paper handleEntityDamage): 단계마다 식 값을 float 로 잘라 앞 단계 합에 float 로 더해 가며 다음 단계에 넘긴다.
-     * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다 — 몹이 방패로 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다).
+     * 붙지 않는 단계는 0(그래도 식은 계산해 다음 단계로 넘긴다 — 몹이 막으면 BLOCKING 은 빠지고 뒤 단계는 0 에서 계산된다).
      */
     default double[] initial(float raw) {
         double[] m = new double[COUNT];

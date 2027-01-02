@@ -51,6 +51,13 @@ public final class MobEffectInstance implements Comparable<MobEffectInstance> {
         return c;
     }
 
+    /** withScaledDuration: 끝이 있는 지속 시간에 배율(내림, 최소 1). */
+    public MobEffectInstance withScaledDuration(float scale) {
+        MobEffectInstance c = new MobEffectInstance(this);
+        if (!c.isInfiniteDuration() && c.duration != 0) c.duration = Math.max((int) Math.floor(c.duration * scale), 1);
+        return c;
+    }
+
     void setDetailsFrom(MobEffectInstance o) {
         duration = o.duration;
         amplifier = o.amplifier;
