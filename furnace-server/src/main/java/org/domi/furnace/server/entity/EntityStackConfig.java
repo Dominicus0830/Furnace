@@ -33,6 +33,8 @@ public final class EntityStackConfig {
     public static void apply(ChunkLevel level, ItemStack stack, BlockActor player, Entity entity) {
         if (stack == null || stack.isEmpty() || entity == null) return;
         applyName(stack, entity);
+        // Mannequin.applyImplicitComponents: profile 컴포넌트(entity_data 의 profile 이 있으면 뒤에 덮는다).
+        if (entity instanceof Mannequin m && ItemTools.component(stack, "minecraft:profile") instanceof Object profile) m.setProfile(profile);
         if (ItemTools.component(stack, ENTITY_DATA) instanceof NbtCompound data && !data.tags().isEmpty()) updateCustomEntityTag(player, entity, data);
     }
 

@@ -75,4 +75,13 @@ class MannequinTest {
         in.put("hidden_layers", strings("cape", "nose"));
         assertEquals(127, load(in).layers());
     }
+
+    @Test
+    void profileComponentOfSpawningItemIsApplied() {
+        Mannequin m = load(new NbtCompound());
+        ItemStack egg = org.domi.furnace.server.item.ItemTools.with(
+                new ItemStack(org.domi.furnace.server.item.ItemContext.id("minecraft:item", "minecraft:pig_spawn_egg"), 1), "minecraft:profile", "Steve");
+        EntityStackConfig.apply(new BlockPlacementTest.TestLevel(), egg, null, m);
+        assertEquals("Steve", m.profile().get("name"));
+    }
 }
