@@ -54,7 +54,7 @@ public class CampfireBlockEntity extends ContainerBlockEntity {
                     entry.recipe().cookingTime());
             cookingProgress[i] = 0;
             items[i] = stack.withCount(1);
-            if (entity == null || !entity.isCreative()) {
+            if (entity == null || !entity.instabuild()) {
                 if (entity != null) entity.setItemInHand(hand, stack.withCount(stack.count() - 1));
             }
             level.gameEvent("minecraft:block_change", pos, entity, level.getBlockState(pos));
