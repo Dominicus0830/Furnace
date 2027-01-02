@@ -60,7 +60,10 @@ public final class NmsVariants {
     }
 
     /** 바닐라 {@code new ClientAsset(id)}: 그림 위치는 {@code textures/<이름>.png}. */
-    private static ClientAsset asset(String path) { return new ClientAsset(ResourceLocation.parse(path)); }
+    private static ClientAsset asset(String path) {
+        ResourceLocation id = ResourceLocation.parse(path);   // 한 인자 생성자는 껍데기라 표준 생성자를 쓴다
+        return new ClientAsset(id, ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "textures/" + id.getPath() + ".png"));
+    }
 
     /**
      * 데이터 팩 레지스트리 하나를 만든 서버·항목 목록과 함께 둔다. 서버 시작 때 고정되므로 보통 서버마다 한 번이지만,
