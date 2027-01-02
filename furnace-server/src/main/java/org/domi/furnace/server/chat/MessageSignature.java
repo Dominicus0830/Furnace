@@ -28,6 +28,8 @@ public final class MessageSignature {
 
     public byte[] bytes() { return bytes; }
 
+    public int checksum() { return java.util.Arrays.hashCode(bytes); }
+
     /** 수신자 캐시에 있으면 id, 없으면 전체 서명(바닐라 MessageSignature.pack). */
     public Packed pack(MessageSignatureCache cache) {
         int id = cache.pack(this);
