@@ -280,7 +280,7 @@ class ItemSerializationTest {
     void componentsTheMetaDoesNotModelSurviveInUnhandled() throws Exception {
         // 염색 색은 가죽 방어구가 전용 키로 다루므로(MetaKind.LEATHER_ARMOR) 다루지 않는 종류(금속 투구 — ArmorMeta 는 장식(trim)만 맡고 염색 색은 다루지 않는다)로 시험한다
         var f = new org.domi.furnace.api.item.ItemStack("minecraft:diamond_helmet", 2)
-                .with(ItemComponents.DYED_COLOR, new DyedColor(0xAA3300, true))
+                .with(ItemComponents.DYED_COLOR, new DyedColor(0xAA3300))
                 .with(ItemComponents.MAP_COLOR, 77)
                 .withComponent("minecraft:custom_data", "{bar:\"x\",foo:1b}")
                 .withoutComponent("minecraft:enchantments");
@@ -301,7 +301,7 @@ class ItemSerializationTest {
         var bf = back.asFurnace();
         assertEquals("minecraft:diamond_helmet", bf.type());
         assertEquals(2, back.getAmount());
-        assertEquals(new DyedColor(0xAA3300, true), bf.get(ItemComponents.DYED_COLOR));
+        assertEquals(new DyedColor(0xAA3300), bf.get(ItemComponents.DYED_COLOR));
         assertEquals(77, bf.get(ItemComponents.MAP_COLOR));
         assertEquals(NbtCompound.parse("{foo:1b,bar:\"x\"}"), Snbt.parse(bf.components().get("minecraft:custom_data")));
         assertTrue(bf.removedComponents().contains("minecraft:enchantments"));

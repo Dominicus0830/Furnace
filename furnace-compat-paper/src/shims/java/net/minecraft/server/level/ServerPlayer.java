@@ -259,14 +259,14 @@ class ServerPlayer {
     }
 
     /**
-     * Paper {@code setRespawnPosition(dim, pos, angle, forced, sendMessage, cause)}: 알림 계산 → PlayerSpawnChangeEvent → PlayerSetSpawnEvent → 알림 → 값 쓰기를
-     * 서버 플레이어({@code PlayerVitals})가 같은 순서로 한다. 처리기가 취소하면 false. 필드(respawn*)는 서버 값을 비추므로 따로 쓰지 않는다.
+     * Paper {@code setRespawnPosition(config, sendMessage, cause)}: 알림 계산 → PlayerSpawnChangeEvent → PlayerSetSpawnEvent → 알림 → 값 쓰기를
+     * 서버 플레이어({@code PlayerVitals})가 같은 순서로 한다. 처리기가 취소하면 false. 필드(respawnConfig)는 서버 값을 비추므로 따로 쓰지 않는다.
      */
-    public boolean setRespawnPosition(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dimension, net.minecraft.core.BlockPos pos,
-                                      float angle, boolean forced, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
+    public boolean setRespawnPosition(net.minecraft.server.level.ServerPlayer.RespawnConfig config, boolean sendMessage, com.destroystokyo.paper.event.player.PlayerSetSpawnEvent.Cause cause) {
         org.domi.furnace.compat.nms.NmsEntityOwner.write(this, "ServerPlayer#setRespawnPosition");
-        return getBukkitEntity().furnaceHandle().setRespawnPosition(dimension.location().toString(),
-                pos == null ? null : new int[] {pos.getX(), pos.getY(), pos.getZ()}, angle, forced, sendMessage,
+        var to = config != null ? config : new net.minecraft.server.level.ServerPlayer.RespawnConfig(net.minecraft.world.level.Level.OVERWORLD, null, 0.0F, false);
+        return getBukkitEntity().furnaceHandle().setRespawnPosition(to.dimension().location().toString(),
+                to.pos() == null ? null : new int[] {to.pos().getX(), to.pos().getY(), to.pos().getZ()}, to.angle(), to.forced(), sendMessage,
                 org.domi.furnace.api.event.player.PlayerSetSpawnEvent.Cause.valueOf(cause.name()));
     }
 

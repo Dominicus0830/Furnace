@@ -86,6 +86,11 @@ ref net.minecraft.world.inventory.ContainerSynchronizer
   sendSlotChange
   sendCarriedChange
   sendDataChange
+  createSlot
+ref net.minecraft.world.inventory.RemoteSlot
+  force
+  receive
+  matches
 class net.minecraft.world.inventory.ContainerListener
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;)V
   slotChanged(Lnet/minecraft/world/inventory/AbstractContainerMenu;ILnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)V -> @hand pure
