@@ -2,6 +2,9 @@
 // TODO(인챈트): 돌진 피해 뒤 후처리 효과, 방패 막기 판정은 아직 없다.
 package org.domi.furnace.server.entity.ai.behavior;
 
+import org.domi.furnace.server.entity.Targetable;
+import org.domi.furnace.server.entity.Shields;
+import org.domi.furnace.server.entity.Player;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -72,7 +75,7 @@ public class RamTarget extends Behavior<Goat> {
             int j = slowEffect != null ? slowEffect.amplifier() + 1 : 0;
             float f = 0.25F * (i - j);
             float f1 = Math.clamp(goat.getSpeed() * RAM_SPEED_FORCE_FACTOR, 0.2F, 3.0F) + f;
-            target.knockback(f1 * getKnockbackForce.applyAsDouble(goat), ramDirection[0], ramDirection[2], goat, "ENTITY_ATTACK");
+            target.knockback((blocks(target, goat) ? 0.5F : 1.0F) * f1 * getKnockbackForce.applyAsDouble(goat), ramDirection[0], ramDirection[2], goat, "ENTITY_ATTACK");
             finishRam(level, goat);
             level.playSound(null, goat, getImpactSound.apply(goat), "neutral", 1.0F, 1.0F);
         } else if (hasRammedHornBreakingBlock(level, goat)) {
@@ -104,5 +107,12 @@ public class RamTarget extends Behavior<Goat> {
         goat.broadcastEntityEvent((byte) 59);
         goat.getBrain().setMemory(MemoryModuleType.RAM_COOLDOWN_TICKS, getTimeBetweenRams.apply(goat).sample(level.random()));
         goat.getBrain().eraseMemory(MemoryModuleType.RAM_TARGET);
+    }
+
+    /** isDamageSourceBlocked(mobAttack): 방패로 막고 있으면 들이받기 밀림이 절반이다. */
+    private static boolean blocks(Targetable target, Goat goat) {
+        var source = new Shields.Source("mob_attack", true, goat.x(), goat.z(), goat, true, false, null);
+        if (target instanceof Player p) return Shields.isDamageSourceBlocked(p.isBlocking(), p.yaw(), p.x(), p.z(), source);
+        return target instanceof LivingEntity le && Shields.isDamageSourceBlocked(le.isBlocking(), le.yHeadRot(), le.x(), le.z(), source);
     }
 }
