@@ -78,6 +78,7 @@ public final class MobEffect {
     /** 효과가 거는 속성 수정자(바닐라 MobEffect.addAttributeModifier): {속성 이름, 수정자 id, 단계당 양, 연산(0 더하기·1 기본 곱·2 총 곱)}. */
     public java.util.List<Object[]> attributeModifiers() {
         return switch (name) {
+            case "minecraft:invisibility" -> java.util.List.<Object[]>of(new Object[] {"waypoint_transmit_range", "minecraft:effect.waypoint_transmit_range_hide", -1.0F, 2});
             case "minecraft:speed" -> java.util.List.<Object[]>of(new Object[] {"movement_speed", "minecraft:effect.speed", 0.2F, 2});
             case "minecraft:slowness" -> java.util.List.<Object[]>of(new Object[] {"movement_speed", "minecraft:effect.slowness", -0.15F, 2});
             case "minecraft:haste" -> java.util.List.<Object[]>of(new Object[] {"attack_speed", "minecraft:effect.haste", 0.1F, 2});

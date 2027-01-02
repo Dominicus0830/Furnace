@@ -1972,6 +1972,9 @@ public abstract class ChunkLevel implements BlockLevel {
     @Override
     public boolean gameRule(String name) { return services().gameRule(name); }
 
+    /** 이 레벨의 위치 표시 막대(월드가 없는 시험 레벨은 null). */
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints() { return null; }
+
     /** MinecraftServer.isFlightAllowed(allow-flight). */
     public boolean flightAllowed() { return services().flightAllowed(); }
 
@@ -3859,6 +3862,10 @@ public abstract class ChunkLevel implements BlockLevel {
 
     /** 엔티티가 지워졌다(setRemoved) — 저장소에서 빼고 보는 사람에게 지운다. */
     public void entityRemoved(Entity e) {
+        if (e instanceof org.domi.furnace.server.entity.LivingEntity living && living.waypoints != null) {
+            living.waypoints.remove(living.uuid());
+            living.waypoints = null;
+        }
         indexEntity(e, false);   // region 사이를 넘어가는 중(저장소에서만 빠진 상태)에 지워져도 색인이 남지 않게 먼저
         if (entities.remove(e)) {
             for (var l : e.dynamicGameEventListeners()) l.remove(this);

@@ -108,6 +108,8 @@ final class GenericHand {
                     .f("container_id", VARINT).f("state_id", VARINT).f("slot_num", I16_INT).f("button_num", I8_INT)
                     .f("click_type", c.fieldNode(d, "clickType"))
                     .f("changed_slots", changedSlots()).f("carried_item", HASHED_STACK).build();
+            case "c:show_dialog", "s:custom_click_action", "c:test_instance_block_status", "c:waypoint", "s:test_instance_block_action",
+                    "s:set_test_block" -> GenericHandDialog.compile(c, d);
             default -> GenericComplex.compile(c, d);   // E5: 입자·청크·빛·명령 트리·레시피·발전 과제·태그·서명 채팅·상인 거래·번들 구분자
         };
     }

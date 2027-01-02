@@ -14,7 +14,7 @@ import org.domi.furnace.server.net.protocol.play.DamageEvent;
 import org.domi.furnace.server.net.protocol.play.SetEntityData;
 
 @org.domi.furnace.server.VanillaPort("net.minecraft.world.entity.LivingEntity")
-public abstract class LivingEntity extends Entity implements Targetable {
+public abstract class LivingEntity extends Entity implements Targetable, org.domi.furnace.server.world.waypoint.WaypointBearer {
 
     static final org.slf4j.Logger DEATH_LOG = org.slf4j.LoggerFactory.getLogger(LivingEntity.class);
 
@@ -254,7 +254,8 @@ public abstract class LivingEntity extends Entity implements Targetable {
                 .add(Attribute.STEP_HEIGHT, 0.6).add(Attribute.SCALE, 1.0).add(Attribute.GRAVITY, 0.08).add(Attribute.SAFE_FALL_DISTANCE, 3.0)
                 .add(Attribute.FALL_DAMAGE_MULTIPLIER, 1.0).add(Attribute.JUMP_STRENGTH, 0.42F).add(Attribute.OXYGEN_BONUS, 0.0)
                 .add(Attribute.BURNING_TIME, 1.0).add(Attribute.EXPLOSION_KNOCKBACK_RESISTANCE, 0.0)
-                .add(Attribute.WATER_MOVEMENT_EFFICIENCY, 0.0).add(Attribute.MOVEMENT_EFFICIENCY, 0.0).add(Attribute.ATTACK_KNOCKBACK, 0.0);
+                .add(Attribute.WATER_MOVEMENT_EFFICIENCY, 0.0).add(Attribute.MOVEMENT_EFFICIENCY, 0.0).add(Attribute.ATTACK_KNOCKBACK, 0.0)
+                .add(Attribute.CAMERA_DISTANCE, 4.0).add(Attribute.WAYPOINT_TRANSMIT_RANGE, 0.0);
     }
 
     public AttributeMap attributes() {
@@ -1961,7 +1962,18 @@ public abstract class LivingEntity extends Entity implements Targetable {
         fallFlyTicks = isFallFlyingFlag() ? fallFlyTicks + 1 : 0;
         refreshDirtyAttributes();
         if (isSleeping()) setXRot(0.0F);
+        var wp = level == null ? null : level.waypoints();
+        if (wp != null) org.domi.furnace.server.world.waypoint.WaypointReports.living(wp, this);
     }
+
+    /** 마지막으로 상태를 알린 위치 표시 관리자(월드마다). null 이면 아직. */
+    public org.domi.furnace.server.world.waypoint.Waypoints waypoints;
+    private volatile org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon = org.domi.furnace.server.world.waypoint.WaypointIcon.DEFAULT;
+
+    public org.domi.furnace.server.world.waypoint.WaypointIcon waypointIcon() { return waypointIcon; }
+
+    @Override
+    public void waypointIcon(org.domi.furnace.server.world.waypoint.WaypointIcon icon) { this.waypointIcon = icon; }
 
     /** LivingEntity.refreshDirtyAttributes → onAttributeUpdated: 최대 체력이 바뀌어 체력이 넘치면 깎는다. (흡수 상한은 흡수 미구현) */
     protected void refreshDirtyAttributes() {
@@ -2770,6 +2782,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
             tag.putIntArray("last_hurt_by_mob", uuidToInts(byMob));
             tag.putInt("ticks_since_last_hurt_by_mob", tickCount - lastHurtByMobTimestamp);
         }
+        waypointIcon.save(tag);
         getSleepingPos().ifPresent(p -> {
             tag.putIntArray("sleeping_pos", new int[]{p.x(), p.y(), p.z()});
         });
@@ -2779,6 +2792,7 @@ public abstract class LivingEntity extends Entity implements Targetable {
     protected void readAdditionalSaveData(NbtCompound tag) {
         // 바닐라: internalSetAbsorptionAmount(자르지 않고 그대로)
         absorptionAmount = tag.getFloat("AbsorptionAmount");
+        waypointIcon = org.domi.furnace.server.world.waypoint.WaypointIcon.load(tag);
         attributes().load(tag.tags().get("attributes") instanceof org.domi.furnace.server.net.io.nbt.NbtList l ? l : null);
         if (tag.tags().get("active_effects") instanceof org.domi.furnace.server.net.io.nbt.NbtList effects) {
             for (Object o : effects.items()) {

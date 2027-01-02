@@ -2581,6 +2581,7 @@ b4d817a2345b	436b51f0c128	옮김	사람	net.protocol.play.MoveMinecart
 ccc809ec7611	583daedd4c76	옮김	사람	net.protocol.play.MoveMinecart
 d8fc1495b490	693a3676ce53	옮김	사람	net.protocol.play.SetPlayerInventory
 292f744a1411	41cf48b6b916	옮김	사람	plugin.EntityStateImpl#fireImmuneTicks
+fbe5e7bcbff6	d53cdcbf204e	옮김	사람	plugin.PlayerHandle#showDialog
 037bfdd16f82	a5dc0f672c29	옮김	사람	recipe.StackedContents
 08e5fa15c559	cb0d89b46671	옮김	사람	recipe.StackedContents
 0adb784e6e80	a6194c3ef125	옮김	사람	recipe.StackedContents
@@ -2713,6 +2714,11 @@ e304e583eb12	37c87d13ba6d	옮김	이름	world.raid.Raids#createOrExtendRaid
 d1a414ccb9d7	fe926be3ed62	옮김	이름	world.raid.Raids#get
 904a0a090959	9ba49f7bc375	옮김	이름	world.raid.Raids#getOrCreateRaid
 2971e5106dbc	153e2e984332	옮김	이름	world.raid.Raids#tick
+194b1c6f40bb	881e45aacdc7	옮김	사람	world.waypoint.Waypoints
+29a7e6d96095	5e11ef7d48a3	옮김	사람	world.waypoint.Waypoints
+2def7cd88826	bdaf2cafdf25	옮김	사람	world.waypoint.Waypoints
+61bbbe489856	a87a5af7cc32	옮김	사람	world.waypoint.Waypoints
+68ed8ec56b53	5d4d7414fe7d	옮김	사람	world.waypoint.Waypoints
 144e81c8b371	3a615b159abf	표	사람	tables
 41201923c03f	840403bff0f9	표	사람	tables
 43947dd5dcdf	92e9902db77f	표	사람	tables
@@ -3079,20 +3085,14 @@ f606e957ef75	9a31ebb2a15c	해당없음	사람	클라이언트 화면에서만 �
 c4e1994b0bdd	f6f3a2de2842	해당없음	사람	클라이언트에서만 쓴다
 c64ec7e910ac	81e2fb2f00b3	해당없음	사람	클라이언트에서만 쓴다
 d27850298d59	63baf9f8f9e7	해당없음	사람	클라이언트에서만 쓴다
-194b1c6f40bb	881e45aacdc7	빠짐	사람	L-06 waypoint
-29a7e6d96095	5e11ef7d48a3	빠짐	사람	L-06 waypoint
-2def7cd88826	bdaf2cafdf25	빠짐	사람	L-06 waypoint
-61bbbe489856	a87a5af7cc32	빠짐	사람	L-06 waypoint
-68ed8ec56b53	5d4d7414fe7d	빠짐	사람	L-06 waypoint
 0d576e1c8b25	963a5f538e48	빠짐	사람	L-07 quad leash
 702ae031a849	3d5769e9fa56	빠짐	사람	L-07 quad leash
 93e07eab2035	41cf48b6b916	빠짐	사람	L-07 quad leash
 c86cd7e5aeaa	fe04f6e1f5a8	빠짐	사람	L-07 quad leash
 e94d3c5c4381	9a31ebb2a15c	빠짐	사람	L-07 quad leash
 8279d952aa09	a75b66516e86	빠짐	사람	L-08 tntExplodes gamerule
-6694b91940f1	471f897465f2	빠짐	사람	L-09 thrown egg chicken variant
+7e042fb581e5	d53cdcbf204e	빠짐	사람	L-09 시험 블록·시험 인스턴스 블록을 화면에서 고칠 수 없다
+be505b6815f5	d53cdcbf204e	빠짐	사람	L-09 시험 블록·시험 인스턴스 블록을 화면에서 고칠 수 없다
 5cb241cc2b21	af48213b9f7f	빠짐	사람	L-10 ender pearl owner in other dimension
-fbe5e7bcbff6	d53cdcbf204e	빠짐	사람	L-11 open dialog
-7e042fb581e5	d53cdcbf204e	빠짐	사람	L-12 test block screen
-be505b6815f5	d53cdcbf204e	빠짐	사람	L-12 test block screen
 42f6c43b0a77	64262aff8548	빠짐	사람	L-13 in-cloud check
+6694b91940f1	471f897465f2	빠짐	사람	L-14 thrown egg chicken variant

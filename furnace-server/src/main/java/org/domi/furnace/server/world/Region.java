@@ -2153,8 +2153,8 @@ public final class Region {
             p.sentPassengers = now;
             var pkt = org.domi.furnace.server.net.protocol.play.SetPassengers.of(p);
             p.send(pkt);
-            for (Player o : players.values()) if (o != p && o.tracked().containsKey(p.entityId())) o.send(pkt);
-            for (var r : was) if (r instanceof Player o && !now.contains(o)) o.resyncPosition();
+            // 방금 타거나 내린 플레이어는 Player.startRiding·stopRiding 이 이미 바로 보냈다
+            for (Player o : players.values()) if (o != p && was.contains(o) == now.contains(o) && o.tracked().containsKey(p.entityId())) o.send(pkt);
         }
     }
 
@@ -4137,6 +4137,7 @@ public final class Region {
         p.onClimbable = s.climbable() != null && !p.vitals().isFlying();   // Player.onClimbable: 나는 동안은 아니다
         if (level != null && s.chunkLoaded()) level.raids().tickOmens(p);   // 나쁜 징조·습격 징조(효과 틱 직전)
         if (s.chunkLoaded()) org.domi.furnace.server.entity.PlayerFire.tick(p, level);   // Entity.baseTick 의 불: 20틱마다 1 피해
+        if (!p.vitals().removedAfterDeath()) org.domi.furnace.server.world.waypoint.WaypointReports.player(world.waypoints(), p);
         vitalsStep(p, s, PlayerVitals.TickParts.FULL);
         p.wardenSpawnTracker().tick();   // ServerPlayer.tick
         awardTimeStats(p);

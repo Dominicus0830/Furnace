@@ -91,7 +91,7 @@ public final class VehicleMoves {
         if (oldBox.equals(newBox)) return false;
         if (!chunksLoaded(v, newBox) && chunksLoaded(v, oldBox)) return true;
         AABB old = oldBox.deflate(1.0E-5F);
-        for (var shape : v.level().collisions(v, newBox.deflate(1.0E-5F))) {
+        for (var shape : v.level().collisions(v, oldBox.minY(), newBox.deflate(1.0E-5F))) {
             if (!shape.overlaps(old, 0.0, 0.0, 0.0)) return true;
         }
         return false;

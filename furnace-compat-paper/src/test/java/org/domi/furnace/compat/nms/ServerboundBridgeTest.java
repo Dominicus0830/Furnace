@@ -210,7 +210,8 @@ class ServerboundBridgeTest {
                 String r = ServerboundBridge.refusal(t);
                 if (r != null) why.put(t.name().substring("minecraft:".length()), r);
             }
-            assertEquals(Set.of("custom_payload"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
+            // custom_click_action·test_instance_block_action(1.21.8)은 손 코덱이라 아직 shim 에서 못 만든다
+            assertEquals(Set.of("custom_click_action", "custom_payload", "test_instance_block_action"), why.keySet(), "받은 패킷 중 shim 으로 못 오가는 종류: " + why);
             assertTrue(ServerboundBridge.refusal(PacketTypes.Serverbound.CUSTOM_PAYLOAD).contains("registerIncomingPluginChannel"));
             // play 연결 밖·clientbound shim 은 받을 수 없다고 밝힌다
             var e = assertThrows(UnsupportedNmsCall.class, () -> ServerboundBridge.toFurnace(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(1f, 2, 3f)));
