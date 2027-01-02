@@ -56,7 +56,10 @@ ref net.minecraft.world.item.crafting.CampfireCookingRecipe
   <init>
 ref net.minecraft.world.item.crafting.StonecutterRecipe
   <init>
+ref net.minecraft.world.item.crafting.TransmuteResult
+  <init>(Lnet/minecraft/core/Holder;ILnet/minecraft/core/component/DataComponentPatch;)V
 ref net.minecraft.world.item.crafting.SmithingTransformRecipe
-  <init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lnet/minecraft/world/item/ItemStack;Z)V
+  <init>(Ljava/util/Optional;Lnet/minecraft/world/item/crafting/Ingredient;Ljava/util/Optional;Lnet/minecraft/world/item/crafting/TransmuteResult;Z)V
+ref net.minecraft.world.item.equipment.trim.TrimPattern
 ref net.minecraft.world.item.crafting.SmithingTrimRecipe
-  <init>(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Z)V
+  <init>(Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/world/item/crafting/Ingredient;Lnet/minecraft/core/Holder;Z)V

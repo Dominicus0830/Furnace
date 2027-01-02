@@ -127,7 +127,7 @@ class BukkitEntityProjectileMembersTest {
     void fireballsBulletsPotionsLightning() {
         Fireball fireball = spawn(EntityType.FIREBALL);
         ShulkerBullet bullet = spawn(EntityType.SHULKER_BULLET);
-        ThrownPotion potion = spawn(EntityType.POTION);
+        ThrownPotion potion = spawn(EntityType.SPLASH_POTION);
         Snowball snowball = spawn(EntityType.SNOWBALL);
         LightningStrike bolt = spawn(EntityType.LIGHTNING_BOLT);
         try {

@@ -1,7 +1,5 @@
 package org.domi.furnace.compat.nms;
 
-import com.mojang.serialization.Dynamic;
-import com.mojang.serialization.DynamicOps;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.Map;
 import java.util.UUID;
@@ -30,7 +28,9 @@ public final class NmsLinkedGossipContainer extends GossipContainer {
 
     /** 필드 읽기: 주민마다 같은 보기(Paper 도 주민마다 하나다). */
     public static GossipContainer of(Villager self) {
-        return self.furnacePaperValue("view:gossips", () -> new NmsLinkedGossipContainer(self));   // 전역 약한 맵에 두면 보기가 주민을 붙들어 영영 안 지워진다
+        NmsLinkedGossipContainer v = self.furnacePaperValue("view:gossips", () -> new NmsLinkedGossipContainer(self));   // 전역 약한 맵에 두면 보기가 주민을 붙들어 영영 안 지워진다
+        v.refresh();   // 저장 코덱(CODEC)은 공개 메서드를 거치지 않고 사본 칸을 바로 읽는다
+        return v;
     }
 
     private Object edit(String op, UUID target, int type, int value) {
@@ -105,16 +105,20 @@ public final class NmsLinkedGossipContainer extends GossipContainer {
     }
 
     @Override
-    public <T> T store(DynamicOps<T> ops) {
+    public void clear() {
+        for (UUID target : java.util.List.copyOf(getGossipEntries().keySet())) for (int i = 0; i < TYPES.length; i++) edit("removeType", target, i, 0);
         refresh();
-        return super.store(ops);
     }
 
     @Override
-    public void update(Dynamic<?> dynamic) {
-        GossipContainer parsed = new GossipContainer();
-        parsed.update(dynamic);
-        parsed.getGossipEntries().forEach((target, byType) -> byType.object2IntEntrySet().forEach(e -> edit("put", target, e.getKey().ordinal(), e.getIntValue())));
+    public void putAll(GossipContainer other) {
+        other.getGossipEntries().forEach((target, byType) -> byType.object2IntEntrySet().forEach(e -> edit("put", target, e.getKey().ordinal(), e.getIntValue())));
         refresh();
+    }
+
+    @Override
+    public GossipContainer copy() {
+        refresh();
+        return super.copy();
     }
 }

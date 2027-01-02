@@ -3,12 +3,10 @@
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
-import java.util.EnumSet;
 import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.MapMeta;
 import org.bukkit.map.MapView;
 import org.domi.furnace.api.item.ItemStack;
@@ -23,7 +21,7 @@ class CraftMetaMap extends CraftMetaItem implements MapMeta {
     static final String POST_PROCESSING = "minecraft:map_post_processing";
     static final String MAP_COLOR = "minecraft:map_color";
 
-    CraftMetaMap(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaMap(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.MAP; }

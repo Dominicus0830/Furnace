@@ -141,6 +141,6 @@ public final class NmsLinkedOffers {
     }
 
     private static ItemCost cost(ItemStack s) {
-        return new ItemCost(s.getItemHolder(), s.getCount(), DataComponentPredicate.allOf(s.getComponents()), s);
+        return new ItemCost(s.getItemHolder(), s.getCount(), DataComponentExactPredicate.allOf(s.getComponents()), s);
     }
 }

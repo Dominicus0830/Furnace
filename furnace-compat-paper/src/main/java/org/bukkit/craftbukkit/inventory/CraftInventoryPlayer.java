@@ -58,7 +58,7 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
     private volatile int pendingHeld = -1;
 
     private int held() {
-        if (outside != null) return outside.selected;
+        if (outside != null) return outside.getSelectedSlot();
         int p = pendingHeld;
         return p >= 0 ? p : ((org.domi.furnace.api.entity.Player) player.furnaceHandle()).heldSlot();
     }
@@ -165,7 +165,7 @@ public class CraftInventoryPlayer extends CraftInventory implements PlayerInvent
     public void setHeldItemSlot(int slot) {
         if (slot < 0 || slot > 8) throw new IllegalArgumentException("Slot is not between 0 and 8 inclusive");
         if (outside != null) {
-            outside.selected = slot;
+            outside.setSelectedSlot(slot);
             return;
         }
         var f = ((org.domi.furnace.api.entity.Player) player.furnaceHandle()).setHeldSlot(slot);

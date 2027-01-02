@@ -3,14 +3,12 @@
 package org.bukkit.craftbukkit.inventory;
 
 import com.google.common.base.Preconditions;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Material;
 import org.bukkit.block.BlockState;
 import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.block.CraftBlockEntityState;
-import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.meta.BlockStateMeta;
 import org.domi.furnace.api.item.ItemStack;
 import org.domi.furnace.api.nbt.NbtCompound;
@@ -30,7 +28,7 @@ public class CraftMetaBlockState extends CraftMetaItem implements BlockStateMeta
     static final String SHERDS = "minecraft:pot_decorations";
     private static final List<String> COMPONENTS = List.of(DATA, CONTAINER, LOCK, LOOT, BEES, SHERDS);
 
-    CraftMetaBlockState(ItemStack work, EnumSet<ItemFlag> flags, ItemPdc pdc) { super(work, flags, pdc); }
+    CraftMetaBlockState(ItemStack work, ItemPdc pdc) { super(work, pdc); }
 
     @Override
     MetaKind kind() { return MetaKind.BLOCK_STATE; }

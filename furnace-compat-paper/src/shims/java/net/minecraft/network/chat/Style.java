@@ -47,7 +47,7 @@ class Style {
                 .decoration(TextDecoration.BOLD, state(bold)).decoration(TextDecoration.ITALIC, state(italic))
                 .decoration(TextDecoration.UNDERLINED, state(underlined)).decoration(TextDecoration.STRIKETHROUGH, state(strikethrough))
                 .decoration(TextDecoration.OBFUSCATED, state(obfuscated))
-                .clickEvent(clickEvent == null ? null : clickEvent.furnace()).hoverEvent(hoverEvent == null ? null : hoverEvent.furnace())
+                .clickEvent(NmsTextEvents.furnace(clickEvent)).hoverEvent(NmsTextEvents.furnace(hoverEvent))
                 .insertion(insertion).font(font == null ? null : font.toString()).shadowColor(shadowColor));
     }
 
@@ -106,13 +106,13 @@ class Style {
 
     public Style withObfuscated(Boolean v) { return flag(TextDecoration.OBFUSCATED, v); }
 
-    public ClickEvent getClickEvent() { return ClickEvent.fromFurnace(s.clickEvent()); }
+    public ClickEvent getClickEvent() { return NmsTextEvents.click(s.clickEvent()); }
 
-    public HoverEvent getHoverEvent() { return HoverEvent.fromFurnace(s.hoverEvent()); }
+    public HoverEvent getHoverEvent() { return NmsTextEvents.hover(s.hoverEvent()); }
 
-    public Style withClickEvent(ClickEvent e) { return with(s.clickEvent(e == null ? null : e.furnace())); }
+    public Style withClickEvent(ClickEvent e) { return with(s.clickEvent(NmsTextEvents.furnace(e))); }
 
-    public Style withHoverEvent(HoverEvent e) { return with(s.hoverEvent(e == null ? null : e.furnace())); }
+    public Style withHoverEvent(HoverEvent e) { return with(s.hoverEvent(NmsTextEvents.furnace(e))); }
 
     public Style withInsertion(String v) { return with(s.insertion(v)); }
 

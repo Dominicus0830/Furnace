@@ -54,7 +54,7 @@ public final class NmsPlayerRestore {
         var to = self.getInventory();
         var from = old.getInventory();
         for (int i = 0; i < to.getContainerSize(); i++) to.setItem(i, from.getItem(i));
-        to.selected = from.selected;
+        to.setSelectedSlot(from.getSelectedSlot());
         to.furnaceSync();
     }
 

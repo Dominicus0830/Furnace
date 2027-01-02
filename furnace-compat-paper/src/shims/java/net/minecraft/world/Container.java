@@ -38,4 +38,28 @@ interface Container {
         for (int i = 0; i < getContainerSize(); i++) if (test.test(getItem(i))) return true;
         return false;
     }
+
+    /** 바닐라 iterator: 칸 순서대로 — 만들 때의 칸 수만큼만 돈다. */
+    default java.util.Iterator<ItemStack> iterator() { return new ContainerIterator(this); }
+
+    /** 바닐라 Container.ContainerIterator. */
+    public static class ContainerIterator implements java.util.Iterator<ItemStack> {
+        private final Container container;
+        private int index;
+        private final int size;
+
+        public ContainerIterator(Container container) {
+            this.container = container;
+            this.size = container.getContainerSize();
+        }
+
+        @Override
+        public boolean hasNext() { return index < size; }
+
+        @Override
+        public ItemStack next() {
+            if (!hasNext()) throw new java.util.NoSuchElementException();
+            return container.getItem(index++);
+        }
+    }
 }

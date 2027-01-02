@@ -19,7 +19,7 @@ public record ServerBuildInfoImpl(
     private static final String BUILD_DEV = "DEV";
 
     public ServerBuildInfoImpl() {
-        this(BRAND_PAPER_ID, "Furnace", net.minecraft.SharedConstants.getCurrentVersion().getId(), net.minecraft.SharedConstants.getCurrentVersion().getName(),
+        this(BRAND_PAPER_ID, "Furnace", net.minecraft.SharedConstants.getCurrentVersion().id(), net.minecraft.SharedConstants.getCurrentVersion().name(),
                 org.domi.furnace.api.BuildVersion.current().map(v -> OptionalInt.of(v.number())).orElse(OptionalInt.empty()),
                 BOOT_TIME, Optional.empty(), org.domi.furnace.api.BuildVersion.gitCommit().filter(c -> !c.isEmpty()));
     }

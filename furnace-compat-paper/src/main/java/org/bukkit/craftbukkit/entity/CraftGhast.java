@@ -4,7 +4,7 @@ import org.domi.furnace.api.entity.MobState;
 import org.domi.furnace.compat.paper.EntityStates;
 
 /** GHAST 의 감싸개(Paper CraftGhast 이름·상위). */
-public class CraftGhast extends org.bukkit.craftbukkit.entity.CraftFlying implements org.bukkit.entity.Ghast, org.bukkit.craftbukkit.entity.CraftEnemy {
+public class CraftGhast extends org.bukkit.craftbukkit.entity.CraftMob implements org.bukkit.entity.Ghast, org.bukkit.craftbukkit.entity.CraftEnemy {
 
     public CraftGhast(org.domi.furnace.api.entity.Mob handle) { super(handle); }
 

@@ -35,6 +35,7 @@ ref net.minecraft.world.entity.ai.navigation.PathNavigation
   stop
   isStableDestination
   setCanFloat
+  setCanOpenDoors
   canFloat
   shouldRecomputePath
   getMaxDistanceToWaypoint
@@ -51,7 +52,6 @@ ref net.minecraft.world.entity.ai.navigation.GroundPathNavigation
   <init>
   createPath(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   createPath(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
-  setCanOpenDoors
   setAvoidSun
   setCanWalkOverFences
 ref net.minecraft.world.entity.ai.navigation.WallClimberNavigation
@@ -64,7 +64,6 @@ ref net.minecraft.world.entity.ai.navigation.FlyingPathNavigation
   <init>
   createPath(Lnet/minecraft/world/entity/Entity;I)Lnet/minecraft/world/level/pathfinder/Path;
   tick()V
-  setCanOpenDoors
   isStableDestination
 ref net.minecraft.world.entity.ai.navigation.WaterBoundPathNavigation
   allowBreaching:Z => bound port write

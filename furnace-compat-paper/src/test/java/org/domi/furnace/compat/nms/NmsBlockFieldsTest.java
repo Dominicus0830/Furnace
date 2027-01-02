@@ -174,7 +174,7 @@ class NmsBlockFieldsTest {
     @org.junit.jupiter.api.Test
     void definitionParameterFields() {
         assertEquals(7f, NmsBlockFields.amethystHeight(b("amethyst_cluster")));
-        assertEquals(3f, NmsBlockFields.amethystAabbOffset(b("amethyst_cluster")));
+        assertEquals(10f, NmsBlockFields.amethystWidth(b("amethyst_cluster")));
         assertEquals(new net.minecraft.util.ColorRGBA(0x00DBD3A0), NmsBlockFields.dustColor(b("sand")));
         assertSame(b("candle"), NmsBlockFields.candleBlock(b("candle_cake")));
     }

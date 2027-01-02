@@ -164,14 +164,18 @@ final class EntityDataBridge {
      */
     private static org.domi.furnace.api.entity.data.VillagerData villagerData(net.minecraft.world.entity.npc.VillagerData d) {
         return new org.domi.furnace.api.entity.data.VillagerData(
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey(d.getType()).toString(),
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(d.getProfession()).toString(), d.getLevel());
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getKey(d.type().value()).toString(),
+                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getKey(d.profession().value()).toString(), d.level());
     }
 
     private static net.minecraft.world.entity.npc.VillagerData villagerData(org.domi.furnace.api.entity.data.VillagerData d) {
         return new net.minecraft.world.entity.npc.VillagerData(
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE.getValue(net.minecraft.resources.ResourceLocation.parse(d.type())),
-                net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION.getValue(net.minecraft.resources.ResourceLocation.parse(d.profession())), d.level());
+                holder(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_TYPE, d.type()), holder(net.minecraft.core.registries.BuiltInRegistries.VILLAGER_PROFESSION, d.profession()), d.level());
+    }
+
+    /** 기본값이 있는 내장 레지스트리의 이름 → 등록 손잡이(없는 이름은 기본값). */
+    private static <T> net.minecraft.core.Holder<T> holder(net.minecraft.core.DefaultedRegistry<T> registry, String name) {
+        return registry.wrapAsHolder(registry.getValue(net.minecraft.resources.ResourceLocation.parse(name)));
     }
 
     @SuppressWarnings("unchecked")

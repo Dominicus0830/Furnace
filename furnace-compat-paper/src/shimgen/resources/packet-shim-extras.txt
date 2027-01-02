@@ -73,20 +73,6 @@ public static void extractChunkData(net.minecraft.network.FriendlyByteBuf buf, n
     for (net.minecraft.world.level.chunk.LevelChunkSection s : chunk.getSections()) s.getBiomes().write(buf);
 }
 
-@@ net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket
-public ClientboundContainerSetContentPacket(int containerId, int stateId, net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> items,
-        net.minecraft.world.item.ItemStack carriedItem) {
-    this(containerId, stateId, copyItems(items), carriedItem.copy());
-}
-
-// 바닐라: 크기 고정(값 교체 가능) NonNullList 에 각 스택의 복사본을 담는다(List 로 돌려줘 모든 필드 생성자를 부른다)
-private static java.util.List<net.minecraft.world.item.ItemStack> copyItems(java.util.List<net.minecraft.world.item.ItemStack> items) {
-    net.minecraft.core.NonNullList<net.minecraft.world.item.ItemStack> copy =
-            net.minecraft.core.NonNullList.withSize(items.size(), net.minecraft.world.item.ItemStack.EMPTY);
-    for (int i = 0; i < items.size(); i++) copy.set(i, items.get(i).copy());
-    return copy;
-}
-
 @@ net.minecraft.network.protocol.game.ClientboundEntityEventPacket
 public ClientboundEntityEventPacket(net.minecraft.world.entity.Entity entity, byte eventId) { this(entity.getId(), eventId); }
 
@@ -144,8 +130,8 @@ public ClientboundMapItemDataPacket(net.minecraft.world.level.saveddata.maps.Map
 public short getXa() { return xa; }
 public short getYa() { return ya; }
 public short getZa() { return za; }
-public float getyRot() { return net.minecraft.util.Mth.unpackDegrees(yRot); }
-public float getxRot() { return net.minecraft.util.Mth.unpackDegrees(xRot); }
+public float getYRot() { return net.minecraft.util.Mth.unpackDegrees(yRot); }
+public float getXRot() { return net.minecraft.util.Mth.unpackDegrees(xRot); }
 public boolean isOnGround() { return onGround; }
 public boolean hasRotation() { return hasRot; }
 public boolean hasPosition() { return hasPos; }
@@ -231,22 +217,7 @@ public static ClientboundSetPlayerTeamPacket createMultiplePlayerPacket(net.mine
 @@ net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket$Parameters
 public Parameters(net.minecraft.world.scores.PlayerTeam team) {
     this(team.getDisplayName(), team.getPlayerPrefix(), team.getPlayerSuffix(),
-            ruleName(team.getNameTagVisibility()), ruleName(team.getCollisionRule()), team.getColor(), team.packOptions());
-}
-
-/** 바닐라 Team.Visibility·CollisionRule 의 name 필드 값(상수 이름의 camelCase — HIDE_FOR_OTHER_TEAMS 는 hideForOtherTeams). */
-private static java.lang.String ruleName(java.lang.Enum<?> rule) {
-    var out = new java.lang.StringBuilder();
-    boolean upper = false;
-    for (char c : rule.name().toCharArray()) {
-        if (c == '_') {
-            upper = true;
-            continue;
-        }
-        out.append(upper ? c : java.lang.Character.toLowerCase(c));
-        upper = false;
-    }
-    return out.toString();
+            team.getNameTagVisibility(), team.getCollisionRule(), team.getColor(), team.packOptions());
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundSoundEntityPacket
@@ -268,8 +239,8 @@ public double getZ() { return z / 8.0F; }
 @@ net.minecraft.network.protocol.game.ClientboundUpdateAdvancementsPacket
 public ClientboundUpdateAdvancementsPacket(boolean reset, java.util.Collection<net.minecraft.advancements.AdvancementHolder> added,
         java.util.Set<net.minecraft.resources.ResourceLocation> removed,
-        java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> progress) {
-    this(reset, java.util.List.copyOf(added), java.util.Set.copyOf(removed), java.util.Map.copyOf(progress));
+        java.util.Map<net.minecraft.resources.ResourceLocation, net.minecraft.advancements.AdvancementProgress> progress, boolean showAdvancements) {
+    this(reset, java.util.List.copyOf(added), java.util.Set.copyOf(removed), java.util.Map.copyOf(progress), showAdvancements);
 }
 
 @@ net.minecraft.network.protocol.game.ClientboundUpdateMobEffectPacket
@@ -290,9 +261,13 @@ public boolean hasPosition() { return hasPos; }
 public boolean hasRotation() { return hasRot; }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Pos
+public Pos(net.minecraft.world.phys.Vec3 pos, boolean onGround, boolean horizontalCollision) { super(pos.x, pos.y, pos.z, 0.0F, 0.0F, onGround, horizontalCollision, true, false); }
+
 public Pos(double x, double y, double z, boolean onGround, boolean horizontalCollision) { super(x, y, z, 0.0F, 0.0F, onGround, horizontalCollision, true, false); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$PosRot
+public PosRot(net.minecraft.world.phys.Vec3 pos, float yRot, float xRot, boolean onGround, boolean horizontalCollision) { super(pos.x, pos.y, pos.z, yRot, xRot, onGround, horizontalCollision, true, true); }
+
 public PosRot(double x, double y, double z, float yRot, float xRot, boolean onGround, boolean horizontalCollision) { super(x, y, z, yRot, xRot, onGround, horizontalCollision, true, true); }
 
 @@ net.minecraft.network.protocol.game.ServerboundMovePlayerPacket$Rot

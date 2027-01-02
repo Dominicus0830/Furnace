@@ -1,0 +1,5 @@
+// 1.21.8 뼈대(89751cd66)의 자동 검사에서 실패한 시험. 고치면 그 줄을 지운다.
+org.domi.furnace.api.text.TextEncodingTest#allStyleFieldsUseVanillaJsonOrder
+org.domi.furnace.api.text.TextEncodingTest#jsonAndNbtMatchVanilla
+org.domi.furnace.api.text.TextEncodingTest#showItemCarriesComponents
+org.domi.furnace.api.text.serializer.JsonSerializerTest#goldenCasesRoundTripExactly

@@ -3,7 +3,7 @@
 // 내용을 바꾸려면 AsyncChatEvent 를 쓰고, 이 패킷은 관찰과 취소에만 쓴다.
 //
 // signature 는 256바이트이며, 서명하지 않았으면 null 이다.
-// lastSeenOffset 과 lastSeenAcknowledged(20비트)는 클라이언트가 확인한 메시지 목록이다. 그대로 둔다.
+// lastSeenOffset 과 lastSeenAcknowledged(20비트)는 클라이언트가 확인한 메시지 목록이고 lastSeenChecksum 은 그 검사값(0 이면 검사하지 않음)이다. 그대로 둔다.
 package org.domi.furnace.api.packet.serverbound;
 
 import java.time.Instant;
@@ -12,7 +12,8 @@ import org.domi.furnace.api.packet.PacketType;
 import org.domi.furnace.api.packet.PacketTypes;
 import org.domi.furnace.api.packet.ServerboundPacket;
 
-public record ServerboundChatPacket(String message, Instant timestamp, long salt, byte[] signature, int lastSeenOffset, int lastSeenAcknowledged)
+public record ServerboundChatPacket(String message, Instant timestamp, long salt, byte[] signature, int lastSeenOffset, int lastSeenAcknowledged,
+                                    byte lastSeenChecksum)
         implements ServerboundPacket {
 
     public ServerboundChatPacket {
@@ -22,6 +23,11 @@ public record ServerboundChatPacket(String message, Instant timestamp, long salt
             if (signature.length != 256) throw new IllegalArgumentException("the signature must be 256 bytes: " + signature.length);
             signature = signature.clone();
         }
+    }
+
+    /** 검사값 없이(0 = 검사하지 않음). */
+    public ServerboundChatPacket(String message, Instant timestamp, long salt, byte[] signature, int lastSeenOffset, int lastSeenAcknowledged) {
+        this(message, timestamp, salt, signature, lastSeenOffset, lastSeenAcknowledged, (byte) 0);
     }
 
     @Override

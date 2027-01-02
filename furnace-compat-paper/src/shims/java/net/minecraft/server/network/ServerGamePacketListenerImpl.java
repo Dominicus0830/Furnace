@@ -306,4 +306,8 @@ class ServerGamePacketListenerImpl {
     private void detectRateSpam(String message) { org.domi.furnace.compat.nms.NmsChatSigning.detectSpam(this, message); }
 
     private void resetPlayerChatState(net.minecraft.network.chat.RemoteChatSession session) { org.domi.furnace.compat.nms.NmsChatSigning.reset(this, session); }
+
+    /** 바닐라 {@code GameProtocols.Context}: 창조 모드 칸 쓰기 패킷을 읽어도 되는가. */
+    @Override
+    public boolean hasInfiniteMaterials() { return player.getAbilities().instabuild; }
 }
