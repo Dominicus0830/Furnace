@@ -50,10 +50,12 @@ public class FlyingPathNavigation extends PathNavigation {
         }
     }
 
-    public void setCanOpenDoors(boolean v) { nodeEvaluator.setCanOpenDoors(v); }
 
     public boolean canOpenDoors() { return nodeEvaluator.canOpenDoors(); }
 
     @Override
     public boolean isStableDestination(Pos pos) { return org.domi.furnace.server.block.B.entityCanStandOn(level.getBlockState(pos), level, pos, mob); }   // entityCanStandOn(mob 문맥)
+
+    @Override
+    public boolean canNavigateGround() { return false; }
 }

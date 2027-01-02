@@ -867,6 +867,7 @@ public final class Villager extends AgeableMob implements AbstractVillager, Merc
         }
         villagerXp = tag.getIntOr0("Xp");
         foodLevel = tag.tags().get("FoodLevel") instanceof Number n ? n.intValue() : 0;
+        gossips.clear();
         if (tag.tags().get("Gossips") instanceof NbtList gl) gossips.update(gl);
         lastRestockGameTime = tag.tags().get("LastRestock") instanceof Number n ? n.longValue() : 0L;
         lastGossipDecayTime = tag.tags().get("LastGossipDecay") instanceof Number n ? n.longValue() : 0L;

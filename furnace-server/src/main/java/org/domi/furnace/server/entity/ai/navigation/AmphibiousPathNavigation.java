@@ -34,4 +34,7 @@ public class AmphibiousPathNavigation extends PathNavigation {
 
     @Override
     public void setCanFloat(boolean v) { }
+
+    @Override
+    public boolean canNavigateGround() { return true; }
 }
