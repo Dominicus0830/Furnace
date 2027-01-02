@@ -285,6 +285,9 @@ public class Wolf extends TamableAnimal implements NeutralMob, ImplicitComponent
     }
 
     @Override
+    protected boolean canShearEquipment(Player p) { return isOwnedBy(p); }
+
+    @Override
     public boolean interact(Player p, int hand, ItemStack held, org.domi.furnace.server.world.Region region) {
         String name = held.isEmpty() ? "" : ItemTools.itemName(held);
         if (isTame()) {
@@ -300,15 +303,6 @@ public class Wolf extends TamableAnimal implements NeutralMob, ImplicitComponent
                 if (name.equals("minecraft:wolf_armor") && isOwnedBy(p) && getItemBySlot(EquipmentSlot.BODY).isEmpty() && !isBaby()) {
                     setBodyArmorItem(held.withCount(1));
                     usePlayerItem(p, hand, held);   // consume(1): 크리에이티브는 줄지 않는다
-                    return true;
-                }
-                if (name.equals("minecraft:shears") && isOwnedBy(p) && hasArmor()
-                        && (ItemTools.enchantmentLevel(getItemBySlot(EquipmentSlot.BODY), "minecraft:binding_curse") == 0 || p.hasInfiniteMaterials())) {
-                    hurtHeldItem(p, hand, held, 1);
-                    playSound("item.armor.unequip_wolf", 1.0F, 1.0F);
-                    ItemStack body = getItemBySlot(EquipmentSlot.BODY);
-                    setBodyArmorItem(ItemStack.EMPTY);
-                    spawnAtLocation(body);
                     return true;
                 }
                 if (name.equals("minecraft:armadillo_scute") && isInSittingPose() && hasArmor() && isOwnedBy(p)

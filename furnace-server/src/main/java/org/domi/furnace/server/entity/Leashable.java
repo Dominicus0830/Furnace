@@ -231,6 +231,7 @@ public interface Leashable {
             org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(e.level, actor, hand, held, 1);
             return Interaction.USED;
         }
+        if (shears && e instanceof Mob m && m.canShearEquipment(p) && !p.sneaking() && shearEquipment(m, p, hand, held)) return Interaction.USED;
         if (!e.isAlive() || !(e instanceof Leashable l)) return Interaction.PASS;
         if (l.getLeashHolder() == p) {
             var r = e.level.gameEvents().entityUnleash(e, UnleashReason.PLAYER_UNLEASH, !p.hasInfiniteMaterials(), p, hand);
@@ -261,6 +262,35 @@ public interface Leashable {
     }
 
     enum Interaction { PASS, USED, NO_ITEM }
+
+    /** Entity.attemptToShearEquipment: 가위로 벗길 수 있는 첫 장비(마구·늑대 갑옷)를 떨구고 가위가 1 닳는다. */
+    private static boolean shearEquipment(Mob m, Player p, int hand, ItemStack held) {
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack worn = m.getItemBySlot(slot);
+            var equip = org.domi.furnace.server.item.Equippable.of(worn);
+            if (equip == null || !equip.canBeSheared()) continue;
+            if (!p.hasInfiniteMaterials() && org.domi.furnace.server.item.ItemTools.enchantmentLevel(worn, "minecraft:binding_curse") > 0) continue;
+            PlayerActor actor = new PlayerActor(p, hand == 0 ? held : ItemStack.EMPTY, hand == 1 ? held : ItemStack.EMPTY, 0);
+            org.domi.furnace.server.block.BlockBreaking.hurtAndBreak(m.level, actor, hand, held, 1);
+            float up = EntityAttachments.averagePassengerY(m.type(), m.bbHeight(), m.dimensionScale());
+            m.setItemSlotAndDropWhenKilled(slot, ItemStack.EMPTY);
+            m.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, p);
+            m.playSound(equip.shearingSound(), 1.0F, 1.0F);
+            m.spawnAtLocation(worn, up);
+            return true;
+        }
+        return false;
+    }
+
+    /** Entity.dropAllLeashConnections: 걸린 끈과 잡은 끈을 모두 풀어 떨군다(겉날개 로켓 등, 끈 소리는 부르는 쪽). */
+    static boolean dropAllLeashConnections(Entity e, Player cause) {
+        var all = new java.util.ArrayList<Leashable>(leashableLeashedTo(e));
+        if (e instanceof Leashable self && self.isLeashed()) all.add(0, self);
+        if (all.isEmpty()) return false;
+        for (Leashable l : all) l.dropLeash(true, true);
+        e.gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SHEAR, cause);
+        return true;
+    }
 
     /** Entity.shearOffAllLeashConnections: 이 엔티티가 잡은 끈과 이 엔티티에 걸린 끈을 모두 자른다(끈 아이템을 떨군다). */
     static boolean shearOffAllLeashConnections(Entity e, Player p, int hand) {

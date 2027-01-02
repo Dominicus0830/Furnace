@@ -10,6 +10,13 @@ import org.domi.furnace.server.entity.ai.brain.NearestVisibleLivingEntities;
 import org.domi.furnace.server.entity.ai.brain.Sensor;
 
 public class NearestAdultSensor extends Sensor<AgeableMob> {
+    private final boolean anyType;
+
+    public NearestAdultSensor() { this(false); }
+
+    /** anyType: 같은 종류가 아니어도 #followable_friendly_mobs 의 어른이면 된다(AdultSensorAnyType). */
+    public NearestAdultSensor(boolean anyType) { this.anyType = anyType; }
+
     @Override public Set<MemoryModuleType<?>> requires() { return Set.of(MemoryModuleType.NEAREST_VISIBLE_ADULT, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES); }
 
     @Override
@@ -18,7 +25,7 @@ public class NearestAdultSensor extends Sensor<AgeableMob> {
     }
 
     private void setNearestVisibleAdult(AgeableMob mob, NearestVisibleLivingEntities visible) {
-        var adult = visible.findClosest(t -> t instanceof Entity e && e.type() == mob.type() && !((AgeableMob) t).isBaby()).map(AgeableMob.class::cast);
+        var adult = visible.findClosest(t -> t instanceof AgeableMob a && (anyType ? a.type().is("minecraft:followable_friendly_mobs") : a.type() == mob.type()) && !a.isBaby()).map(AgeableMob.class::cast);
         mob.getBrain().setMemory(MemoryModuleType.NEAREST_VISIBLE_ADULT, adult);
     }
 }

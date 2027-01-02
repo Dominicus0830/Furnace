@@ -100,6 +100,7 @@ public final class Entities {
             case "minecraft:fireball" -> new LargeFireball(level, level.nextEntityId());
             case "minecraft:small_fireball" -> new SmallFireball(level, level.nextEntityId());
             case "minecraft:ghast" -> new Ghast(level, level.nextEntityId());
+            case "minecraft:happy_ghast" -> new HappyGhast(level, level.nextEntityId());
             case "minecraft:blaze" -> new Blaze(level, level.nextEntityId());
             case "minecraft:bat" -> new Bat(level, level.nextEntityId());
             case "minecraft:turtle" -> new Turtle(level, level.nextEntityId());
@@ -239,6 +240,7 @@ public final class Entities {
             case "minecraft:fireball" -> new LargeFireball(level, level.nextEntityId());
             case "minecraft:small_fireball" -> new SmallFireball(level, level.nextEntityId());
             case "minecraft:ghast" -> new Ghast(level, level.nextEntityId());
+            case "minecraft:happy_ghast" -> new HappyGhast(level, level.nextEntityId());
             case "minecraft:blaze" -> new Blaze(level, level.nextEntityId());
             case "minecraft:bat" -> new Bat(level, level.nextEntityId());
             case "minecraft:turtle" -> new Turtle(level, level.nextEntityId());

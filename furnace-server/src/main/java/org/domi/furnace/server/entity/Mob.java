@@ -665,6 +665,9 @@ public abstract class Mob extends LivingEntity implements Leashable {
     /** Mob.requiresCustomPersistence: 탄 몹은 사라지지 않는다. */
     protected boolean requiresCustomPersistence() { return isPassenger(); }
 
+    /** Mob.canShearEquipment: 승객이 없을 때만 가위로 장비를 벗긴다. */
+    protected boolean canShearEquipment(Player p) { return !isVehicle(); }
+
     /** Mob.shouldDespawnInPeaceful: 기본 거짓. Monster·Ghast·Phantom·Slime 이 참으로, Piglin 이 다시 거짓으로 덮는다. */
     protected boolean shouldDespawnInPeaceful() { return false; }
 
