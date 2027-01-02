@@ -451,7 +451,7 @@ class EntityStateImpl implements org.domi.furnace.api.entity.EntityState {
 
     /** 바닐라 Entity.getFireImmuneTicks = 0(플레이어만 20). */
     @Override
-    public int fireImmuneTicks() { check(); return 1; }
+    public int fireImmuneTicks() { check(); return 0; }
 
     @Override
     public boolean visualFire() { check(); return e.hasVisualFire(); }

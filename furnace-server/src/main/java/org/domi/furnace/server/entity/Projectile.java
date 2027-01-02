@@ -373,9 +373,12 @@ public abstract class Projectile extends Entity {
     /** Projectile.calculateHorizontalHurtKnockbackDirection: 기본은 투사체 속도 (x, z). 맞은 쪽은 이 반대로 밀린다. */
     public double[] hurtKnockbackDirection(Targetable target) { return new double[] {vx(), vz()}; }
 
-    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 0.3 키워 선분과 교차. 이미 상자 안에서 떠나면 맞지 않는다(들어가는 면이 없다). */
-    protected static double[] clipTarget(Targetable t, double fx, double fy, double fz, double tx, double ty, double tz) {
-        return t.boundingBox().inflate(0.3F).clip(fx, fy, fz, tx, ty, tz);
+    /** ProjectileUtil.computeMargin(1.21.5~): 갓 쏜 투사체는 맞는 여유가 0 이고, 3틱째부터 틱마다 0.05 씩 0.3 까지 는다. */
+    protected final float hitMargin() { return Math.max(0.0F, Math.min(0.3F, (tickCount - 2) / 20.0F)); }
+
+    /** ProjectileUtil.getEntityHitResult 의 한 칸: 상자를 {@link #hitMargin} 만큼 키워 선분과 교차. 이미 상자 안에서 떠나면 맞지 않는다(들어가는 면이 없다). */
+    protected final double[] clipTarget(Targetable t, double fx, double fy, double fz, double tx, double ty, double tz) {
+        return t.boundingBox().inflate(hitMargin()).clip(fx, fy, fz, tx, ty, tz);
     }
 
     /** 투사체는 다치지 않는다. 무적이 아니면 속도만 다시 보낸다. */

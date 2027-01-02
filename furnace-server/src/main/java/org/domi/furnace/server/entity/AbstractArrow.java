@@ -215,6 +215,7 @@ public abstract class AbstractArrow extends Projectile {
             else tickDespawn();
             inGroundTime++;
             if (isAlive()) applyEffectsFromBlocks();
+            setSharedFlagOnFire(remainingFireTicks() > 0);   // 박힌 화살은 공통 틱이 없어 여기서 불 표시를 맞춘다
             return;
         }
         if (tickCount > 200) tickDespawn();

@@ -76,7 +76,7 @@ class BukkitEntityValuesTest {
                 assertThrows(IllegalArgumentException.class, () -> z.setFreezeTicks(-1));
                 z.lockFreezeTicks(true);
                 assertTrue(z.isFreezeTickingLocked());
-                assertEquals(1, z.getMaxFireTicks());
+                assertEquals(0, z.getMaxFireTicks());   // 1.21.5~ Entity.getFireImmuneTicks = 0
 
                 assertFalse(z.isVisualFire());
                 z.setVisualFire(true);
