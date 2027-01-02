@@ -24,6 +24,9 @@ public interface LevelServices {
     /** 이 월드의 furnace.yml 값(미리 푼 한 벌). 월드가 없으면 기본값. */
     default org.domi.furnace.server.config.game.GameValues game() { return org.domi.furnace.server.config.game.GameValues.DEFAULT; }
 
+    /** 디버그 구독자. 서버 없이 쓰는 레벨은 null. */
+    default org.domi.furnace.server.debug.DebugSubscribers debugSubscribers() { return null; }
+
     /** 서버 점수판(팀 충돌 규칙 조회용). 서버 없이 쓰는 레벨은 null. */
     default org.domi.furnace.server.scores.Scoreboard scoreboard() { return null; }
 
@@ -362,6 +365,7 @@ public interface LevelServices {
         public int gameRuleInt(String name) { return d.gameRuleInt(name); }
         public int difficulty() { return d.difficulty(); }
         public boolean pvp() { return d.pvp(); }
+        public org.domi.furnace.server.debug.DebugSubscribers debugSubscribers() { return d.debugSubscribers(); }
         public org.domi.furnace.server.world.WorldToggles toggles() { return d.toggles(); }
         public org.domi.furnace.server.config.game.GameValues game() { return d.game(); }
         public org.domi.furnace.server.config.game.GameValues gameOf(String dimension) { return d.gameOf(dimension); }

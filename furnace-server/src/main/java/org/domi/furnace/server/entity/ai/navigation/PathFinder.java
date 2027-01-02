@@ -19,6 +19,9 @@ public class PathFinder {
     private final NodeEvaluator nodeEvaluator;
     private final BinaryHeap openSet = new BinaryHeap();
 
+    /** 디버그 구독(entity_paths): 닫힌 집합. 구독이 없으면 null. */
+    private List<Node> capture;
+
     public PathFinder(NodeEvaluator evaluator, int maxVisitedNodes) {
         this.nodeEvaluator = evaluator;
         this.maxVisitedNodes = maxVisitedNodes;
@@ -34,6 +37,7 @@ public class PathFinder {
         // 바닐라는 Collectors.toMap 이라 순서가 해시 순서 — 후보가 하나일 때가 대부분이고, 같은 거리일 때만 결과가 갈린다
         Map<Target, Pos> map = new LinkedHashMap<>();
         for (Pos p : targets) map.put(nodeEvaluator.getTarget(p.x(), p.y(), p.z()), p);
+        capture = level.debugWants(org.domi.furnace.server.debug.DebugKind.ENTITY_PATHS) ? new ArrayList<>() : null;
         Path path = findPath(start, map, maxRange, accuracy, searchDepthMultiplier);
         nodeEvaluator.done();
         return path;
@@ -60,6 +64,7 @@ public class PathFinder {
                 }
             }
             if (!reached.isEmpty()) break;
+            if (capture != null) capture.add(cur);
             if (!(cur.distanceTo(start) >= maxRange)) {
                 int n = nodeEvaluator.getNeighbors(neighbors, cur);
                 for (int i = 0; i < n; i++) {
@@ -94,6 +99,10 @@ public class PathFinder {
                         || Float.compare(p.getDistToTarget(), best.getDistToTarget()) == 0 && p.getNodeCount() < best.getNodeCount()) best = p;
             }
         }
+        if (capture != null && best != null) {
+            best.setDebug(new Path.DebugData(openSet.heap(), capture.toArray(Node[]::new), new ArrayList<>(targetSet)));
+        }
+        capture = null;
         return best;
     }
 

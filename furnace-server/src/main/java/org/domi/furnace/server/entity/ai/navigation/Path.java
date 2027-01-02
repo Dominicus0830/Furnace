@@ -13,6 +13,18 @@ public class Path {
     private final float distToTarget;
     private final boolean reached;
 
+    /** 디버그 구독이 켜져 있을 때 길찾기가 잡아 둔 탐색 자료(없으면 null). */
+    public record DebugData(Node[] openSet, Node[] closedSet, java.util.List<Target> targets) {}
+
+    private DebugData debugData;
+
+    void setDebug(DebugData d) { this.debugData = d; }
+
+    public DebugData debugData() { return debugData; }
+
+    /** 디버그 직렬화용 노드 목록. */
+    public List<Node> nodes() { return nodes; }
+
     public Path(List<Node> nodes, Pos target, boolean reached) {
         this.nodes = nodes;
         this.target = target;

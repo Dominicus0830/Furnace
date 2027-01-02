@@ -217,9 +217,10 @@ public abstract class ChunkLevel implements BlockLevel {
     }
 
     /** LevelChunk.addGameEventListener: 리스너를 가진 블록 엔티티는 그 칸 구역 리스너 목록에. */
-    private static void addGameEventListener(ChunkColumn col, BlockEntity be) {
+    private void addGameEventListener(ChunkColumn col, BlockEntity be) {
         if (be instanceof org.domi.furnace.server.world.gameevent.GameEventListener.Provider p && p.getListener() != null) {
             org.domi.furnace.server.world.gameevent.GameEventDispatcher.registerBlockListener(col, be.pos().y(), p.getListener());
+            org.domi.furnace.server.world.gameevent.GameEventDispatcher.sendDebugInfo(this, p.getListener());
         }
     }
 

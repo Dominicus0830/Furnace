@@ -153,6 +153,8 @@ public abstract non-sealed class Entity implements Rider {
     private int inBlockState = -1;
     /** 추적기(region 이 레벨에 넣을 때 만든다). */
     public EntityTracker tracker;
+    /** 디버그 구독자에게 마지막으로 보낸 값(구독이 없으면 null). */
+    public org.domi.furnace.server.debug.DebugCache debugCache;
     /** EntityStore 틱 목록 안 순번(넣을 때 매긴다 — 작을수록 앞). 같은 저장소 안에서만 뜻이 있다. */
     long storeSeq;
     /** 저장소의 구역 목록에 실제로 들어 있는 구역 키(EntityStore 만 쓴다). */
@@ -2533,7 +2535,8 @@ public abstract non-sealed class Entity implements Rider {
     /** 이동 조각 하나가 지나간 칸들. */
     private void checkInsideAlong(double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited) {
         AABB box = makeBb(tx, ty, tz).deflate(1.0E-5F);   // 지금 상자가 아니라 이 이동의 도착 자리 상자
-        if (BoxTraversal.isLong(fx, fy, fz, tx, ty, tz) && BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return;
+        if (!level.debugWants(org.domi.furnace.server.debug.DebugKind.ENTITY_BLOCK_INTERSECTIONS)
+                && BoxTraversal.isLong(fx, fy, fz, tx, ty, tz) && BoxTraversal.onlyAir(level, fx, fy, fz, tx, ty, tz, box)) return;
         boolean heard = level.gameEvents().listensInsideBlock();
         BoxTraversal.forEach(fx, fy, fz, tx, ty, tz, box, (p, step) -> {
             if (!isAlive()) return false;
@@ -2545,9 +2548,17 @@ public abstract non-sealed class Entity implements Rider {
     /** 칸 하나: 공기·이미 본 칸은 건너뛰고, 모양이 한 칸 전체가 아닌 블록은 지나온 몸통이 그 모양에 닿았을 때만. 그다음 유체. */
     private void insideCell(Pos p, int step, double fx, double fy, double fz, double tx, double ty, double tz, java.util.HashSet<Pos> visited, boolean heard) {
         int s = level.getBlockState(p);
-        if (B.isAir(s) || visited != null && !visited.add(p)) return;
+        if (B.isAir(s)) {
+            debugIntersection(p, org.domi.furnace.server.debug.DebugValues.Intersection.IN_AIR);
+            return;
+        }
         var shape = org.domi.furnace.server.block.InsideBlocks.shape(s, level, p);
-        if (shape == null || BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape)) {
+        boolean inBlock = shape == null || BoxTraversal.touches(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, shape);
+        int f = level.getFluidState(p);
+        boolean inFluid = !Fluids.isEmpty(f) && BoxTraversal.touchesFluid(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, FluidTicker.height(f, level, p));
+        // 1.21.10 은 닿은 칸만 본 것으로 적는다 — 스치기만 한 칸은 다음 조각이 다시 본다
+        if (!inBlock && !inFluid || visited != null && !visited.add(p)) return;
+        if (inBlock) {
             insideStep = step;
             if (insideEffects != null) insideEffects.advanceStep(step);
             // Paper EntityInsideBlockEvent: 취소하면 블록의 동작만 건너뛴다(부르는 자리가 블록의 entityInside 안이라)
@@ -2556,8 +2567,12 @@ public abstract non-sealed class Entity implements Rider {
             }
             onInsideBlock(s);
         }
-        int f = level.getFluidState(p);
-        if (Fluids.isEmpty(f) || !BoxTraversal.touchesFluid(makeBb(fx, fy, fz), fx, fy, fz, tx, ty, tz, p, FluidTicker.height(f, level, p))) return;
+        if (inFluid) insideFluid(p, step, f);
+        debugIntersection(p, inFluid ? org.domi.furnace.server.debug.DebugValues.Intersection.IN_FLUID
+                : org.domi.furnace.server.debug.DebugValues.Intersection.IN_BLOCK);
+    }
+
+    private void insideFluid(Pos p, int step, int f) {
         insideStep = step;
         var effects = insideEffects();
         effects.advanceStep(step);
@@ -2568,6 +2583,11 @@ public abstract non-sealed class Entity implements Rider {
             effects.apply(InsideBlockEffectApplier.Type.LAVA_IGNITE, p);
             effects.runAfter(InsideBlockEffectApplier.Type.LAVA_IGNITE, this::lavaHurt);
         }
+    }
+
+    private void debugIntersection(Pos p, org.domi.furnace.server.debug.DebugValues.Intersection v) {
+        var kind = org.domi.furnace.server.debug.DebugKind.ENTITY_BLOCK_INTERSECTIONS;
+        if (level.debugWants(kind)) level.debugBlockValue(p, kind, v);
     }
 
     /** 칸 하나의 entityInside 뒤에 불린다(엔더 진주가 던진 사람의 발전 과제에 쓴다). */

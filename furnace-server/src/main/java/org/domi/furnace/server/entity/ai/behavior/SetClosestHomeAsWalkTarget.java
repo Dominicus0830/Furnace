@@ -44,7 +44,10 @@ public final class SetClosestHomeAsWalkTarget {
                 Path path = AcquirePoi.findPathToPois(mob, found);
                 if (path != null && path.canReach()) {
                     Pos target = path.getTarget();
-                    if (poi.getType(target) != null) mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, speed, 1));
+                    if (poi.getType(target) != null) {
+                        mob.getBrain().setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, speed, 1));
+                        level.debugPoiChanged(target);
+                    }
                 } else if (tried[0] < BATCH_SIZE) {
                     batchCache.entrySet().removeIf(e -> e.getValue() < lastUpdate[0]);
                 }

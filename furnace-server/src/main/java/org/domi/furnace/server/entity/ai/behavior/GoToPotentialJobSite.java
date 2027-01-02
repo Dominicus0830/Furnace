@@ -35,6 +35,7 @@ public class GoToPotentialJobSite extends Behavior<Villager> {
     protected void stop(ChunkLevel level, Villager v, long time) {
         v.getBrain().getMemory(MemoryModuleType.POTENTIAL_JOB_SITE).ifPresent(g -> {
             if (level.dimension().equals(g.dimension()) && level.poiManager().exists(g.pos(), t -> true)) level.poiManager().release(g.pos());
+            level.debugPoiChanged(g.pos());
         });
         v.getBrain().eraseMemory(MemoryModuleType.POTENTIAL_JOB_SITE);
     }
