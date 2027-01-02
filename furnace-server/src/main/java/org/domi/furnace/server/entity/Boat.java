@@ -314,10 +314,10 @@ public class Boat extends Entity implements Leashable, HardCollider, ProjectileS
         isAboveBubbleColumn = true;
         bubbleColumnDirectionIsDown = down;
         if (getBubbleTime() == 0) setBubbleTime(60);
-        random.nextFloat();   // 입자 x
-        random.nextFloat();   // 입자 z
-        if (random.nextInt(20) == 0) {
+        if (!isUnderWater() && random.nextInt(100) == 0) {
             random.nextFloat();   // playLocalSound 높낮이 — 서버에서는 소리가 나지 않는다
+            random.nextFloat();   // 입자 x
+            random.nextFloat();   // 입자 z
             gameEvent(org.domi.furnace.server.world.gameevent.GameEvent.SPLASH, getControllingPassenger());   // cov:l 조종자가 출처
         }
     }

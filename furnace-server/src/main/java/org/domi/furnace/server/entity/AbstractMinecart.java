@@ -324,7 +324,7 @@ public abstract class AbstractMinecart extends Entity implements ProjectileSolid
         if (isInLava()) {
             lavaIgnite();
             lavaHurt();
-            fallDistance *= 0.5F;
+            fallDistance *= 0.5;
         }
         firstTick = false;
     }
