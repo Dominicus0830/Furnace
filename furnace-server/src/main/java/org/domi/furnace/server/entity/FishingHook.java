@@ -220,7 +220,7 @@ public class FishingHook extends Projectile {
                 }
             }
         }
-        if (!Fluids.isWater(fluid)) setDeltaMovement(vx(), vy() - 0.03, vz());
+        if (!Fluids.isWater(fluid) && !onGround() && hookedIn == null) setDeltaMovement(vx(), vy() - 0.03, vz());
         move(MOVER_SELF, vx(), vy(), vz());
         applyEffectsFromBlocks();
         updateRotation();
