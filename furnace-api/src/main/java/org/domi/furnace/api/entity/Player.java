@@ -14,6 +14,12 @@ import org.domi.furnace.api.world.Location;
 
 public interface Player extends CommandSender, LivingEntity, LivingValues {
 
+    /** 대화 창을 보인다. 값은 등록된 id 또는 직접 정의(SNBT). 없는 id·틀린 정의면 IllegalArgumentException. */
+    void showDialog(String dialog);
+
+    /** 열린 대화 창을 닫는다. */
+    void closeDialog();
+
     /** 리스폰 지점(저장된 그대로 — 침대·정박기가 아직 있는지는 보지 않는다). angle 은 리스폰 때 바라볼 방향. */
     record RespawnPoint(String dimension, int x, int y, int z, float angle, boolean forced) {}
 

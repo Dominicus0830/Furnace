@@ -30,6 +30,7 @@ class SignedChatFlowTest {
     record Chat(UUID sender, int index, boolean signed, String content, int chatType, int lastSeenCount) {}
 
     static Chat readChat(ByteBuf b) {
+        Types.readVarInt(b);   // 1.21.5 부터 맨 앞에 전체 순번
         UUID sender = Types.readUuid(b);
         int index = Types.readVarInt(b);
         boolean signed = b.readBoolean();
@@ -74,7 +75,7 @@ class SignedChatFlowTest {
 
                 // 1) 세션 없는 채팅: 서명 없이 전달, 로그는 [Not Secure]
                 a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "hello"); x.writeLong(System.currentTimeMillis()); x.writeLong(0); x.writeBoolean(false);
-                    Types.writeVarInt(x, 0); x.writeBytes(new byte[3]); });
+                    Types.writeVarInt(x, 0); x.writeBytes(new byte[4]); });
                 Chat c1 = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT));
                 assertEquals(new Chat(a.uuid, 0, false, "hello", chatType, 0), c1);
                 assertEquals("hello", readChat(a.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT)).content(), "보낸 사람도 자기 채팅을 받는다");
@@ -93,8 +94,8 @@ class SignedChatFlowTest {
                 SignedMessageBody body1 = new SignedMessageBody("signed hi", t1, 11L, LastSeenMessages.EMPTY);
                 MessageSignature s1 = signer.sign(body1);
                 a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "signed hi"); x.writeLong(t1.toEpochMilli()); x.writeLong(11L); x.writeBoolean(true);
-                    s1.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[3]); });
-                Chat c2 = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT, x -> Types.readVarInt(x.skipBytes(16)) >= 0 && true));
+                    s1.write(x); Types.writeVarInt(x, 0); x.writeBytes(new byte[4]); });
+                Chat c2 = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT, x -> { Types.readVarInt(x); return Types.readVarInt(x.skipBytes(16)) >= 0; }));
                 while (!c2.content().equals("signed hi")) c2 = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT));
                 assertTrue(c2.signed());
                 assertEquals(0, c2.index());
@@ -110,7 +111,7 @@ class SignedChatFlowTest {
                 ack.set(19);
                 byte[] ackBytes = java.util.Arrays.copyOf(ack.toByteArray(), 3);
                 a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "again"); x.writeLong(t2.toEpochMilli()); x.writeLong(12L); x.writeBoolean(true);
-                    s2.write(x); Types.writeVarInt(x, 1); x.writeBytes(ackBytes); });
+                    s2.write(x); Types.writeVarInt(x, 1); x.writeBytes(ackBytes); x.writeByte(new LastSeenMessages(List.of(s1)).computeChecksum()); });
                 Chat c3 = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT));
                 assertEquals("again", c3.content());
                 assertEquals(1, c3.index());
@@ -127,7 +128,7 @@ class SignedChatFlowTest {
                 ack2.set(19);
                 byte[] ack2Bytes = java.util.Arrays.copyOf(ack2.toByteArray(), 3);
                 a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT_COMMAND_SIGNED, x -> { Types.writeString(x, "msg Bob secret"); x.writeLong(t3.toEpochMilli()); x.writeLong(13L);
-                    Types.writeVarInt(x, 1); Types.writeString(x, "message"); s3.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack2Bytes); });
+                    Types.writeVarInt(x, 1); Types.writeString(x, "message"); s3.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack2Bytes); x.writeByte(new LastSeenMessages(List.of(s1, s2)).computeChecksum()); });
                 Chat incoming = readChat(b.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_PLAYER_CHAT));
                 assertEquals("secret", incoming.content());
                 assertTrue(incoming.signed());
@@ -144,7 +145,7 @@ class SignedChatFlowTest {
                 ack3.set(18);
                 byte[] ack3Bytes = java.util.Arrays.copyOf(ack3.toByteArray(), 3);
                 a.write(org.domi.furnace.server.net.protocol.PacketIds.PLAY_SERVERBOUND_CHAT, x -> { Types.writeString(x, "forged"); x.writeLong(t4.toEpochMilli()); x.writeLong(14L); x.writeBoolean(true);
-                    bad.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack3Bytes); });
+                    bad.write(x); Types.writeVarInt(x, 1); x.writeBytes(ack3Bytes); x.writeByte(0); });
                 ByteBuf sys = a.await(org.domi.furnace.server.net.protocol.PacketIds.PLAY_CLIENTBOUND_SYSTEM_CHAT);
                 byte[] raw = new byte[sys.readableBytes()];
                 sys.readBytes(raw);

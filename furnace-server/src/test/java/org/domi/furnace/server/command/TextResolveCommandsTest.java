@@ -153,13 +153,16 @@ class TextResolveCommandsTest {
     }
 
     @Test
-    void nbtStringTagInterpretsAsJsonAndPlainShowsRawString() {
-        run("data modify storage t:t s set value '{\"text\":\"Bob\",\"color\":\"gold\"}'");
+    void nbtStringTagInterpretsAsLiteralTextAndCompoundAsComponent() {   // 1.21.5: 태그를 NBT 글로 바로 읽는다(JSON 문자열을 다시 풀지 않는다)
+        String json = "{\"text\":\"Bob\",\"color\":\"gold\"}";
+        run("data modify storage t:t s set value '" + json + "'");
+        run("data modify storage t:t c set value {text:\"Bob\",color:\"gold\"}");
         Text interp = Text.of(new Content.Nbt("s", true, null, new Content.NbtSource.Storage("t:t")), org.domi.furnace.api.text.Style.empty(), List.of());
-        Text r = resolve(interp);
-        assertEquals("Bob", r.getString());
+        assertEquals(json, resolve(interp).getString(), "문자열 태그는 그 글자 그대로의 글");
+        Text compound = Text.of(new Content.Nbt("c", true, null, new Content.NbtSource.Storage("t:t")), org.domi.furnace.api.text.Style.empty(), List.of());
+        assertEquals("Bob", resolve(compound).getString());
         Text plain = Text.of(new Content.Nbt("s", false, null, new Content.NbtSource.Storage("t:t")), org.domi.furnace.api.text.Style.empty(), List.of());
-        assertEquals("{\"text\":\"Bob\",\"color\":\"gold\"}", resolve(plain).getString(), "문자열 태그는 따옴표·색 없이 값 그대로");
+        assertEquals(json, resolve(plain).getString(), "문자열 태그는 따옴표·색 없이 값 그대로");
     }
 
     // ------------------------------------------------------------------ 보스바 이름

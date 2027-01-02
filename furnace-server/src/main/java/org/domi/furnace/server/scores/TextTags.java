@@ -20,7 +20,7 @@ public final class TextTags {
     private TextTags() {}
 
     /** 텍스트 → NBT 값(String 또는 compound 등). */
-    static Object textToTag(Text t) { return NbtIo.readUnnamed(t.networkNbt()); }
+    public static Object textToTag(Text t) { return NbtIo.readUnnamed(t.networkNbt()); }
 
     /** 스타일 → compound. */
     static NbtCompound styleToTag(Style s) { return (NbtCompound) NbtIo.readUnnamed(s.networkNbt()); }
