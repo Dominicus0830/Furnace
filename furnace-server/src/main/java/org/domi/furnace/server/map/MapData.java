@@ -12,6 +12,7 @@ import java.util.function.Predicate;
 import org.domi.furnace.api.text.Text;
 import org.domi.furnace.server.entity.ItemStack;
 import org.domi.furnace.server.net.io.nbt.NbtCompound;
+import org.domi.furnace.server.net.io.nbt.NbtIo;
 import org.domi.furnace.server.net.io.nbt.NbtList;
 import org.domi.furnace.server.net.protocol.play.MapItemData;
 import org.domi.furnace.server.VanillaPort;
@@ -219,7 +220,8 @@ public final class MapData {
             for (Object o : banners.items()) {
                 if (!(o instanceof NbtCompound b) || !(b.tags().get("pos") instanceof int[] p) || p.length < 3) continue;
                 String color = b.tags().get("color") instanceof String s ? s : "white";
-                String name = b.tags().get("name") instanceof String s ? s : null;
+                Object nameTag = b.tags().get("name");
+                String name = nameTag == null ? null : org.domi.furnace.server.item.FlatText.ofTag(nameTag);
                 Banner banner = new Banner(p[0], p[1], p[2], color, name);
                 d.bannerMarkers.put(banner.key(), banner);
                 d.addDecoration(banner.decorationType(), null, banner.key(), p[0], p[2], 180.0, name == null ? null : org.domi.furnace.server.item.FlatText.parse(name));
@@ -237,35 +239,39 @@ public final class MapData {
         return d;
     }
 
-    /** MapItemSavedData.save — data 안쪽 컴파운드. */
+    /** MapItemSavedData.CODEC — data 안쪽 컴파운드. 기본값 칸과 빈 목록은 바닐라처럼 적지 않는다. */
     public synchronized NbtCompound save() {
         NbtCompound tag = new NbtCompound();
         tag.putString("dimension", dimension);
         tag.putInt("xCenter", centerX);
         tag.putInt("zCenter", centerZ);
-        tag.putByte("scale", scale);
+        if (scale != 0) tag.putByte("scale", scale);
         tag.putByteArray("colors", colors.clone());
-        tag.putBoolean("trackingPosition", trackingPosition);
-        tag.putBoolean("unlimitedTracking", unlimitedTracking);
-        tag.putBoolean("locked", locked);
-        NbtList banners = new NbtList((byte) (bannerMarkers.isEmpty() ? 0 : 10));
-        for (Banner b : bannerMarkers.values()) {
-            NbtCompound c = new NbtCompound();
-            c.putIntArray("pos", new int[] {b.x(), b.y(), b.z()});
-            c.putString("color", b.color());
-            if (b.nameJson() != null) c.put("name", org.domi.furnace.server.item.FlatText.toTag(b.nameJson()));
-            banners.add(c);
+        if (!trackingPosition) tag.putBoolean("trackingPosition", false);
+        if (unlimitedTracking) tag.putBoolean("unlimitedTracking", true);
+        if (locked) tag.putBoolean("locked", true);
+        if (!bannerMarkers.isEmpty()) {
+            NbtList banners = new NbtList(NbtIo.TAG_COMPOUND);
+            for (Banner b : bannerMarkers.values()) {
+                NbtCompound c = new NbtCompound();
+                c.putIntArray("pos", new int[] {b.x(), b.y(), b.z()});
+                c.putString("color", b.color());
+                if (b.nameJson() != null) c.put("name", org.domi.furnace.server.item.FlatText.toTag(b.nameJson()));
+                banners.add(c);
+            }
+            tag.putList("banners", banners);
         }
-        tag.putList("banners", banners);
-        NbtList frames = new NbtList((byte) (frameMarkers.isEmpty() ? 0 : 10));
-        for (Frame f : frameMarkers.values()) {
-            NbtCompound c = new NbtCompound();
-            c.putIntArray("pos", new int[] {f.x(), f.y(), f.z()});
-            c.putInt("rotation", f.rotation());
-            c.putInt("entity_id", f.entityId());
-            frames.add(c);
+        if (!frameMarkers.isEmpty()) {
+            NbtList frames = new NbtList(NbtIo.TAG_COMPOUND);
+            for (Frame f : frameMarkers.values()) {
+                NbtCompound c = new NbtCompound();
+                c.putIntArray("pos", new int[] {f.x(), f.y(), f.z()});
+                c.putInt("rotation", f.rotation());
+                c.putInt("entity_id", f.entityId());
+                frames.add(c);
+            }
+            tag.putList("frames", frames);
         }
-        tag.putList("frames", frames);
         return tag;
     }
 
@@ -307,9 +313,8 @@ public final class MapData {
         for (Holding h : carriedBy) h.markColorsDirty(x, y);
     }
 
-    /** 바닐라 setDecorationsDirty(): 저장 표시 + 들고 있는 사람 모두에게 표식을 다시 보내게 한다. */
+    /** 바닐라 setDecorationsDirty(): 들고 있는 사람 모두에게 표식을 다시 보내게 한다(저장 표시는 깃발·액자가 바뀐 곳에서 따로). */
     public synchronized void setDecorationsDirty() {
-        setDirty();
         decorationsVersion++;
     }
 
@@ -322,6 +327,7 @@ public final class MapData {
             if (b.x() == x && b.z() == z && !stillThere.test(new int[] {b.x(), b.y(), b.z()}, b)) {
                 it.remove();
                 removeDecoration(b.key());
+                setDirty();
             }
         }
     }
@@ -350,11 +356,13 @@ public final class MapData {
             if (banner.equals(bannerMarkers.get(banner.key()))) {
                 bannerMarkers.remove(banner.key());
                 removeDecoration(banner.key());
+                setDirty();
                 return true;
             }
             if (!isTrackedCountOverLimit(cursorLimit < 0 ? MAX_BANNERS_OR_FRAMES : cursorLimit)) {
                 bannerMarkers.put(banner.key(), banner);
                 addDecoration(banner.decorationType(), dayTime, banner.key(), d, e, 180.0, banner.nameJson() == null ? null : org.domi.furnace.server.item.FlatText.parse(banner.nameJson()));
+                setDirty();
                 return true;
             }
         }
@@ -526,11 +534,11 @@ public final class MapData {
             if (existing != null && frame.entityId() != existing.entityId() && frameMarkers.containsKey(existing.key())) {
                 removeDecoration("frame-" + existing.entityId());
             }
-            frameMarkers.put(frame.key(), frame);
+            boolean frameChanged = !frame.equals(frameMarkers.put(frame.key(), frame));
             if (frameCursorLimit < 0 || decorations.size() < frameCursorLimit) {   // Paper maps.item-frame-cursor-limit
                 addDecoration(MapDecorationType.FRAME, dayTime, "frame-" + frame.entityId(), frame.x(), frame.z(), frame.rotation(), null);
             }
-            setDirty();
+            if (frameChanged) setDirty();
         }
         if (stackMarkers != null && !stackMarkers.isEmpty() && !decorations.keySet().containsAll(stackMarkers.keySet())) {
             for (var e : stackMarkers.entrySet()) {

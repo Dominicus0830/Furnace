@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import org.domi.furnace.api.worldgen.DimensionTypeDefinition;
 import org.domi.furnace.server.data.ResourceId;
@@ -48,7 +49,8 @@ public final class PackDimensionTypes {
                 ResourceId.parse(infiniburn.substring(1)).toString(),
                 o.has("effects") ? ResourceId.parse(o.get("effects").getAsString()).toString() : DimensionTypeDefinition.EFFECTS_OVERWORLD,
                 req(o, "ambient_light").getAsFloat(), bool(o, "piglin_safe"), bool(o, "has_raids"), light[0], light[1],
-                integer(o, "monster_spawn_block_light_limit"));
+                integer(o, "monster_spawn_block_light_limit"),
+                o.has("cloud_height") ? OptionalInt.of(o.get("cloud_height").getAsInt()) : OptionalInt.empty());
     }
 
     /** IntProvider 가운데 고정값과 고른 분포(바닐라 차원 타입이 쓰는 둘). */

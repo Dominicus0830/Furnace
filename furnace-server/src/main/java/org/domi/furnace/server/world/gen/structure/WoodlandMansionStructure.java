@@ -435,7 +435,7 @@ public final class WoodlandMansionStructure extends StructureType {
     }
 
     static class Floor1Kit extends RoomKit {
-        @Override String room1x1(WorldgenRandom r) { return "1x1_b" + (r.nextInt(4) + 1); }
+        @Override String room1x1(WorldgenRandom r) { return "1x1_b" + (r.nextInt(5) + 1); }
 
         @Override String room1x1Secret(WorldgenRandom r) { return "1x1_as" + (r.nextInt(4) + 1); }
 

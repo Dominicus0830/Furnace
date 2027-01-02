@@ -115,6 +115,13 @@ public class OracleMain {
             System.exit(1);
         }
 
+        // 개발 번들의 난수가 바닐라와 다르면 정답 파일이 조용히 틀린다 — 에이전트 없이 돌면 멈춘다(VanillaDoubles).
+        double exact = (new XoroshiroRandomSource(1L, 2L).nextLong() >>> 11) * 0x1.0p-53;
+        if (new XoroshiroRandomSource(1L, 2L).nextDouble() != exact) {
+            System.err.println("XoroshiroRandomSource.nextDouble 이 바닐라와 다르다: -javaagent 로 VanillaDoubles 를 붙여 돌린다(gradlew run, regen.py)");
+            System.exit(1);
+        }
+
         SharedConstants.setVersion(DetectedVersion.BUILT_IN);
         Bootstrap.bootStrap();
 

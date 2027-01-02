@@ -440,14 +440,7 @@ public final class AnvilChunkCodec {
                 // 블록 엔티티 하나가 이상해도 청크 전체 로드가 실패하면 안 된다(실패한 청크는 영구 로드 불가가 됐었다).
                 try {
                     NbtCompound be = (NbtCompound) o;
-                    // BlockEntity.getPosFromTag: 좌표가 이 청크 밖이면 청크 안 같은 자리로 고쳐 붙인다(없는 좌표는 0 으로 읽는다).
-                    if (root.containsNumber("xPos") && root.containsNumber("zPos")
-                            && ((be.getInt("x") >> 4) != root.getInt("xPos") || (be.getInt("z") >> 4) != root.getInt("zPos"))) {
-                        org.slf4j.LoggerFactory.getLogger(AnvilChunkCodec.class).warn("Block entity {} found in a wrong chunk, expected position from chunk [{}, {}]",
-                                be.tags().get("id"), root.getInt("xPos"), root.getInt("zPos"));
-                        be.putInt("x", root.getInt("xPos") * 16 + (be.getInt("x") & 15));
-                        be.putInt("z", root.getInt("zPos") * 16 + (be.getInt("z") & 15));
-                    }
+                    if (root.containsNumber("xPos") && root.containsNumber("zPos")) moveIntoChunk(be, root.getInt("xPos"), root.getInt("zPos"));
                     String id = be.tags().get("id") instanceof String s ? s : null;
                     if (LEGACY_CHEST_ID.equals(id)) {
                         col.putChest(legacyChestFromNbt(be));
@@ -515,6 +508,20 @@ public final class AnvilChunkCodec {
             blocks++;
         }
         return blocks == sectionCount;
+    }
+
+    /** 바닐라 BlockEntity.getPosFromTag(1.21.5+): 없는 좌표는 0, 다른 청크를 가리키면 경고하고 이 청크의 같은 상대 위치로 옮긴다. */
+    private static void moveIntoChunk(NbtCompound be, int chunkX, int chunkZ) {
+        int x = be.containsNumber("x") ? be.getInt("x") : 0, y = be.containsNumber("y") ? be.getInt("y") : 0, z = be.containsNumber("z") ? be.getInt("z") : 0;
+        if (x >> 4 != chunkX || z >> 4 != chunkZ) {
+            org.slf4j.LoggerFactory.getLogger(AnvilChunkCodec.class).warn("Block entity {} found in a wrong chunk, expected position from chunk [{}, {}]",
+                    be.tags().get("id"), chunkX, chunkZ);
+            x = chunkX << 4 | x & 15;
+            z = chunkZ << 4 | z & 15;
+        }
+        be.putInt("x", x);
+        be.putInt("y", y);
+        be.putInt("z", z);
     }
 
     /**

@@ -1,0 +1,34 @@
+gamerule doDaylightCycle false
+gamerule doMobSpawning false
+forceload add -32 -32 47 47
+fill 0 99 0 40 99 20 stone
+setblock 0 100 0 chest{Items:[{Slot:0b,id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":{floats:[7.0f]}}},{Slot:1b,id:"minecraft:diamond_helmet",count:1,components:{"minecraft:equippable":{slot:"head",model:"minecraft:iron"},"minecraft:custom_model_data":{floats:[123456.0f]}}},{Slot:2b,id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:apple",count:3,components:{"minecraft:custom_model_data":{floats:[-1.0f]}}}]}},{Slot:3b,id:"minecraft:diamond_sword",count:1,components:{"minecraft:enchantments":{levels:{"minecraft:sharpness":5}},"minecraft:damage":10,"minecraft:attribute_modifiers":{modifiers:[{type:"minecraft:attack_damage",id:"minecraft:x",amount:2.0,operation:"add_value",slot:"mainhand"}]}}},{Slot:4b,id:"minecraft:netherite_chestplate",count:1,components:{"minecraft:trim":{material:"minecraft:gold",pattern:"minecraft:silence"}}}]}
+setblock 2 100 0 spawner{SpawnData:{entity:{id:"minecraft:salmon"}},SpawnPotentials:[{weight:1,data:{entity:{id:"minecraft:creaking",attributes:[{id:"minecraft:max_health",base:40.0}]}}}]}
+setblock 4 100 0 command_block{Command:"give @p minecraft:stick[minecraft:custom_model_data={floats:[3.0f]}]"}
+setblock 6 100 0 jukebox{RecordItem:{id:"minecraft:music_disc_13",count:1,components:{"minecraft:custom_model_data":{floats:[2.0f]}}}}
+setblock 8 100 0 shulker_box{Items:[{Slot:0b,id:"minecraft:chest",count:1,components:{"minecraft:container":[{slot:0,item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":{floats:[5.0f]}}}}]}}]}
+summon minecraft:salmon 1 100 5 {NoAI:1b}
+summon minecraft:salmon 3 100 5 {NoAI:1b,type:"large"}
+summon minecraft:armor_stand 5 100 5 {NoGravity:1b,ArmorItems:[{},{},{id:"minecraft:iron_chestplate",count:1,components:{"minecraft:equippable":{slot:"chest",model:"minecraft:gold"}}},{}]}
+summon minecraft:item_frame 7 100 5 {Item:{id:"minecraft:clock",count:1,components:{"minecraft:custom_model_data":{floats:[9.0f]}}},Facing:1b}
+summon minecraft:item 9 101 5 {Item:{id:"minecraft:diamond",count:3,components:{"minecraft:custom_model_data":{floats:[11.0f]}}},Age:-32768s}
+summon minecraft:zombie 11 100 5 {NoAI:1b,HandItems:[{id:"minecraft:iron_sword",count:1},{}],attributes:[{id:"minecraft:max_health",base:30.0}]}
+summon minecraft:oak_chest_boat 13 101 5 {Items:[{Slot:0b,id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":{floats:[4.0f]}}}]}
+summon minecraft:frog 15 100 5 {NoAI:1b}
+data merge storage furnace:test {item:{id:"minecraft:stick",count:1,components:{"minecraft:custom_model_data":{floats:[6.0f]}}},n:1}
+setworldspawn 0 100 0
+setblock 10 100 0 chest{CustomName:'{"text":"box","color":"gold"}',Items:[{Slot:0b,id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"t",author:"a",pages:['{"text":"one","extra":["two",{"text":"three","clickEvent":{"action":"run_command","value":"/say hi"}}]}','"four"']}}},{Slot:1b,id:"minecraft:leather_boots",count:1,components:{"minecraft:custom_name":'{"text":"boots","hoverEvent":{"action":"show_item","contents":{"id":"minecraft:stone","count":2}}}',"minecraft:lore":['"a"','{"text":"b","italic":true}'],"minecraft:dyed_color":{rgb:255,show_in_tooltip:false},"minecraft:unbreakable":{show_in_tooltip:false},"minecraft:enchantments":{levels:{"minecraft:unbreaking":2},show_in_tooltip:false}}},{Slot:2b,id:"minecraft:compass",count:1,components:{"minecraft:hide_tooltip":{},"minecraft:can_break":{predicates:[{blocks:"minecraft:stone"}]}}},{Slot:3b,id:"minecraft:iron_pickaxe",count:1,components:{"minecraft:hide_additional_tooltip":{},"minecraft:attribute_modifiers":{modifiers:[],show_in_tooltip:false}}}]}
+setblock 12 100 0 oak_sign{front_text:{messages:['{"text":"line1"}','"line2"','""','{"translate":"block.minecraft.stone","clickEvent":{"action":"open_url","value":"https://example.com"}}']}}
+summon minecraft:horse 17 100 5 {NoAI:1b,Tame:1b,SaddleItem:{id:"minecraft:saddle",count:1},body_armor_item:{id:"minecraft:iron_horse_armor",count:1},body_armor_drop_chance:1.0f}
+summon minecraft:pig 19 100 5 {NoAI:1b,Saddle:1b}
+summon minecraft:wolf 21 100 5 {NoAI:1b,body_armor_item:{id:"minecraft:wolf_armor",count:1},CustomName:'{"text":"dog"}'}
+summon minecraft:zombie 23 100 5 {NoAI:1b,FallDistance:3.5f,ArmorItems:[{id:"minecraft:iron_boots",count:1},{},{},{}],ArmorDropChances:[2.0f,0.085f,0.085f,0.5f],HandDropChances:[0.1f,2.0f],PersistenceRequired:1b}
+summon minecraft:llama 25 100 5 {NoAI:1b,Tame:1b,DecorItem:{id:"minecraft:red_carpet",count:1}}
+summon minecraft:painting 27 101 5 {variant:"minecraft:kebab",facing:2b}
+summon minecraft:text_display 29 101 5 {text:'{"text":"display","color":"red"}'}
+summon minecraft:tnt_minecart 31 101 5 {TNTFuse:100}
+summon minecraft:area_effect_cloud 33 101 5 {Duration:100000,potion_contents:{potion:"minecraft:swiftness"}}
+scoreboard objectives add obj dummy {"text":"Obj","color":"green"}
+team add reds {"text":"Reds"}
+team modify reds prefix {"text":"[r] "}
+bossbar add furnace:bar {"text":"bar"}

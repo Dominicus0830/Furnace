@@ -35,8 +35,9 @@ public class ExportBlockLight {
         System.out.println("exported " + n);
     }
 
-    /** 1.21.3 부터 인자 없음. */
+    /** 1.21.3 부터 인자 없음, 26.1 부터 이름이 getLightDampening. */
     static int lightBlock(BlockState st) {
+        if (Vanilla.has(st.getClass(), "getLightDampening", 0)) return (int) Vanilla.call(st, "getLightDampening");
         Object[] args = Vanilla.has(st.getClass(), "getLightBlock", 0) ? new Object[0] : new Object[] {EmptyBlockGetter.INSTANCE, new BlockPos(0, 0, 0)};
         return (int) Vanilla.call(st, "getLightBlock", args);
     }
