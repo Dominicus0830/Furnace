@@ -113,7 +113,7 @@ public class PistonBaseBlock extends DirectionalBlock {
             // 플러그인 BlockPistonRetractEvent: 일반 피스톤은 여기서(끌 블록 없음 — Paper 가 Spigot 의 checkIfExtend 자리에서 옮긴 곳: 신호 재확인 뒤라
             // 같은 틱에 여러 번 부르거나 1틱 펄스로 신호가 돌아오면 내지 않는다), 끈끈이는 moveBlocks 에서
             if (!isSticky && !level.gameEvents().piston(level.dimension(), pos, dir, false, false, List.of())) return false;
-            level.setBlock(pos, moving, 20);
+            level.setBlock(pos, moving, 276);
             level.setBlockEntity(new PistonMovingBlockEntity(pos, moving, withFacing(defaultState(), data & 7), dir, false, true));
             level.blockUpdated(pos, MOVING_PISTON);
             B.updateNeighbourShapes(moving, level, pos, 2);
@@ -169,7 +169,7 @@ public class PistonBaseBlock extends DirectionalBlock {
     /** moveBlocks: 부술 블록은 드롭하고 공기로, 밀 블록은 한 칸 앞에 움직이는 피스톤으로, 비워진 칸은 공기로 — 그 뒤 모양·이웃 갱신. */
     private boolean moveBlocks(BlockLevel level, Pos pos, int dir, boolean extending) {
         Pos front = pos.relative(dir);
-        if (!extending && B.is(level.getBlockState(front), PISTON_HEAD)) level.setBlock(front, B.defaultState("minecraft:air"), 20);
+        if (!extending && B.is(level.getBlockState(front), PISTON_HEAD)) level.setBlock(front, B.defaultState("minecraft:air"), 276);
         PistonStructureResolver resolver = new PistonStructureResolver(level, pos, dir, extending);
         if (!resolver.resolve()) return false;
         Map<Key, Integer> deleted = new HashMap<>();
@@ -209,7 +209,7 @@ public class PistonBaseBlock extends DirectionalBlock {
             int s = duplication ? level.getBlockState(p) : 0;
             Pos to = p.relative(moveDir);
             deleted.remove(new Key(to));
-            level.setBlock(to, movingBase, 68);
+            level.setBlock(to, movingBase, 324);
             int carried = pushStates.get(l);
             if (!duplication) {   // Paper: 앞 칸을 놓으며 바뀐(켜진 TNT·떨어진 카펫) 지금 상태를 옮기고 원래 칸은 바로 비운다
                 s = carried = level.getBlockState(p);
@@ -224,7 +224,7 @@ public class PistonBaseBlock extends DirectionalBlock {
             int head = TYPE.with(MovingPistonBlock.FACING.with(B.defaultState(PISTON_HEAD), Dir.NAME[dir]), t);
             int moving = TYPE.with(movingBase, t);
             deleted.remove(new Key(front));
-            level.setBlock(front, moving, 68);
+            level.setBlock(front, moving, 324);
             level.setBlockEntity(new PistonMovingBlockEntity(front, moving, head, dir, true, true));
         }
         int air = B.defaultState("minecraft:air");
@@ -241,6 +241,7 @@ public class PistonBaseBlock extends DirectionalBlock {
         for (int k = toDestroy.size() - 1; k >= 0; k--) {
             int s = all[j++];
             Pos p = toDestroy.get(k);
+            B.behavior(s).affectNeighborsAfterRemoval(s, level, p, false);
             B.behavior(s).updateIndirectNeighbourShapes(s, level, p, 2, BlockLevel.UPDATE_LIMIT);
             level.updateNeighborsAt(p, B.block(s), o);
         }

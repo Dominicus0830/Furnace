@@ -141,13 +141,11 @@ public class TripWireHookBlock extends BlockBehavior {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!moved && !B.is(newState, block)) {
-            boolean attached = ATTACHED.is(state), powered = POWERED.is(state);
-            if (attached || powered) calculateState(level, pos, state, true, false, -1, -1);
-            if (powered) notifyNeighbors(block, level, pos, facing(state));
-            super.onRemove(state, level, pos, newState, moved);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (movedByPiston) return;
+        boolean attached = ATTACHED.is(state), powered = POWERED.is(state);
+        if (attached || powered) calculateState(level, pos, state, true, false, -1, -1);
+        if (powered) notifyNeighbors(block, level, pos, facing(state));
     }
 
     @Override

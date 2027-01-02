@@ -15,8 +15,3 @@ org.domi.furnace.server.scene.SceneLibraryTest#noise-quick
 org.domi.furnace.server.scene.SceneLibraryTest#piston
 org.domi.furnace.server.scene.SceneLibraryTest#shared-pipeline
 org.domi.furnace.server.scene.SceneLibraryTest#village
-org.domi.furnace.server.world.SectionTickingVanillaParityTest#bareSection_matchesVanillaSequence
-org.domi.furnace.server.world.SectionTickingVanillaParityTest#columnSection_matchesVanillaSequence_andMaskCovers
-org.domi.furnace.server.world.VanillaRawWriteOracleTest#rawWritesMatchVanillaHeightmapsAndCounts
-org.domi.furnace.server.world.VanillaSectionOracleTest#furnaceSectionMatchesVanillaOnSameInput
-org.domi.furnace.server.world.VanillaSectionOracleTest#stateFlagsMatchFurnaceTables

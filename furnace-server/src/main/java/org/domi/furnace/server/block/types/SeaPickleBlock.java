@@ -11,7 +11,7 @@ import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.SeaPickleBlock")
-public class SeaPickleBlock extends BushBlock implements BonemealableBlock {
+public class SeaPickleBlock extends VegetationBlock implements BonemealableBlock {
 
     static final Prop PICKLES = B.prop("pickles");
     private static final int WATER = B.id("water"), SEA_PICKLE = B.id("sea_pickle");

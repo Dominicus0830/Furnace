@@ -1,6 +1,19 @@
 // /datapack · /reload (바닐라 DataPackCommand · ReloadCommand).
 package org.domi.furnace.server.command.builtin;
 
+import org.domi.furnace.server.command.arguments.ComponentArgument;
+import org.domi.furnace.server.command.ComponentUtils;
+import org.domi.furnace.api.GameVersion;
+import com.google.gson.stream.JsonWriter;
+import com.google.gson.internal.Streams;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonObject;
+import java.util.regex.Pattern;
+import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+import java.io.IOException;
+import java.io.BufferedWriter;
 import static org.domi.furnace.server.command.Commands.argument;
 import static org.domi.furnace.server.command.Commands.literal;
 
@@ -39,6 +52,15 @@ public final class DataPackCommands {
     private static final DynamicCommandExceptionType ERROR_CANNOT_DISABLE_FEATURE = new DynamicCommandExceptionType(p -> Text.translatable("commands.datapack.disable.failed.feature", p));
     private static final Dynamic2CommandExceptionType ERROR_PACK_FEATURES_NOT_ENABLED =
         new Dynamic2CommandExceptionType((p, f) -> Text.translatable("commands.datapack.enable.failed.no_flags", p, f));
+
+    private static final DynamicCommandExceptionType ERROR_PACK_INVALID_NAME =
+        new DynamicCommandExceptionType(id -> Text.translatable("commands.datapack.create.invalid_name", id));
+    private static final DynamicCommandExceptionType ERROR_PACK_INVALID_FULL_NAME =
+        new DynamicCommandExceptionType(id -> Text.translatable("commands.datapack.create.invalid_full_name", id));
+    private static final DynamicCommandExceptionType ERROR_PACK_ALREADY_EXISTS =
+        new DynamicCommandExceptionType(id -> Text.translatable("commands.datapack.create.already_exists", id));
+    private static final DynamicCommandExceptionType ERROR_PACK_IO_FAILURE =
+        new DynamicCommandExceptionType(id -> Text.translatable("commands.datapack.create.io_failure", id));
 
     private DataPackCommands() {}
 
@@ -80,7 +102,50 @@ public final class DataPackCommands {
                     .executes(c -> disable(c.getSource(), getPack(c, "name", false)))))
             .then(literal("list").executes(c -> listPacks(c.getSource()))
                 .then(literal("available").executes(c -> listAvailablePacks(c.getSource())))
-                .then(literal("enabled").executes(c -> listEnabledPacks(c.getSource())))));
+                .then(literal("enabled").executes(c -> listEnabledPacks(c.getSource()))))
+            .then(literal("create").requires(CommandSource.needs(4))
+                .then(argument("id", Arguments.string())
+                    .then(argument("description", ComponentArgument.textComponent())
+                        .executes(c -> {
+                            String id = c.getArgument("id", String.class);
+                            return ComponentUtils.withResolved(c, "description", text -> createPack(c.getSource(), id, text));
+                        })))));
+    }
+
+    private static final Pattern STRICT_PATH_SEGMENT = Pattern.compile("[-._a-z0-9]+");
+    private static final Pattern RESERVED_WINDOWS_NAMES =
+        Pattern.compile(".*\\.|(?:COM|CLOCK\\$|CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\..*)?", Pattern.CASE_INSENSITIVE);
+
+    /** 바닐라 createPack: <월드>/datapacks/<id>/{data/, pack.mcmeta}. */
+    private static int createPack(CommandSource s, String id, Text description) throws CommandSyntaxException {
+        DataPackManager m = dp(s);
+        Path root = m == null ? null : m.repository().worldPacksDir();
+        if (!STRICT_PATH_SEGMENT.matcher(id).matches() || id.equals(".") || id.equals("..")) throw ERROR_PACK_INVALID_NAME.create(id);
+        if (RESERVED_WINDOWS_NAMES.matcher(id).matches()) throw ERROR_PACK_INVALID_FULL_NAME.create(id);
+        if (root == null) throw ERROR_PACK_IO_FAILURE.create(id);
+        Path pack = root.resolve(id);
+        if (Files.exists(pack)) throw ERROR_PACK_ALREADY_EXISTS.create(id);
+        JsonObject section = new JsonObject();
+        section.add("description", JsonParser.parseString(description.toJson()));
+        section.addProperty("pack_format", GameVersion.PACK_FORMAT_DATA);
+        JsonObject meta = new JsonObject();
+        meta.add("pack", section);
+        try {
+            Files.createDirectories(root);
+            Files.createDirectory(pack);
+            Files.createDirectory(pack.resolve("data"));
+            try (BufferedWriter out = Files.newBufferedWriter(pack.resolve("pack.mcmeta"), StandardCharsets.UTF_8);
+                    JsonWriter json = new JsonWriter(out)) {
+                json.setSerializeNulls(false);
+                json.setIndent("  ");
+                Streams.write(meta, json);
+            }
+        } catch (IOException e) {
+            log.warn("Failed to create pack at {}", root.toAbsolutePath(), e);
+            throw ERROR_PACK_IO_FAILURE.create(id);
+        }
+        s.sendSuccess(() -> Text.translatable("commands.datapack.create.success", id), true);
+        return 1;
     }
 
     public static void registerReload(CommandDispatcher<CommandSource> d) {

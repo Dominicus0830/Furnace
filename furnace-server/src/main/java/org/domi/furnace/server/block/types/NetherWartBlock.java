@@ -9,7 +9,7 @@ import org.domi.furnace.server.block.Prop;
 import org.domi.furnace.server.block.RandomSource;
 
 @VanillaPort("net.minecraft.world.level.block.NetherWartBlock")
-public class NetherWartBlock extends BushBlock {
+public class NetherWartBlock extends VegetationBlock {
 
     static final Prop AGE = B.prop("age");
     private static final int SOUL_SAND = B.id("soul_sand");

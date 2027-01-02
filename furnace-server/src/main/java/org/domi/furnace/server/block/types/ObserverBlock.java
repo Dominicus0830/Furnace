@@ -68,8 +68,8 @@ public class ObserverBlock extends DirectionalBlock {
     }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, B.block(state)) && POWERED.is(state) && level.hasScheduledTick(pos, block)) {
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (POWERED.is(state) && level.hasScheduledTick(pos, block)) {
             updateNeighborsInFront(level, pos, POWERED.with(state, false));
         }
     }

@@ -248,7 +248,7 @@ public class CraftBlockState implements BlockState {
         var now = ((org.bukkit.craftbukkit.block.data.CraftBlockData) data).getState();
         if (!force && old.getBlock() != now.getBlock()) return false;
         if (old.hasBlockEntity() && old.getBlock() != now.getBlock()) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 0);
-        level.setBlock(at, now, applyPhysics ? 3 : 2 | 16 | 1024);
+        level.setBlock(at, now, applyPhysics ? 3 : 2 | 16 | 512);
         return true;
     }
 

@@ -355,6 +355,7 @@ class PluginApiBlockEventsTest {
         });
         boolean planksStay = at(r -> {
             var l = r.level();
+            core.world().gameRules().set("allowFireTicksAwayFromPlayer", 1);   // 둘레에 플레이어가 없어도 불이 틱하게
             Pos fire = new Pos(8, -50, 8);
             int planks = B.defaultState("minecraft:oak_planks");
             for (int d = 0; d < 6; d++) l.setBlock(fire.relative(d), planks, 2);

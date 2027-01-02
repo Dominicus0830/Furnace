@@ -19,7 +19,8 @@ import org.domi.furnace.server.net.io.nbt.NbtCompound;
 @VanillaPort("net.minecraft.world.level.block.LecternBlock")
 public class LecternBlock extends BaseEntityBlock {
 
-    static final Prop FACING = B.prop("facing"), POWERED = B.prop("powered"), HAS_BOOK = B.prop("has_book");
+    static final Prop FACING = B.prop("facing"), POWERED = B.prop("powered");
+    public static final Prop HAS_BOOK = B.prop("has_book");
 
     public LecternBlock(int block) { super(block); }
 
@@ -71,7 +72,7 @@ public class LecternBlock extends BaseEntityBlock {
      * 바닐라는 책이 비어 있어도(has_book 인데 clearContent 로 비운 뒤 — /setblock 등) 빈 아이템 엔티티를 만든다: 난수 2번과 엔티티 번호 하나를 쓰고 첫 틱에
      * 사라진다. Paper 만 빈 책이면 빠져나온다(바닐라가 정답).
      */
-    private static void popBook(int state, BlockLevel level, Pos pos) {
+    public static void popBook(int state, BlockLevel level, Pos pos) {
         if (level.getBlockEntity(pos) instanceof org.domi.furnace.server.block.entity.LecternBlockEntity be) {
             int dir = Dir.byName(FACING.valueName(state));
             ItemStack book = be.book();
@@ -95,12 +96,8 @@ public class LecternBlock extends BaseEntityBlock {
     public void tick(int state, BlockLevel level, Pos pos, RandomSource random) { changePowered(level, pos, state, false); }
 
     @Override
-    public void onRemove(int state, BlockLevel level, Pos pos, int newState, boolean moved) {
-        if (!B.is(newState, block)) {
-            if (HAS_BOOK.is(state)) popBook(state, level, pos);   // 바닐라: 블록 엔티티가 아니라 블록 상태 has_book 을 본다
-            super.onRemove(state, level, pos, newState, moved);
-            if (POWERED.is(state)) updateBelow(level, pos, state);
-        }
+    public void affectNeighborsAfterRemoval(int state, BlockLevel level, Pos pos, boolean movedByPiston) {
+        if (POWERED.is(state)) updateBelow(level, pos, state);
     }
 
     @Override

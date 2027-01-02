@@ -6,7 +6,6 @@ package org.domi.furnace.server.data;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -200,7 +199,7 @@ public final class TagLoader {
             for (ResourceManager.Resource r : e.getValue()) {
                 if (r.packId().equals(skipPack)) continue;
                 try (InputStream in = r.open().get()) {
-                    JsonObject o = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                    JsonObject o = StrictJson.parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
                     List<Entry> list = out.computeIfAbsent(tagId, k -> new ArrayList<>());
                     List<Entry> parsed = new ArrayList<>();
                     for (JsonElement v : o.getAsJsonArray("values")) parsed.add(parseEntry(v, r.packId()));

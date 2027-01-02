@@ -141,7 +141,7 @@ public final class MacroFunction implements CommandFunction {
     /** 바닐라 StringTemplate(il): 조각과 변수 이름. */
     record Template(List<String> segments, List<String> variables) {
 
-        static Template fromString(String input, int lineNumber) {
+        static Template fromString(String input) {
             List<String> segments = new ArrayList<>();
             List<String> variables = new ArrayList<>();
             int len = input.length();
@@ -151,9 +151,9 @@ public final class MacroFunction implements CommandFunction {
                 if (idx != len - 1 && input.charAt(idx + 1) == '(') {
                     segments.add(input.substring(last, idx));
                     int end = input.indexOf(')', idx + 1);
-                    if (end == -1) throw new IllegalArgumentException("Unterminated macro variable in macro '" + input + "' on line " + lineNumber);
+                    if (end == -1) throw new IllegalArgumentException("Unterminated macro variable");
                     String name = input.substring(idx + 2, end);
-                    if (!isValidVariableName(name)) throw new IllegalArgumentException("Invalid macro variable name '" + name + "' on line " + lineNumber);
+                    if (!isValidVariableName(name)) throw new IllegalArgumentException("Invalid macro variable name '" + name + "'");
                     variables.add(name);
                     last = end + 1;
                     idx = input.indexOf('$', last);
@@ -161,7 +161,7 @@ public final class MacroFunction implements CommandFunction {
                     idx = input.indexOf('$', idx + 1);
                 }
             }
-            if (last == 0) throw new IllegalArgumentException("Macro without variables on line " + lineNumber);
+            if (last == 0) throw new IllegalArgumentException("No variables in macro");
             if (last != len) segments.add(input.substring(last));
             return new Template(List.copyOf(segments), List.copyOf(variables));
         }
@@ -209,7 +209,12 @@ public final class MacroFunction implements CommandFunction {
         }
 
         void addMacro(String line, int lineNumber, CommandSource compilationContext) {
-            Template t = Template.fromString(line, lineNumber);
+            Template t;
+            try {
+                t = Template.fromString(line);
+            } catch (Exception e) {
+                throw new IllegalArgumentException("Can't parse function line " + lineNumber + ": '" + line + "'", e);
+            }
             if (plainEntries != null) {
                 macroEntries = new ArrayList<>(plainEntries.size() + 1);
                 for (UnboundEntryAction a : plainEntries) macroEntries.add(new PlainEntry(a));

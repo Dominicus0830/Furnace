@@ -320,6 +320,9 @@ final class GameRegistriesImpl implements GameRegistries {
         t[blocks.block("minecraft:chest")] = "minecraft:chest";
         t[blocks.block("minecraft:trapped_chest")] = "minecraft:trapped_chest";
         t[blocks.block("minecraft:moving_piston")] = "minecraft:piston";
+        // 시험 블록 둘은 블록 동작을 옮기는 게임 시험 PR 전에도 종류를 알려 준다(바닐라와 같은 대응)
+        t[blocks.block("minecraft:test_block")] = "minecraft:test_block";
+        t[blocks.block("minecraft:test_instance_block")] = "minecraft:test_instance_block";
         return BE_TYPES = t;
     }
 
