@@ -108,22 +108,16 @@ class MobBucketUseTest {
     }
 
     @Test
-    void tropicalFishRestoresBucketVariantTagAndOnlyWhenInt() {
+    void tropicalFishRestoresVariantFromComponents() {
         var level = new RecLevel();
         var u = new ItemUseTest.User();
-        NbtCompound tag = new NbtCompound();
-        tag.putInt("BucketVariantTag", 0x0B0E0101);
-        u.hands[0] = bucket("tropical_fish_bucket", tag);
+        ItemStack b = stack("tropical_fish_bucket", 1);   // 1.21.5+: 변종은 컴포넌트 셋
+        b = ItemTools.with(b, "minecraft:tropical_fish/pattern", "stripey");
+        b = ItemTools.with(b, "minecraft:tropical_fish/base_color", "red");
+        b = ItemTools.with(b, "minecraft:tropical_fish/pattern_color", "blue");
+        u.hands[0] = b;
         ItemUse.useItem(level, u, 0);
         assertEquals(0x0B0E0101, only(level, TropicalFish.class).getVariant());
-
-        // 정수가 아닌 BucketVariantTag(바닐라: contains(key, 3) 가 아님)는 무시 — finalizeSpawn 이 정한 변종이 남는다
-        var level2 = new RecLevel();
-        NbtCompound bad = new NbtCompound();
-        bad.putString("BucketVariantTag", "x");
-        u.hands[0] = bucket("tropical_fish_bucket", bad);
-        ItemUse.useItem(level2, u, 0);
-        assertNotEquals(0x0B0E0101, only(level2, TropicalFish.class).getVariant());
     }
 
     @Test
@@ -131,10 +125,9 @@ class MobBucketUseTest {
         var level = new RecLevel();
         var u = new ItemUseTest.User();
         NbtCompound tag = new NbtCompound();
-        tag.putInt("Variant", 4);
         tag.putInt("Age", -5000);
         tag.putLong("HuntingCooldown", 777L);
-        u.hands[0] = bucket("axolotl_bucket", tag);
+        u.hands[0] = ItemTools.with(bucket("axolotl_bucket", tag), "minecraft:axolotl/variant", "blue");
         ItemUse.useItem(level, u, 0);
         Axolotl ax = only(level, Axolotl.class);
         assertEquals(4, ax.variant());
