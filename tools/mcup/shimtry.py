@@ -66,6 +66,8 @@ class Try:
     # ───── 준비 ─────
 
     def setup(self):
+        for v in (self.old, self.new):          # 준비가 안 됐으면 첫 컴파일 전에 멈춘다
+            mcup.vanilla(v)
         shutil.rmtree(self.tree, ignore_errors=True)
         git("worktree", "prune")
         shutil.rmtree(self.report, ignore_errors=True)
