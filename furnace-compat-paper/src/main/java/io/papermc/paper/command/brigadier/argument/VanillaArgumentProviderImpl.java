@@ -327,6 +327,40 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
         return this.wrap(VanillaArg.TEMPLATE_ROTATION, 0, result -> StructureRotation.valueOf((String) result));
     }
 
+    // 레지스트리 id 제안은 클라이언트가 동기화받은 레지스트리로 스스로 한다(minecraft:resource·resource_key)
+    @Override
+    public <T> ArgumentType<io.papermc.paper.registry.TypedKey<T>> resourceKey(io.papermc.paper.registry.RegistryKey<T> registryKey) {
+        return new NativeWrapperArgumentType<>(registryType(VanillaArg.RESOURCE_KEY, registryKey),
+                result -> io.papermc.paper.registry.TypedKey.create(registryKey, Key.key((String) result)));
+    }
+
+    @Override
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public <T> ArgumentType<T> resource(io.papermc.paper.registry.RegistryKey<T> registryKey) {
+        return new NativeWrapperArgumentType<>(registryType(VanillaArg.RESOURCE, registryKey), result -> {
+            org.bukkit.Registry<?> registry = io.papermc.paper.registry.RegistryAccess.registryAccess().getRegistry((io.papermc.paper.registry.RegistryKey) registryKey);
+            Object value = registry.get(NamespacedKey.fromString((String) result));
+            if (value == null) throw new UnknownResource((String) result, registryKey.key().asString());
+            return (T) value;
+        });
+    }
+
+    private static CommandBuilder.ArgType.Vanilla registryType(VanillaArg kind, io.papermc.paper.registry.RegistryKey<?> registryKey) {
+        return new CommandBuilder.ArgType.Vanilla(kind, 0, registryKey.key().asString());
+    }
+
+    /** 레지스트리에 없는 id. 읽개가 읽은 자리의 바닐라 오류(argument.resource.not_found)로 바꾼다. */
+    private static final class UnknownResource extends RuntimeException {
+        private final String id;
+        private final String registry;
+
+        UnknownResource(String id, String registry) {
+            super(null, null, false, false);
+            this.id = id;
+            this.registry = registry;
+        }
+    }
+
     private <P> ArgumentType<P> wrap(VanillaArg kind, int option, ResultConverter<P> converter) {
         return new NativeWrapperArgumentType<>(new CommandBuilder.ArgType.Vanilla(kind, option), converter);
     }
@@ -377,7 +411,13 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
             } catch (CommandParseException e) {
                 throw BrigadierCommands.syntaxError(e);
             }
-            return this.converter.convert(raw);
+            try {
+                return this.converter.convert(raw);
+            } catch (UnknownResource u) {
+                throw new com.mojang.brigadier.exceptions.DynamicCommandExceptionType(ignored -> io.papermc.paper.command.brigadier.MessageComponentSerializer.message()
+                        .serialize(Component.translatable("argument.resource.not_found", Component.text(u.id), Component.text(u.registry))))
+                        .createWithContext(reader, u.id);
+            }
         }
 
         @Override
