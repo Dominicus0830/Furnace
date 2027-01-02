@@ -44,6 +44,26 @@ public final class PlayerLists {
         whitelist.changing(l::whitelistChanging);
     }
 
+    /** 목록이 바뀔 때 관리 접속에 알린다(바닐라 NotificationService). */
+    public void notifications(org.domi.furnace.server.management.ServerNotifications n) {
+        ops.changes((e, added) -> {
+            if (added) n.playerOped(e);
+            else n.playerDeoped(e);
+        });
+        whitelist.changes((e, added) -> {
+            if (added) n.playerAddedToAllowlist(e.getUser());
+            else n.playerRemovedFromAllowlist(e.getUser());
+        });
+        bans.changes((e, added) -> {
+            if (added) n.playerBanned(e);
+            else n.playerUnbanned(e.getUser());
+        });
+        ipBans.changes((e, added) -> {
+            if (added) n.ipBanned(e);
+            else n.ipUnbanned(e.getUser());
+        });
+    }
+
     /** 서버 작업 디렉터리(목록 파일이 있는 곳). */
     public Path directory() { return directory; }
 

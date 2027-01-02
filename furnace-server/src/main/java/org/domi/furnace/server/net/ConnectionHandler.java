@@ -2751,6 +2751,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         if (p.kickReason() != null || !ctx.channel().isActive()) return;
         int effVd = p.viewDistance();   // 이벤트에서 다른 월드로 옮겼으면 그 월드 시야 — 스폰 청크도 그 모양으로
         if (joinMessage != null) login.core.broadcastSystemMessage(joinMessage, false);   // 접속 알림은 내보내기를 확인한 뒤(Paper)
+        if (login.core != null) login.core.notifications().playerJoined(p);
         // 접속 탭: 본인 항목 먼저, 그다음 이 플레이어가 볼 수 있는 기존 접속자를 한 패킷으로(없으면 보내지 않는다 — Paper
         // Use-single-player-info-update-packet-on-join). 조인 이벤트에서 숨긴 접속자는 처음부터 빠진다. 아직 adopt 전이라 p.listed()는 이 스레드 전용.
         Player.ProfileState ps = p.profileState();   // 조인 이벤트에서 바꿨으면 새 프로필(Paper: 탭을 보내기 전엔 gameProfile 만 바꾼다)
@@ -7348,6 +7349,7 @@ public final class ConnectionHandler extends SimpleChannelInboundHandler<ByteBuf
         world.playerOffline(p.entityId());
         if (core != null) core.dropStaleRoster();
         if (core != null && msg != null) core.broadcastSystemMessage(msg, false);
+        if (core != null) core.notifications().playerLeft(p);
     }
 
     /** Paper PlayerConnectionCloseEvent: 인증을 마친 연결만(PlayerQuitEvent 뒤). */

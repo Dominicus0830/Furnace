@@ -490,6 +490,11 @@ f8b1065555bc	44ec973d682e	옮김	사람	players.StoredUserEntry
 662698962990	2ce236d636b1	옮김	사람	players.StoredUserList
 af8b34c4459e	e5ddf786ced1	옮김	사람	players.StoredUserList
 c7c68800450d	b96bb43d0101	옮김	사람	players.StoredUserList
+1580ba905a33	084a24a98221	옮김	사람	players.StoredUserList#clear
+457b7ac1cef8	a75351313434	옮김	사람	players.StoredUserList#clear
+709f480c28de	382287e4e29f	옮김	사람	players.StoredUserList#clear
+81c246ee6bd7	66a89d94e2a4	옮김	사람	players.StoredUserList#clear
+f20e4e6375ab	ecda3a5391e0	옮김	사람	players.StoredUserList#clear
 06b3a86d3a34	d3fa69b4157d	옮김	사람	players.UserBanList
 15bb3298752d	d91ecfe8a41d	옮김	사람	players.UserBanList
 2400bf0ca6ee	f914a0fd3f7f	옮김	사람	players.UserBanList
@@ -827,11 +832,6 @@ d7bd5dd4bd64	e313fce6ae84	빠짐	사람	L-02 채팅 거르기 서버(text-filter
 e491309a1962	f9bf8f3e8de7	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 ea4c0b254699	3aa6bd27a62d	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
 effdb83cb9de	d53cdcbf204e	빠짐	사람	L-02 채팅 거르기 서버(text-filtering-config) 연결이 없다
-1580ba905a33	084a24a98221	빠짐	사람	목록 통째 비우기는 서버 관리 접속(management) 전용이고 아직 없다
-457b7ac1cef8	a75351313434	빠짐	사람	목록 통째 비우기는 서버 관리 접속(management) 전용이고 아직 없다
-709f480c28de	382287e4e29f	빠짐	사람	목록 통째 비우기는 서버 관리 접속(management) 전용이고 아직 없다
-81c246ee6bd7	66a89d94e2a4	빠짐	사람	목록 통째 비우기는 서버 관리 접속(management) 전용이고 아직 없다
-f20e4e6375ab	ecda3a5391e0	빠짐	사람	목록 통째 비우기는 서버 관리 접속(management) 전용이고 아직 없다
 3a8472463c29	e8648ba1f5ee	빠짐	사람	옛 .txt 목록(1.7 이전)은 바꿔 주지 않는다
 4ed75f0bd284	20b86306f8d2	빠짐	사람	옛 .txt 목록(1.7 이전)은 바꿔 주지 않는다
 72d35d0ea949	437c5a318332	빠짐	사람	옛 .txt 목록(1.7 이전)은 바꿔 주지 않는다

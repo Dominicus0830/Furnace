@@ -672,12 +672,24 @@ public final class FurnaceMain {
         remoteServices.add(installMaintenance(furnaceProps, core, dimensions, worldManager, world, worldDir, saveLevelData,
                 props.pauseWhenEmptySeconds));
 
+        // 서버 관리 프로토콜(management-server-enabled). 바닐라처럼 월드를 만들기 전에 연다 — 준비 전에 온 요청은 기다린다.
+        org.domi.furnace.server.management.ManagementServer management = null;
+        if (props.managementServerEnabled) {
+            management = org.domi.furnace.server.management.ManagementServer.start(core,
+                    new org.domi.furnace.server.management.ManagementConfig(props.managementServerHost, props.managementServerPort,
+                            props.managementServerSecret, props.managementServerTlsEnabled, props.managementServerTlsKeystore,
+                            props.managementServerTlsKeystorePassword));
+            core.notifications(management);
+        }
+        final var managementServer = management;
+
         // 종료 순서 계약(ShutdownSequence.Step 순서, docs/api/lifecycle.md): 종료 이벤트 → 플러그인 끄기(접속자·region 살아 있음)
         // → 원격 서비스 → 네트워크 → region 저장 → 저장소 → 스케줄러 → 플러그인 클래스로더. region 정지는 onDisable 이 다 끝난 뒤다.
         var chunksLost = new java.util.concurrent.atomic.AtomicBoolean();   // 종료 저장이 못 쓴 청크가 있다
         ShutdownSequence stop = new ShutdownSequence()
                 .on(ShutdownSequence.Step.SHUTDOWN_EVENT, () -> {
                     log.info("Stopping server");
+                    core.notifications().serverShuttingDown();
                     core.plugins().beginShutdown();
                     var pregen = core.pregenIfStarted();   // 미리 생성은 진행 위치를 남기고 멈춘다(/furnace pregen resume 으로 이어 함)
                     if (pregen != null) pregen.shutdown();
@@ -697,6 +709,7 @@ public final class FurnaceMain {
                 .on(ShutdownSequence.Step.FLUSH_WORLDS, () -> {
                     log.info("Saving players");
                     log.info("Saving worlds");
+                    core.notifications().serverSaveStarted();
                     // 돌고 있는 /save-all 이 있으면 region·IO 레인이 살아 있을 때 끝낸다(새 저장은 받지 않는다 — 아래 종료 저장이 모두 저장한다)
                     try {
                         if (!serverSave.shutdown(30, java.util.concurrent.TimeUnit.SECONDS)) log.warn(Lang.t("stop.save-all-timeout"));
@@ -745,6 +758,9 @@ public final class FurnaceMain {
                     }
                 })
                 .on(ShutdownSequence.Step.CLOSE_STORAGE, () -> {
+                    // 관리 접속은 종료 저장의 알림까지 보내고 닫는다(바닐라 stopServer 끝)
+                    core.notifications().serverSaveCompleted();
+                    if (managementServer != null) managementServer.close();
                     try {
                         ioPool.shutdown();
                         genPool.shutdown();
@@ -844,9 +860,11 @@ public final class FurnaceMain {
         scheduler.global().executeDelayed(new Repeating(scheduler, () -> {
             core.nextAutosaveTick(core.serverTickCount() + config.autosaveTicks());
             if (world.autosaveEnabled()) {
+                core.notifications().serverSaveStarted();
                 for (var w : core.worlds()) w.fireWorldSave();   // Paper 자동 저장 = 차원마다 ServerLevel.save
                 saveLevelData.run();
                 worldManager.saveLevelData();
+                core.notifications().serverSaveCompleted();
             }
         }, config.autosaveTicks()), config.autosaveTicks());
         console.attach(core);
@@ -858,6 +876,7 @@ public final class FurnaceMain {
         beat.start();
 
         startRemoteServices(core, props, config, rconLimits, remoteServices);
+        core.notifications().serverStarted();
 
         // TPS 하트비트: 5초마다 측정 TPS 로그(M0 가시성).
         scheduler.global().executeDelayed(new TpsHeartbeat(scheduler, world), 100);

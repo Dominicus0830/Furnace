@@ -1028,6 +1028,20 @@ public final class ServerCore {
     /** 접속 처리가 쓰는 로그인 맥락(MOTD·최대 인원·아이콘의 살아 있는 값을 가진다). 로그인 맥락이 {@code core(...)} 로 스스로 붙인다. */
     public void attachLogin(org.domi.furnace.server.net.ServerLoginContext login) { this.login = login; }
 
+    /** 접속 설정(네트워크가 아직 없으면 null). */
+    public org.domi.furnace.server.net.ServerLoginContext login() { return login; }
+
+    private volatile org.domi.furnace.server.management.ServerNotifications notifications =
+            org.domi.furnace.server.management.ServerNotifications.NONE;
+
+    /** 바닐라 MinecraftServer.notificationManager — 관리 접속에 알릴 일을 여기로 보낸다. */
+    public org.domi.furnace.server.management.ServerNotifications notifications() { return notifications; }
+
+    public void notifications(org.domi.furnace.server.management.ServerNotifications n) {
+        this.notifications = n;
+        lists.notifications(n);
+    }
+
     /** 접속자에게 보내는 서버 자원 팩(플러그인이 바꿨으면 그 값, 아니면 server.properties). 없으면 null. */
     public org.domi.furnace.server.config.ServerProperties.ResourcePackInfo serverResourcePack() {
         var l = login;
@@ -1729,6 +1743,9 @@ public final class ServerCore {
 
     /** 게임룰이 바뀌었을 때 바닐라가 즉시 알리는 것들 — 그 값을 읽는 월드의 접속자에게(Paper GameRules: level.players()). */
     private void onGameRuleChanged(org.domi.furnace.server.world.GameRules source, org.domi.furnace.server.world.GameRules.Rule rule, int value) {
+        if (source == gameRules && org.domi.furnace.server.world.GameRules.RULES.containsKey(rule.name())) {
+            notifications.onGameRuleChanged(rule.name(), org.domi.furnace.server.world.GameRules.serialize(rule, value), rule.isBoolean());
+        }
         java.util.function.Predicate<World> where = w -> rulesOf(w).reads(source, rule.name());
         switch (rule.name()) {
             case "reducedDebugInfo" -> forPlayers(where, p -> p.send(new EntityEvent(p.entityId(), (byte) (value != 0 ? 22 : 23))));
@@ -2858,7 +2875,11 @@ public final class ServerCore {
      * 바닐라 saveEverything(suppressLogs, flush, forced=true) 을 시작한다. 플레이어 저장 요청·level.dat 값은 부른 스레드에서 바로 뜨고,
      * 기다림은 저장 스레드에서 한다 — /save-all 이 전역 스레드를 막지 않게(P-O14-10). flush 면 디스크 동기화까지 끝난 뒤 완료된다.
      */
-    public java.util.concurrent.CompletableFuture<Void> saveAllAsync(boolean flush) { return saveAll.save(flush); }
+    public java.util.concurrent.CompletableFuture<Void> saveAllAsync(boolean flush) {
+        var n = notifications;
+        n.serverSaveStarted();
+        return saveAll.save(flush).whenComplete((done, failed) -> n.serverSaveCompleted());
+    }
 
     /** 끝날 때까지 기다리는 판(flush 없음). 유지보수 스레드 전용 — 전역·region 스레드에서 부르지 않는다. */
     public void saveAll() { saveAllAsync(false).join(); }
